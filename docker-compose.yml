@@ -1,0 +1,102 @@
+# Full ChessLens stack: `cp .env.example .env` (set DJANGO_SECRET_KEY), then
+# `docker compose up --build` and open http://localhost:8000
+
+x-backend: &backend
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+  image: chesslens-backend:local
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    DATABASE_URL: postgres://chesslens:chesslens@postgres:5432/chesslens
+    REDIS_URL: redis://redis:6379/0
+    DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+    DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY in .env}
+    SECURE_COOKIES: ${SECURE_COOKIES:-false}
+  volumes:
+    - media:/app/var/media
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  migrate:
+    <<: *backend
+    command: ["python", "manage.py", "migrate", "--noinput"]
+    restart: "no"
+
+  web:
+    <<: *backend
+    ports:
+      - "8000:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  worker-analysis:
+    <<: *backend
+    command: ["celery", "-A", "config", "worker", "-Q", "analysis,default", "-c", "2", "-n", "analysis@%h", "--loglevel=INFO"]
+    healthcheck:
+      disable: true
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 1g
+
+  worker-ai:
+    <<: *backend
+    command: ["celery", "-A", "config", "worker", "-Q", "ai", "-c", "4", "-n", "ai@%h", "--loglevel=INFO"]
+    healthcheck:
+      disable: true
+
+  worker-video:
+    <<: *backend
+    command: ["celery", "-A", "config", "worker", "-Q", "video", "-c", "1", "-n", "video@%h", "--loglevel=INFO"]
+    healthcheck:
+      disable: true
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 2g
+
+  beat:
+    <<: *backend
+    command: ["celery", "-A", "config", "beat", "--loglevel=INFO", "--schedule", "/tmp/celerybeat-schedule"]
+    healthcheck:
+      disable: true
+
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: chesslens
+      POSTGRES_PASSWORD: chesslens  # local-only container credential; not exposed outside the compose network
+      POSTGRES_DB: chesslens
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chesslens -d chesslens"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  media:

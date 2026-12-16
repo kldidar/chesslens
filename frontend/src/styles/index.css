@@ -1,0 +1,121 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/fraunces";
+@import "@fontsource-variable/jetbrains-mono";
+
+/*
+ * ChessLens design tokens. Dark, warm-neutral "ink" surfaces with an amber lens accent;
+ * classification colours are tuned for ≥ 4.5:1 contrast on the surface colours.
+ */
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces Variable", ui-serif, Georgia, serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, monospace;
+
+  --color-ink-950: #08090c;
+  --color-ink-900: #0c0e13;
+  --color-ink-850: #11141a;
+  --color-ink-800: #161a22;
+  --color-ink-700: #1e232d;
+  --color-ink-600: #2a303c;
+  --color-ink-500: #3a4250;
+
+  --color-fog-100: #f1eee8;
+  --color-fog-200: #dcd8d0;
+  --color-fog-300: #b9b5ad;
+  --color-fog-400: #9a9890;
+  --color-fog-500: #7c7b75;
+
+  --color-lens-300: #f6d58e;
+  --color-lens-400: #efc062;
+  --color-lens-500: #e2a63b;
+  --color-lens-600: #b98224;
+
+  --color-q-best: #3fbf8f;
+  --color-q-excellent: #7ccaa8;
+  --color-q-good: #a7b0c0;
+  --color-q-forced: #8c94a5;
+  --color-q-inaccuracy: #e9c252;
+  --color-q-mistake: #f0883e;
+  --color-q-blunder: #ef4f56;
+
+  --radius-card: 1rem;
+  --shadow-card: 0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 12px 32px -16px rgb(0 0 0 / 0.6);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-ink-900);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    min-height: 100dvh;
+    background:
+      radial-gradient(1200px 600px at 85% -10%, rgb(226 166 59 / 0.07), transparent 60%),
+      radial-gradient(900px 500px at -10% 10%, rgb(90 120 200 / 0.06), transparent 60%),
+      var(--color-ink-900);
+    color: var(--color-fog-100);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01";
+  }
+  ::selection {
+    background: rgb(226 166 59 / 0.35);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-lens-400);
+    outline-offset: 2px;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  .card {
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.025), rgb(255 255 255 / 0.01)), var(--color-ink-850);
+    border: 1px solid rgb(255 255 255 / 0.07);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+  }
+  .eyebrow {
+    font-size: 0.6875rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-fog-400);
+    font-weight: 600;
+  }
+  .input {
+    width: 100%;
+    border-radius: 0.625rem;
+    border: 1px solid rgb(255 255 255 / 0.1);
+    background: var(--color-ink-950);
+    padding: 0.625rem 0.875rem;
+    color: var(--color-fog-100);
+    transition: border-color 150ms, box-shadow 150ms;
+  }
+  .input::placeholder {
+    color: var(--color-fog-500);
+  }
+  .input:focus {
+    outline: none;
+    border-color: var(--color-lens-500);
+    box-shadow: 0 0 0 3px rgb(226 166 59 / 0.18);
+  }
+  .input[aria-invalid="true"] {
+    border-color: var(--color-q-blunder);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

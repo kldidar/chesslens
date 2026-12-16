@@ -1,0 +1,104 @@
+"""Error model shared by every API endpoint.
+
+All errors are returned as ``{"error": {"code": str, "message": str, "details": ...}}``.
+Internal exception text, stack traces and file paths are never sent to clients.
+"""
+
+from __future__ import annotations
+
+import logging
+from typing import Any
+
+from django.http import Http404, HttpRequest, JsonResponse
+from rest_framework import exceptions as drf_exceptions
+from rest_framework import status
+from rest_framework.response import Response
+from rest_framework.views import exception_handler as drf_exception_handler
+
+logger = logging.getLogger("chesslens.api")
+
+
+class DomainError(Exception):
+    """An expected, user-facing failure raised by the service layer."""
+
+    status_code: int = status.HTTP_400_BAD_REQUEST
+    default_code: str = "invalid_request"
+
+    def __init__(self, message: str, *, code: str | None = None, details: Any = None) -> None:
+        super().__init__(message)
+        self.message = message
+        self.code = code or self.default_code
+        self.details = details
+
+
+class NotFoundError(DomainError):
+    status_code = status.HTTP_404_NOT_FOUND
+    default_code = "not_found"
+
+
+class ConflictError(DomainError):
+    status_code = status.HTTP_409_CONFLICT
+    default_code = "conflict"
+
+
+class ServiceUnavailableError(DomainError):
+    status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    default_code = "service_unavailable"
+
+
+def error_body(code: str, message: str, details: Any = None) -> dict[str, Any]:
+    body: dict[str, Any] = {"code": code, "message": message}
+    if details is not None:
+        body["details"] = details
+    return {"error": body}
+
+
+_DRF_CODES: dict[type[Exception], str] = {
+    drf_exceptions.ValidationError: "validation_error",
+    drf_exceptions.NotAuthenticated: "not_authenticated",
+    drf_exceptions.AuthenticationFailed: "authentication_failed",
+    drf_exceptions.PermissionDenied: "permission_denied",
+    drf_exceptions.NotFound: "not_found",
+    drf_exceptions.MethodNotAllowed: "method_not_allowed",
+    drf_exceptions.UnsupportedMediaType: "unsupported_media_type",
+    drf_exceptions.Throttled: "rate_limited",
+    drf_exceptions.ParseError: "malformed_request",
+}
+
+
+def api_exception_handler(exc: Exception, context: dict[str, Any]) -> Response | None:
+    if isinstance(exc, DomainError):
+        return Response(error_body(exc.code, exc.message, exc.details), status=exc.status_code)
+
+    if isinstance(exc, Http404):
+        exc = drf_exceptions.NotFound()
+
+    response = drf_exception_handler(exc, context)
+    if response is None:
+        logger.exception("Unhandled API exception", exc_info=exc)
+        return Response(
+            error_body("internal_error", "Something went wrong on our side. Please try again."),
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        )
+
+    code = next((c for t, c in _DRF_CODES.items() if isinstance(exc, t)), "error")
+    if isinstance(exc, drf_exceptions.ValidationError):
+        response.data = error_body(code, "Some of the submitted data is invalid.", response.data)
+    elif isinstance(exc, drf_exceptions.Throttled):
+        response.data = error_body(
+            code, "Too many requests. Please slow down.", {"retry_after": getattr(exc, "wait", None)}
+        )
+    elif isinstance(exc, drf_exceptions.APIException):
+        response.data = error_body(code, str(exc.detail))
+    return response
+
+
+def handler404(request: HttpRequest, exception: Exception | None = None) -> JsonResponse:
+    return JsonResponse(error_body("not_found", "Not found."), status=404)
+
+
+def handler500(request: HttpRequest) -> JsonResponse:
+    return JsonResponse(
+        error_body("internal_error", "Something went wrong on our side. Please try again."),
+        status=500,
+    )

@@ -1,0 +1,47 @@
+# syntax=docker/dockerfile:1.7
+# ChessLens backend image: Django web (gunicorn), Celery workers and beat share this image.
+# The React build is copied in so a single container serves the SPA and the API.
+# Build context is the repository root (see docker-compose.yml).
+
+FROM node:22-bookworm-slim AS frontend
+WORKDIR /frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY frontend/ ./
+RUN npm run build
+
+FROM python:3.12-slim-bookworm AS runtime
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PROJECT_ENVIRONMENT=/opt/venv \
+    PATH="/opt/venv/bin:$PATH"
+
+# stockfish: GPL-3.0 Debian package (sources from Debian); libcairo2 for SVG piece rasterising.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends stockfish libcairo2 curl \
+ && rm -rf /var/lib/apt/lists/*
+ENV STOCKFISH_PATH=/usr/games/stockfish
+
+COPY --from=ghcr.io/astral-sh/uv:0.9 /uv /usr/local/bin/uv
+WORKDIR /app/backend
+COPY backend/pyproject.toml backend/uv.lock ./
+RUN uv sync --frozen --no-dev --no-install-project
+COPY backend/ ./
+COPY --from=frontend /frontend/dist /app/frontend/dist
+
+RUN useradd --system --uid 10001 --create-home chesslens \
+ && mkdir -p /app/var/media /app/backend/staticfiles \
+ && chown -R chesslens /app/var /app/backend/staticfiles
+USER chesslens
+
+ENV FRONTEND_DIST=/app/frontend/dist \
+    PRIVATE_MEDIA_ROOT=/app/var/media \
+    DJANGO_DEBUG=false
+RUN DJANGO_SECRET_KEY=build-only-not-used-at-runtime python manage.py collectstatic --noinput
+
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
+  CMD curl -fsS http://127.0.0.1:8000/api/health/live/ || exit 1
+CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3", "--timeout", "60", "--access-logfile", "-"]

@@ -1,0 +1,75 @@
+[project]
+name = "chesslens-backend"
+version = "0.1.0"
+description = "ChessLens backend: PGN import, Stockfish analysis, AI coaching, video rendering."
+requires-python = ">=3.12"
+dependencies = [
+  "django>=5.2,<6.1",
+  "djangorestframework>=3.16",
+  "django-cors-headers>=4.6",
+  "django-environ>=0.12",
+  "psycopg[binary]>=3.2",
+  "redis>=5.2",
+  "celery[redis]>=5.5",
+  "chess>=1.11",
+  "pydantic>=2.10",
+  "pillow>=11.1",
+  "imageio-ffmpeg>=0.6",
+  "httpx>=0.28",
+  "anthropic>=2.20",
+  "gunicorn>=23",
+  "whitenoise>=6.8",
+  "cairosvg>=2.9.1",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3",
+  "pytest-django>=4.10",
+  "pytest-cov>=6.0",
+  "ruff>=0.9",
+  "mypy>=1.14",
+  "django-stubs[compatible-mypy]>=5.1",
+  "djangorestframework-stubs>=3.15",
+  "bandit>=1.8",
+  "pip-audit>=2.7",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings_test"
+python_files = ["test_*.py"]
+testpaths = ["tests"]
+markers = ["engine: requires a Stockfish binary (auto-skipped when unavailable)"]
+addopts = "-q --strict-markers"
+filterwarnings = ["ignore::DeprecationWarning:celery.*"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["*/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "BLE", "N", "SIM", "RUF", "DJ"]
+# RUF001-3: typographic dashes in prose are intentional. DJ008: internal models have no admin/str use.
+ignore = ["S101", "RUF012", "S311", "RUF001", "RUF002", "RUF003", "DJ008"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S105", "S106", "N802", "E501"]
+"conftest.py" = ["S105", "S106"]
+"config/settings*.py" = ["F405", "F403"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
+exclude = ["migrations/", "tests/"]
+ignore_missing_imports = true
+disallow_subclassing_any = false
+disallow_untyped_decorators = false
+warn_return_any = false
+
+[tool.django-stubs]
+django_settings_module = "config.settings_test"

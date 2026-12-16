@@ -1,0 +1,300 @@
+import { AlertTriangle, CheckCircle2, FileUp, Info, XCircle } from "lucide-react";
+import { useRef, useState, type DragEvent } from "react";
+import { useNavigate } from "react-router";
+import { Badge } from "../components/ui/Badge";
+import { Button } from "../components/ui/Button";
+import { InlineError } from "../components/ui/Feedback";
+import { Segmented } from "../components/ui/Segmented";
+import { api, errorMessage } from "../lib/api";
+import { cn, finalStatusLabel, formatPgnDate } from "../lib/format";
+import { useCommitImport, usePreviewImport } from "../lib/queries";
+import type { ImportPreview, PreviewGame } from "../lib/types";
+
+const MAX_BYTES = 1_000_000;
+
+// "The Opera Game", Morphy vs. Duke Karl / Count Isouard, Paris 1858 (historical game record).
+const SAMPLE_PGN = `[Event "Paris"]
+[Site "Paris FRA"]
+[Date "1858.??.??"]
+[Round "?"]
+[White "Paul Morphy"]
+[Black "Duke Karl / Count Isouard"]
+[Result "1-0"]
+[ECO "C41"]
+[Opening "Philidor Defense"]
+
+1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7
+8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7
+14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0
+`;
+
+function GameCard({ game, checked, onToggle }: { game: PreviewGame; checked: boolean; onToggle: () => void }) {
+  const errors = game.issues.filter((i) => i.severity === "error");
+  const warnings = game.issues.filter((i) => i.severity === "warning");
+  const date = formatPgnDate(game.date);
+  const id = `game-${game.index}`;
+  return (
+    <li className={cn("card p-4 transition-colors", checked && "border-lens-400/40 bg-lens-400/[0.03]", !game.is_valid && "opacity-80")}>
+      <div className="flex items-start gap-3">
+        <input
+          id={id}
+          type="checkbox"
+          className="mt-1 h-4 w-4 accent-lens-400"
+          checked={checked}
+          disabled={!game.is_valid}
+          onChange={onToggle}
+          aria-describedby={`${id}-meta`}
+        />
+        <div className="min-w-0 flex-1">
+          <label htmlFor={id} className="block cursor-pointer font-medium">
+            {game.white}
+            {game.white_elo ? <span className="text-fog-500"> {game.white_elo}</span> : null}
+            <span className="text-fog-500"> vs </span>
+            {game.black}
+            {game.black_elo ? <span className="text-fog-500"> {game.black_elo}</span> : null}
+            <span className="ml-2 font-mono text-sm text-fog-300">{game.result}</span>
+          </label>
+          <p id={`${id}-meta`} className="mt-0.5 text-sm text-fog-400">
+            {[game.event && game.event !== "?" ? game.event : null, date, game.opening || game.eco || null, `${game.ply_count} plies`, finalStatusLabel(game.final_status)]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+          {game.preview_san.length > 0 && (
+            <p className="mt-2 truncate font-mono text-xs text-fog-500">{game.preview_san.join(" ")}{game.ply_count > game.preview_san.length ? " …" : ""}</p>
+          )}
+          {(errors.length > 0 || warnings.length > 0) && (
+            <ul className="mt-2 space-y-1 text-sm">
+              {errors.map((issue, i) => (
+                <li key={`e${i}`} className="flex gap-1.5 text-q-blunder">
+                  <XCircle size={15} className="mt-0.5 shrink-0" aria-hidden />
+                  <span>{issue.message}</span>
+                </li>
+              ))}
+              {warnings.map((issue, i) => (
+                <li key={`w${i}`} className="flex gap-1.5 text-q-inaccuracy">
+                  <AlertTriangle size={15} className="mt-0.5 shrink-0" aria-hidden />
+                  <span>{issue.message}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        {game.is_valid ? (
+          <Badge tone="good">
+            <CheckCircle2 size={12} aria-hidden /> Valid
+          </Badge>
+        ) : (
+          <Badge tone="bad">Cannot import</Badge>
+        )}
+      </div>
+    </li>
+  );
+}
+
+export default function ImportPage() {
+  const navigate = useNavigate();
+  const [mode, setMode] = useState<"paste" | "upload">("paste");
+  const [text, setText] = useState("");
+  const [dragging, setDragging] = useState(false);
+  const [clientError, setClientError] = useState<string | null>(null);
+  const [preview, setPreview] = useState<ImportPreview | null>(null);
+  const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [autoAnalyse, setAutoAnalyse] = useState(true);
+  const [analyseError, setAnalyseError] = useState<string | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const previewMutation = usePreviewImport();
+  const commit = useCommitImport();
+
+  function receive(result: ImportPreview) {
+    setPreview(result);
+    setSelected(new Set(result.games.filter((g) => g.is_valid).map((g) => g.index)));
+  }
+
+  function previewText() {
+    setClientError(null);
+    if (!text.trim()) {
+      setClientError("Paste a PGN first.");
+      return;
+    }
+    if (new Blob([text]).size > MAX_BYTES) {
+      setClientError("That PGN is larger than 1 MB. Split it into smaller files.");
+      return;
+    }
+    previewMutation.mutate({ text }, { onSuccess: receive });
+  }
+
+  function previewFile(file: File | undefined) {
+    setClientError(null);
+    if (!file) return;
+    if (!/\.(pgn|txt)$/i.test(file.name)) {
+      setClientError("Choose a .pgn or .txt file.");
+      return;
+    }
+    if (file.size > MAX_BYTES) {
+      setClientError("That file is larger than 1 MB. Split it into smaller files.");
+      return;
+    }
+    previewMutation.mutate({ file }, { onSuccess: receive });
+  }
+
+  function onDrop(event: DragEvent) {
+    event.preventDefault();
+    setDragging(false);
+    previewFile(event.dataTransfer.files[0]);
+  }
+
+  function toggle(index: number) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(index)) next.delete(index);
+      else next.add(index);
+      return next;
+    });
+  }
+
+  function onCommit() {
+    if (!preview) return;
+    setAnalyseError(null);
+    commit.mutate(
+      { importId: preview.import_id, indices: [...selected].sort((a, b) => a - b) },
+      {
+        onSuccess: async ({ games }) => {
+          const only = games.length === 1 ? games[0] : undefined;
+          if (!only) {
+            void navigate("/dashboard");
+            return;
+          }
+          if (autoAnalyse) {
+            try {
+              await api.post(`/api/games/${only.id}/analyses/`, { preset: "standard" });
+            } catch (err) {
+              // The game is imported; the workspace lets the user retry the analysis.
+              setAnalyseError(errorMessage(err));
+            }
+          }
+          void navigate(`/games/${only.id}`);
+        },
+      },
+    );
+  }
+
+  const validCount = preview?.games.filter((g) => g.is_valid).length ?? 0;
+  const error = clientError ?? (previewMutation.error ? errorMessage(previewMutation.error) : null);
+
+  return (
+    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+      <p className="eyebrow">Import</p>
+      <h1 className="font-display text-4xl">Bring in a game</h1>
+      <p className="mt-2 text-fog-300">
+        Paste PGN text or upload a .pgn file. Files can hold up to 50 games; you choose which ones to keep.
+      </p>
+
+      {!preview && (
+        <div className="mt-6">
+          <Segmented
+            label="Import method"
+            value={mode}
+            onChange={setMode}
+            options={[
+              { value: "paste", label: "Paste PGN" },
+              { value: "upload", label: "Upload file" },
+            ]}
+          />
+          {mode === "paste" ? (
+            <div className="mt-4">
+              <label htmlFor="pgn-text" className="sr-only">
+                PGN text
+              </label>
+              <textarea
+                id="pgn-text"
+                className="input min-h-[260px] resize-y font-mono text-[13px] leading-relaxed"
+                placeholder={'[Event "…"]\n[White "…"]\n[Black "…"]\n\n1. e4 e5 2. Nf3 Nc6 …'}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                spellCheck={false}
+              />
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <Button variant="primary" onClick={previewText} loading={previewMutation.isPending}>
+                  Preview games
+                </Button>
+                <Button variant="ghost" onClick={() => setText(SAMPLE_PGN)}>
+                  Use a sample game
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragging(true);
+              }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={onDrop}
+              className={cn(
+                "mt-4 flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed px-6 py-16 text-center transition-colors",
+                dragging ? "border-lens-400 bg-lens-400/[0.05]" : "border-white/12 bg-white/[0.02]",
+              )}
+            >
+              <FileUp size={32} className="text-lens-400" aria-hidden />
+              <p className="text-fog-200">Drop a .pgn file here</p>
+              <p className="text-sm text-fog-500">or</p>
+              <Button variant="secondary" onClick={() => fileInput.current?.click()} loading={previewMutation.isPending}>
+                Choose file
+              </Button>
+              <input
+                ref={fileInput}
+                type="file"
+                accept=".pgn,.txt,application/x-chess-pgn,text/plain"
+                className="sr-only"
+                aria-label="PGN file"
+                onChange={(e) => {
+                  previewFile(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+              <p className="text-xs text-fog-500">Up to 1 MB · the file is parsed, never executed</p>
+            </div>
+          )}
+          <InlineError>{error}</InlineError>
+        </div>
+      )}
+
+      {preview && (
+        <div className="mt-6">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-fog-300">
+              {preview.games.length} game{preview.games.length === 1 ? "" : "s"} found
+              {preview.filename ? ` in ${preview.filename}` : ""} · {validCount} importable
+            </p>
+            <Button variant="ghost" size="sm" onClick={() => { setPreview(null); previewMutation.reset(); commit.reset(); }}>
+              Start over
+            </Button>
+          </div>
+          {preview.truncated && (
+            <p className="mb-4 flex gap-2 rounded-xl border border-q-inaccuracy/25 bg-q-inaccuracy/[0.06] p-3 text-sm text-q-inaccuracy">
+              <Info size={16} className="mt-0.5 shrink-0" aria-hidden />
+              Only the first {preview.max_games} games are shown. Split larger collections into several files.
+            </p>
+          )}
+          <ul className="space-y-3" aria-label="Games in this PGN">
+            {preview.games.map((g) => (
+              <GameCard key={g.index} game={g} checked={selected.has(g.index)} onToggle={() => toggle(g.index)} />
+            ))}
+          </ul>
+          <div className="sticky bottom-4 mt-6">
+            <div className="card flex flex-wrap items-center gap-4 p-4">
+              <label className="flex items-center gap-2 text-sm text-fog-300">
+                <input type="checkbox" className="h-4 w-4 accent-lens-400" checked={autoAnalyse} onChange={(e) => setAutoAnalyse(e.target.checked)} disabled={selected.size !== 1} />
+                Analyse with Stockfish right away {selected.size > 1 && <span className="text-fog-500">(single game only)</span>}
+              </label>
+              <Button variant="primary" className="ml-auto" disabled={selected.size === 0} loading={commit.isPending} onClick={onCommit}>
+                Import {selected.size || ""} game{selected.size === 1 ? "" : "s"}
+              </Button>
+              <InlineError>{commit.error ? errorMessage(commit.error) : analyseError}</InlineError>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
