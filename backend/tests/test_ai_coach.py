@@ -20,7 +20,7 @@ from apps.ai_coach.providers import ProviderError, provider_status
 from apps.ai_coach.providers.anthropic_provider import AnthropicProvider
 from apps.ai_coach.providers.openai_compat import OpenAICompatibleProvider
 from apps.ai_coach.schemas import CitedLine, CoachDraft
-from apps.ai_coach.validation import extract_moves, validate_draft
+from apps.ai_coach.validation import extract_moves, normalize_san, supported_moves, validate_draft
 from apps.chess_analysis.models import AnalysisRun, MoveAnalysis
 from apps.chess_analysis.services import AnalysisExecutor, AnalysisService
 from apps.common.models import JobStatus
@@ -148,6 +148,18 @@ def test_prompt_contains_engine_facts_but_no_player_names(user: Any) -> None:
 
 
 # -- orchestration -----------------------------------------------------------------------------------
+# Plausible-looking moves; which of them appear in the engine lines depends on the Stockfish version.
+_INVENTED_CANDIDATES = ("Ke2", "Ke7", "Kd2", "Kd7", "Na3", "Na6", "Rh3", "Rh6", "Qb3", "Qb6", "a4", "h5")
+
+
+def invented_moves(ctx: MoveContext, count: int) -> list[str]:
+    """Moves that are guaranteed *not* to be supported by this position's engine facts."""
+    allowed = supported_moves(ctx) | {normalize_san(ctx.best_san or "")}
+    picked = [m for m in _INVENTED_CANDIDATES if m not in allowed][:count]
+    assert len(picked) == count, "every candidate appears in the engine lines; extend the list"
+    return picked
+
+
 def _explanation(user: Any, level: str = "intermediate") -> CoachExplanation:
     move = worst_move(analyse(user))
     return CoachExplanation.objects.create(move=move, level=level, prompt_version="x", facts_hash="x")
@@ -156,7 +168,8 @@ def _explanation(user: Any, level: str = "intermediate") -> CoachExplanation:
 def test_invalid_ai_draft_is_regenerated_with_feedback(user: Any, monkeypatch: Any) -> None:
     explanation = _explanation(user)
     ctx = build_move_context(explanation.move)
-    invented = grounded_draft(ctx).model_copy(update={"what_to_play": "Play Ke2 and Ke7 instead."})
+    first, second = invented_moves(ctx, 2)
+    invented = grounded_draft(ctx).model_copy(update={"what_to_play": f"Play {first} and {second} instead."})
     provider = FakeProvider([invented, grounded_draft(ctx)])
     monkeypatch.setattr(services, "get_provider", lambda: provider)
     with override_settings(AI_MAX_ATTEMPTS=2):
@@ -173,7 +186,7 @@ def test_invalid_ai_draft_is_regenerated_with_feedback(user: Any, monkeypatch: A
 def test_repeatedly_invalid_ai_falls_back_to_engine(user: Any, monkeypatch: Any) -> None:
     explanation = _explanation(user)
     ctx = build_move_context(explanation.move)
-    invented = grounded_draft(ctx).model_copy(update={"recommended_move": "Ke2"})
+    invented = grounded_draft(ctx).model_copy(update={"recommended_move": invented_moves(ctx, 1)[0]})
     monkeypatch.setattr(services, "get_provider", lambda: FakeProvider([invented, invented]))
     with override_settings(AI_MAX_ATTEMPTS=2):
         services.generate(explanation)
