@@ -30,3 +30,6 @@ frontend/test-results/
 .idea/
 .vscode/
 *.swp
+
+# Local editor/agent tool caches
+.impeccable/
