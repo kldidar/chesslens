@@ -8,12 +8,18 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same branch/PR supersedes the running checks.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   backend:
     runs-on: ubuntu-24.04
     services:
       postgres:
-        image: postgres:18-alpine
+        # Official image via the ECR Public mirror: Docker Hub rate-limits shared runner IPs.
+        image: public.ecr.aws/docker/library/postgres:18-alpine
         env:
           POSTGRES_USER: chesslens
           POSTGRES_PASSWORD: chesslens
@@ -21,7 +27,7 @@ jobs:
         ports: ["5432:5432"]
         options: --health-cmd "pg_isready -U chesslens" --health-interval 5s --health-retries 20
       redis:
-        image: redis:8-alpine
+        image: public.ecr.aws/docker/library/redis:8-alpine
         ports: ["6379:6379"]
         options: --health-cmd "redis-cli ping" --health-interval 5s --health-retries 20
     env:
@@ -37,6 +43,8 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
       - run: uv sync --frozen
       - run: uv run ruff check .
       - run: uv run mypy .
