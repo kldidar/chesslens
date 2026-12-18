@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import shutil
 from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
 
 import environ
 from django.core.exceptions import ImproperlyConfigured
@@ -102,10 +103,13 @@ DATABASES["default"]["CONN_MAX_AGE"] = env.int("DB_CONN_MAX_AGE", default=60)
 DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
 
 REDIS_URL: str = env.str("REDIS_URL", default="redis://127.0.0.1:6380/0")
+# The cache lives in database 1 of the same Redis unless CACHE_URL says otherwise, so pointing
+# REDIS_URL at another host (e.g. the compose `redis` service) moves the cache with it.
+_cache_default = urlunsplit(urlsplit(REDIS_URL)._replace(path="/1"))
 CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.redis.RedisCache",
-        "LOCATION": env.str("CACHE_URL", default="redis://127.0.0.1:6380/1"),
+        "LOCATION": env.str("CACHE_URL", default=_cache_default),
         "TIMEOUT": 300,
     }
 }
@@ -301,6 +305,10 @@ VIDEO_MAX_ACTIVE_PER_USER: int = env.int("VIDEO_MAX_ACTIVE_PER_USER", default=2)
 # Logging
 # ---------------------------------------------------------------------------
 LOG_LEVEL: str = env.str("LOG_LEVEL", default="INFO")
+LOG_FORMAT: str = env.str("LOG_FORMAT", default="plain")
+if LOG_FORMAT not in {"plain", "json"}:
+    raise ImproperlyConfigured(f"LOG_FORMAT must be 'plain' or 'json', not {LOG_FORMAT!r}.")
+
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
@@ -315,7 +323,7 @@ LOGGING = {
     "handlers": {
         "console": {
             "class": "logging.StreamHandler",
-            "formatter": env.str("LOG_FORMAT", default="plain"),
+            "formatter": LOG_FORMAT,
             "filters": ["request_id", "redact"],
         }
     },

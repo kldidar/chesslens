@@ -24,7 +24,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) and the decision records in [docs/adr](do
 ## Quick start with Docker
 
 ```bash
-cp .env.example .env          # set DJANGO_SECRET_KEY; AI keys are optional
+cp .env.example .env          # then set DJANGO_SECRET_KEY, see docs/environment.md
 docker compose up --build
 ```
 
@@ -39,10 +39,10 @@ Redis. If you cannot install system packages,
 ([ADR-0007](docs/adr/0007-local-runtime-without-docker.md)).
 
 ```bash
+cp .env.example .env                               # keeps DJANGO_DEBUG=true for local work
 scripts/dev-services.sh start                      # PostgreSQL :5433 + Redis :6380 from .runtime/
 
 cd backend && uv sync
-export DJANGO_DEBUG=true
 uv run python manage.py migrate
 uv run python manage.py runserver 127.0.0.1:8000
 uv run celery -A config worker -Q analysis,default,ai -c 4 -n main@%h   # separate terminal
@@ -53,7 +53,9 @@ cd frontend && npm ci && npm run dev               # http://127.0.0.1:5173 (prox
 
 ## Configuration
 
-All settings come from environment variables. [`.env.example`](.env.example) documents each one.
+All settings come from environment variables or a git-ignored `.env` file. The full guide is
+[docs/environment.md](docs/environment.md): every variable, file format rules, secrets handling and a
+production checklist.
 API keys are read **only** from the environment and are never logged or stored.
 
 | Variable | Purpose |
@@ -83,6 +85,7 @@ CI (GitHub Actions) runs these checks on every push and pull request:
   providers.
 - [Video rendering methodology](docs/video-rendering-methodology.md): scene planning, determinism,
   storage, privacy.
+- [Environment configuration](docs/environment.md): `.env`, every variable, production settings.
 - [Project state](PROJECT_STATE.md): what is done, what is next, known issues.
 
 ## Security and privacy
