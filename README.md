@@ -11,6 +11,9 @@ explains your mistakes and renders shareable MP4 videos of the key moments.
 - **AI coach**: explanations at three reader levels. Every move, line and number an LLM writes is checked
   against the engine output before it is shown. Without an API key, or when a draft fails the checks,
   ChessLens falls back to an engine-based explanation.
+- **Insights**: statistics across your analysed games: accuracy over time, mistakes by phase,
+  mistake categories, openings and training priorities. A single game is reported as observations only;
+  "patterns" and "trends" are claimed only when the data supports them statistically.
 - **Video generator**: real H.264 MP4 files in 16:9, 9:16 and 1:1. They show the game, its key moments,
   the engine's lines and a summary, with real render progress and a private download.
 
@@ -83,6 +86,8 @@ CI (GitHub Actions) runs these checks on every push and pull request:
   classification, accuracy.
 - [AI explanation methodology](docs/ai-explanation-methodology.md): grounding, validation, fallback,
   providers.
+- [Analytics methodology](docs/analytics-methodology.md): what counts, observation vs pattern vs
+  trend, statistical tests.
 - [Video rendering methodology](docs/video-rendering-methodology.md): scene planning, determinism,
   storage, privacy.
 - [Environment configuration](docs/environment.md): `.env`, every variable, production settings.

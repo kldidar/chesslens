@@ -10,6 +10,7 @@ api_patterns = [
     path("", include("apps.chess_analysis.urls")),
     path("", include("apps.ai_coach.urls")),
     path("", include("apps.video_rendering.urls")),
+    path("", include("apps.analytics.urls")),
 ]
 
 urlpatterns = [

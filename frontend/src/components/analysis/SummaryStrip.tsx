@@ -1,5 +1,5 @@
 import { moveNumberLabel } from "../../lib/chess";
-import { CLASSIFICATION } from "../../lib/classification";
+import { CLASSIFICATION, ERROR_PLURAL } from "../../lib/classification";
 import { cn } from "../../lib/format";
 import type { AnalysisSummary, MoveReport, Side } from "../../lib/types";
 
@@ -31,7 +31,7 @@ function SideCard({ side, name, summary, highlight }: { side: Side; name: string
               {CLASSIFICATION[c].symbol}
             </span>
             <span className="tabular text-fog-200">{summary.counts[c] ?? 0}</span>
-            <span className="sr-only">{CLASSIFICATION[c].label}s</span>
+            <span className="sr-only">{ERROR_PLURAL[c]}</span>
           </li>
         ))}
       </ul>

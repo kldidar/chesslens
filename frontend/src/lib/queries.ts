@@ -9,9 +9,12 @@ import type {
   GameDetail,
   GameSummary,
   ImportPreview,
+  InsightsLast,
   Paginated,
+  PlayerReport,
   Preset,
   ProbeResult,
+  Side,
   User,
   VideoConfig,
   VideoPlanResponse,
@@ -32,6 +35,7 @@ export const keys = {
   runVideos: (runId: string) => ["videos", "run", runId] as const,
   videoLibrary: ["videos", "all"] as const,
   videoPlan: (runId: string, config: VideoConfig) => ["video-plan", runId, config] as const,
+  insights: (color: Side | null, last: InsightsLast) => ["insights", { color, last }] as const,
 };
 
 const ACTIVE = new Set(["queued", "running"]);
@@ -93,7 +97,15 @@ export function useUpdateMe() {
   return useMutation({
     mutationFn: (body: Partial<Pick<User, "display_name" | "player_aliases" | "explanation_level" | "board_theme">>) =>
       api.patch<User>("/api/auth/me/", body),
-    onSuccess: (user) => qc.setQueryData(keys.me, user),
+    onSuccess: (user, body) => {
+      qc.setQueryData(keys.me, user);
+      // New aliases can identify the user's side in already-imported games.
+      if (body.player_aliases) {
+        void qc.invalidateQueries({ queryKey: ["games"] });
+        void qc.invalidateQueries({ queryKey: ["game"] });
+        void qc.invalidateQueries({ queryKey: ["insights"] });
+      }
+    },
   });
 }
 
@@ -119,6 +131,19 @@ export function useGame(id: string) {
     queryKey: keys.game(id),
     queryFn: ({ signal }) => api.get<GameDetail>(`/api/games/${id}/`, signal),
     staleTime: 60_000,
+  });
+}
+
+/** Which side the user played in a game; analytics only count games where this is known. */
+export function useSetGameSide(gameId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (side: Side | null) => api.patch<GameDetail>(`/api/games/${gameId}/`, { user_color: side }),
+    onSuccess: (game) => {
+      qc.setQueryData(keys.game(gameId), game);
+      void qc.invalidateQueries({ queryKey: ["games"] });
+      void qc.invalidateQueries({ queryKey: ["insights"] });
+    },
   });
 }
 
@@ -323,5 +348,19 @@ export function useDeleteVideo() {
   return useMutation({
     mutationFn: (id: string) => api.delete(`/api/videos/${id}/`),
     onSuccess: () => invalidateVideos(qc),
+  });
+}
+
+/* ----------------------------------------------------------- analytics */
+
+export function useInsights(color: Side | null, last: InsightsLast) {
+  return useQuery({
+    queryKey: keys.insights(color, last),
+    queryFn: ({ signal }) => {
+      const params = new URLSearchParams({ last });
+      if (color) params.set("color", color);
+      return api.get<PlayerReport>(`/api/analytics/report/?${params}`, signal);
+    },
+    placeholderData: keepPreviousData,
   });
 }

@@ -13,6 +13,7 @@ const GameWorkspace = lazy(() => import("./pages/GameWorkspace"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 const VideoStudio = lazy(() => import("./pages/VideoStudio"));
 const VideosPage = lazy(() => import("./pages/VideosPage"));
+const InsightsPage = lazy(() => import("./pages/InsightsPage"));
 
 function Page({ children }: { children: ReactNode }) {
   return <Suspense fallback={<PageLoader />}>{children}</Suspense>;
@@ -49,6 +50,7 @@ const router = createBrowserRouter([
           { path: "/games/:gameId", element: <Page><GameWorkspace /></Page> },
           { path: "/games/:gameId/video", element: <Page><VideoStudio /></Page> },
           { path: "/videos", element: <Page><VideosPage /></Page> },
+          { path: "/insights", element: <Page><InsightsPage /></Page> },
           { path: "/settings", element: <Page><SettingsPage /></Page> },
         ],
       },
