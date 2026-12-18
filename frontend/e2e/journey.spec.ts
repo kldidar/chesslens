@@ -4,7 +4,8 @@ import { expect, test } from "@playwright/test";
 /**
  * The core user journey against the real system: register → import a PGN → Stockfish analysis via
  * Celery → navigate board/graph/move list in sync → open a key moment → coach explanation → explore a
- * variation with a live engine probe → render an MP4 on the video worker → download the real file.
+ * variation with a live engine probe → render an MP4 on the video worker → download the real file →
+ * claim a side → Insights reports the single game as observations only.
  */
 test("import, analyse, navigate, inspect a key moment and explore", async ({ page }) => {
   const email = `e2e-${Date.now()}@example.com`;
@@ -117,4 +118,23 @@ test("import, analyse, navigate, inspect a key moment and explore", async ({ pag
   await expect(page.getByRole("heading", { name: "Opera Game recap" })).toBeVisible();
   await page.getByRole("link", { name: "Games" }).click();
   await expect(page.getByText(/Analysed/)).toBeVisible();
+
+  // Insights only count games where the user's side is known; this account has no player aliases.
+  await page.getByRole("link", { name: "Insights" }).click();
+  await expect(page.getByRole("heading", { name: "No analysed games yet" })).toBeVisible();
+  await expect(page.getByText(/1 analysed game is waiting for your side to be known/)).toBeVisible();
+
+  // Claim White in the game, then the single game shows up — as observations, never as a pattern.
+  await page.getByRole("link", { name: "Games" }).click();
+  await page.getByRole("link", { name: /Paul Morphy/ }).first().click();
+  const sides = page.getByRole("radiogroup", { name: "Which side you played" });
+  await sides.getByRole("radio", { name: "White" }).click();
+  await expect(sides.getByRole("radio", { name: "White" })).toHaveAttribute("aria-checked", "true");
+  await page.getByRole("link", { name: "Insights" }).click();
+  const sample = page.getByTestId("insights-sample");
+  await expect(sample).toContainText("Based on 1 analysed game");
+  await expect(sample).toContainText("one game is not enough to tell a habit from a one-off");
+  await expect(page.getByText("A trend needs at least 8 analysed games; you have 1.")).toBeVisible();
+  await expect(page.getByText("Not measured")).toBeVisible();
+  await expect(page.getByText("Pattern", { exact: true })).toHaveCount(0);
 });

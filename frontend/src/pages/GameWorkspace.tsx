@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Clapperboard, Compass, Undo2 } from "lucide-react";
 import { useEffect, useMemo } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
+import { SidePicker } from "../components/analysis/SidePicker";
 import { AnalysisLauncher } from "../components/analysis/AnalysisLauncher";
 import { boardDecorations } from "../components/analysis/decorations";
 import { CoachCard } from "../components/analysis/CoachCard";
@@ -162,6 +163,7 @@ export default function GameWorkspace() {
             {gameData.white} <span className="text-fog-500">vs</span> {gameData.black}
           </h1>
           {subtitle && <p className="mt-1 truncate text-sm text-fog-400">{subtitle}</p>}
+          <SidePicker gameId={gameId} value={gameData.user_color} white={gameData.white} black={gameData.black} />
         </div>
         <div className="flex items-end gap-5">
           {completed && (

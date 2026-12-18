@@ -14,6 +14,7 @@ from rest_framework.views import APIView
 
 from apps.common.api import current_user
 from apps.common.exceptions import DomainError
+from apps.games.services import assign_sides_from_aliases
 
 from .serializers import LoginSerializer, RegisterSerializer, UserSerializer
 
@@ -79,5 +80,8 @@ class MeView(APIView):
     def patch(self, request: Request) -> Response:
         serializer = UserSerializer(current_user(request), data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
-        serializer.save()
+        user = serializer.save()
+        if "player_aliases" in serializer.validated_data:
+            # New names may identify the user's side in games imported before they were added.
+            assign_sides_from_aliases(user)
         return Response(serializer.data)

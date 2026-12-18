@@ -22,6 +22,8 @@ export const CLASSIFICATION: Record<Classification, ClassificationMeta> = {
 
 export const ERROR_CLASSES: Classification[] = ["inaccuracy", "mistake", "blunder"];
 
+export const ERROR_PLURAL = { inaccuracy: "Inaccuracies", mistake: "Mistakes", blunder: "Blunders" } as const;
+
 export function isError(c: Classification): boolean {
   return ERROR_CLASSES.includes(c);
 }

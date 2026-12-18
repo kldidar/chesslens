@@ -1,29 +1,15 @@
 import { scaleLinear } from "d3-scale";
 import { area, curveMonotoneX, line } from "d3-shape";
-import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { moveNumberLabel } from "../../lib/chess";
 import { CLASSIFICATION, isError } from "../../lib/classification";
 import { formatEval, mateSide, whiteWinPercent } from "../../lib/eval";
 import type { MoveReport, PositionReport } from "../../lib/types";
+import { useElementWidth } from "../../lib/useElementWidth";
 
 const HEIGHT = 148;
 const PAD_X = 10;
 const PAD_Y = 12;
-
-function useWidth<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
-  const [width, setWidth] = useState(0);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    setWidth(el.getBoundingClientRect().width);
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(([entry]) => entry && setWidth(entry.contentRect.width));
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  return [ref, width] as const;
-}
 
 export interface EvalGraphProps {
   positions: PositionReport[];
@@ -40,7 +26,7 @@ export interface EvalGraphProps {
  * with a forced mate are marked with a diamond on the winning edge.
  */
 export function EvalGraph({ positions, moves, sans, initialFen, ply, onSeek }: EvalGraphProps) {
-  const [ref, width] = useWidth<HTMLDivElement>();
+  const [ref, width] = useElementWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
   const maxPly = Math.max(1, positions.length - 1);
 

@@ -328,3 +328,103 @@ export interface VideoRender {
   file_url: string | null;
   download_url: string | null;
 }
+
+/* ------------------------------------------------------------ analytics */
+
+export type Evidence = "none" | "observation" | "pattern" | "not_measured";
+export type Outcome = "win" | "draw" | "loss" | "unfinished";
+export type TrendStatus = "insufficient_data" | "improving" | "declining" | "no_clear_trend";
+export type InsightsLast = "10" | "25" | "50" | "all";
+
+export interface InsightExample {
+  game_id: string;
+  game_title: string;
+  ply: number;
+  san: string;
+  classification: Classification;
+  phase: string;
+}
+
+export interface ClockBlock {
+  moves: number;
+  serious_errors: number;
+  per_100_moves: number | null;
+  interval: [number, number] | null;
+}
+
+export interface InsightCategory {
+  key: string;
+  label: string;
+  definition: string;
+  measured: boolean;
+  evidence: Evidence;
+  advice?: string;
+  summary?: string;
+  occurrences?: number;
+  games_with?: number;
+  games_applicable?: number;
+  moves_applicable?: number;
+  per_100_moves?: number | null;
+  share_of_games?: number | null;
+  share_interval?: [number, number] | null;
+  examples?: InsightExample[];
+  clock_comparison?: { low_clock: ClockBlock; otherwise: ClockBlock; clearly_worse_when_low: boolean } | null;
+}
+
+export interface PlayerReport {
+  filters: { color: "white" | "black" | null; last: number | null };
+  sample: {
+    games: number;
+    moves: number;
+    excluded: { side_unknown: number; not_analysed: number };
+    pattern_min_games: number;
+    trend_min_games: number;
+    enough_for_patterns: boolean;
+  };
+  accuracy: { mean: number | null; min: number | null; max: number | null };
+  results: Record<Outcome, number>;
+  errors: {
+    counts: Record<"inaccuracy" | "mistake" | "blunder", number>;
+    per_100_moves: Record<"inaccuracy" | "mistake" | "blunder", number | null>;
+  };
+  phases: {
+    phase: "opening" | "middlegame" | "endgame";
+    games: number;
+    moves: number;
+    accuracy: number | null;
+    counts: Record<"inaccuracy" | "mistake" | "blunder", number>;
+    serious_per_100_moves: number | null;
+    serious_interval: [number, number] | null;
+  }[];
+  timeline: {
+    game_id: string;
+    title: string;
+    date: string;
+    date_source: "played" | "imported";
+    color: "white" | "black";
+    outcome: Outcome;
+    accuracy: number | null;
+    serious_errors: number;
+    moves: number;
+  }[];
+  trend: {
+    status: TrendStatus;
+    games: number;
+    min_games: number;
+    slope_per_game: number | null;
+    interval: [number, number] | null;
+    summary: string;
+  };
+  openings: {
+    opening: string;
+    eco: string;
+    color: "white" | "black";
+    games: number;
+    results: Record<"win" | "draw" | "loss", number>;
+    opening_accuracy: number | null;
+    opening_serious_errors: number;
+    game_ids: string[];
+  }[];
+  categories: InsightCategory[];
+  priorities: { key: string; label: string; evidence: Evidence; summary: string; advice: string; examples: InsightExample[] }[];
+}

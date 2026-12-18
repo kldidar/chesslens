@@ -142,6 +142,21 @@ def detect_user_color(owner: Any, white: str, black: str) -> str | None:
     return None
 
 
+def assign_sides_from_aliases(owner: Any) -> int:
+    """Fill in the user's side for games where it is still unknown, using the current aliases.
+
+    Sides chosen by hand are never overwritten. Returns the number of games updated.
+    """
+    updated = []
+    for game in Game.objects.filter(owner=owner, user_color__isnull=True).only("id", "white", "black"):
+        side = detect_user_color(owner, game.white, game.black)
+        if side:
+            game.user_color = side
+            updated.append(game)
+    Game.objects.bulk_update(updated, ["user_color"])
+    return len(updated)
+
+
 def create_game_from_parsed(owner: Any, parsed: ParsedGame, pgn_import: PgnImport | None = None) -> Game:
     white = parsed.header("White") or "White"
     black = parsed.header("Black") or "Black"
