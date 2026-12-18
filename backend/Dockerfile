@@ -1,16 +1,20 @@
 # syntax=docker/dockerfile:1.7
 # ChessLens backend image: Django web (gunicorn), Celery workers and beat share this image.
 # The React build is copied in so a single container serves the SPA and the API.
-# Build context is the repository root (see docker-compose.yml).
+# Build context is the repository root (see docker-compose.yml). Base images are the official Docker
+# library images via the ECR Public mirror, which has no anonymous pull rate limit.
 
-FROM node:22-bookworm-slim AS frontend
+FROM public.ecr.aws/docker/library/node:22-bookworm-slim AS frontend
 WORKDIR /frontend
 COPY frontend/package.json frontend/package-lock.json ./
-RUN npm ci --no-audit --no-fund
+# The npm cache persists across builds (BuildKit cache mount), so a build interrupted by a dropped
+# connection resumes with the packages it already downloaded instead of starting over.
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci --no-audit --no-fund --prefer-offline --fetch-retries=5 --maxsockets=8
 COPY frontend/ ./
 RUN npm run build
 
-FROM python:3.12-slim-bookworm AS runtime
+FROM public.ecr.aws/docker/library/python:3.12-slim-bookworm AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     UV_COMPILE_BYTECODE=1 \
@@ -27,7 +31,8 @@ ENV STOCKFISH_PATH=/usr/games/stockfish
 COPY --from=ghcr.io/astral-sh/uv:0.9 /uv /usr/local/bin/uv
 WORKDIR /app/backend
 COPY backend/pyproject.toml backend/uv.lock ./
-RUN uv sync --frozen --no-dev --no-install-project
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-dev --no-install-project
 COPY backend/ ./
 COPY --from=frontend /frontend/dist /app/frontend/dist
 

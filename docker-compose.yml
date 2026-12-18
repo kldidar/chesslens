@@ -10,6 +10,9 @@ x-backend: &backend
     - path: .env
       required: false
   environment:
+    # The same .env also drives local development (DJANGO_DEBUG=true there); the containers always run
+    # the production configuration (gunicorn + built SPA), so debug is pinned off here.
+    DJANGO_DEBUG: "false"
     DATABASE_URL: postgres://chesslens:chesslens@postgres:5432/chesslens
     REDIS_URL: redis://redis:6379/0
     DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
