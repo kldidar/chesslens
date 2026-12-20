@@ -428,3 +428,67 @@ export interface PlayerReport {
   categories: InsightCategory[];
   priorities: { key: string; label: string; evidence: Evidence; summary: string; advice: string; examples: InsightExample[] }[];
 }
+
+/* ---------------------------------------------------------------- sharing */
+
+export type ShareExpiryDays = 1 | 7 | 30;
+
+/** One of the owner's public links. */
+export interface ShareLink {
+  id: string;
+  token: string;
+  /** Site-relative URL of the public page, e.g. "/s/<token>". */
+  path: string;
+  game_id: string;
+  game_title: string;
+  run_id: string;
+  preset: string;
+  video_id: string | null;
+  video_available: boolean;
+  hide_names: boolean;
+  expires_at: string | null;
+  expired: boolean;
+  view_count: number;
+  last_viewed_at: string | null;
+  created_at: string;
+}
+
+export interface CreateShareInput {
+  game_id: string;
+  run_id?: string;
+  video_id?: string | null;
+  hide_names: boolean;
+  expires_in_days: ShareExpiryDays | null;
+}
+
+/** The allow-listed game fields a public link exposes (names are "White"/"Black" when hidden). */
+export type PublicGame = Pick<
+  GameDetail,
+  | "white"
+  | "black"
+  | "white_elo"
+  | "black_elo"
+  | "event"
+  | "site"
+  | "round"
+  | "date"
+  | "result"
+  | "termination"
+  | "final_status"
+  | "eco"
+  | "opening"
+  | "time_control"
+  | "initial_fen"
+  | "ply_count"
+  | "has_clock_data"
+  | "moves"
+>;
+
+export interface PublicShare {
+  share: { hide_names: boolean; created_at: string; expires_at: string | null };
+  game: PublicGame;
+  report: Omit<AnalysisReport, "id" | "game_id" | "cache_hits">;
+  /** Saved, finished explanations only; a public viewer cannot generate new ones. */
+  explanations: Omit<CoachExplanation, "id">[];
+  video: { width: number; height: number; duration_seconds: number | null } | null;
+}

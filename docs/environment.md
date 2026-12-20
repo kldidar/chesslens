@@ -118,6 +118,7 @@ Then restart the backend and the `ai` worker. The coach card shows the provider 
 | `THROTTLE_ANON` / `THROTTLE_USER` / `THROTTLE_AUTH` | `120/min` / `1200/min` / `20/min` |
 | `THROTTLE_PGN_IMPORT` / `THROTTLE_ANALYSIS` | `60/hour` / `60/hour` |
 | `THROTTLE_AI` / `THROTTLE_ENGINE_PROBE` / `THROTTLE_VIDEO` | `200/hour` / `600/hour` / `30/hour` |
+| `THROTTLE_PUBLIC_SHARE` (per IP, public shared-game pages) | `120/min` |
 | `JOB_STALE_AFTER_SECONDS` | `900` (a job with no heartbeat for this long is retried once, then failed) |
 
 ## Keeping secrets safe

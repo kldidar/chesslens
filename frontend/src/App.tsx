@@ -14,6 +14,7 @@ const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 const VideoStudio = lazy(() => import("./pages/VideoStudio"));
 const VideosPage = lazy(() => import("./pages/VideosPage"));
 const InsightsPage = lazy(() => import("./pages/InsightsPage"));
+const PublicGame = lazy(() => import("./pages/PublicGame"));
 
 function Page({ children }: { children: ReactNode }) {
   return <Suspense fallback={<PageLoader />}>{children}</Suspense>;
@@ -37,6 +38,8 @@ const router = createBrowserRouter([
       { path: "/", element: <Page><Landing /></Page> },
       { path: "/login", element: <AuthPage mode="login" /> },
       { path: "/register", element: <AuthPage mode="register" /> },
+      // Public, read-only page behind an explicit share link (no sign-in).
+      { path: "/s/:token", element: <Page><PublicGame /></Page> },
       {
         element: (
           <RequireAuth>

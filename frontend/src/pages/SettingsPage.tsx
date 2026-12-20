@@ -1,12 +1,13 @@
 import { Check } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Button } from "../components/ui/Button";
-import { InlineError, PageLoader } from "../components/ui/Feedback";
+import { InlineError, PageLoader, Skeleton } from "../components/ui/Feedback";
 import { Segmented } from "../components/ui/Segmented";
 import { ApiError, errorMessage } from "../lib/api";
 import { cn } from "../lib/format";
 import { BOARD_THEMES } from "../lib/theme";
-import { useMe, useUpdateMe } from "../lib/queries";
+import { useMe, useRevokeShare, useShares, useUpdateMe } from "../lib/queries";
+import { ShareLinkRow } from "../components/sharing/ShareLinkRow";
 import type { BoardTheme, ExplanationLevel, User } from "../lib/types";
 
 function SettingsForm({ user }: { user: User }) {
@@ -128,6 +129,45 @@ function SettingsForm({ user }: { user: User }) {
   );
 }
 
+/** Every public link the user has made, so they can be reviewed and turned off in one place. */
+function PublicLinks() {
+  const shares = useShares(null);
+  const revoke = useRevokeShare();
+  return (
+    <section className="card mt-8 space-y-4 p-6" aria-labelledby="links-heading">
+      <div>
+        <h2 id="links-heading" className="text-lg font-semibold">
+          Public links
+        </h2>
+        <p className="mt-1 text-sm text-fog-400">
+          Games are private. These links show one analysed game, read-only, to anyone who has them. Turning a link off
+          takes effect at once.
+        </p>
+      </div>
+      {shares.isPending ? (
+        <Skeleton className="h-16" />
+      ) : shares.isError ? (
+        <InlineError>{errorMessage(shares.error)}</InlineError>
+      ) : shares.data.length === 0 ? (
+        <p className="text-sm text-fog-500">You have no public links. Create one from a game's Share button.</p>
+      ) : (
+        <ul className="space-y-2">
+          {shares.data.map((link) => (
+            <ShareLinkRow
+              key={link.id}
+              link={link}
+              showGame
+              revoking={revoke.isPending && revoke.variables === link.id}
+              onRevoke={() => revoke.mutate(link.id)}
+            />
+          ))}
+        </ul>
+      )}
+      {revoke.isError && <InlineError>{errorMessage(revoke.error)}</InlineError>}
+    </section>
+  );
+}
+
 export default function SettingsPage() {
   const me = useMe();
   return (
@@ -135,7 +175,14 @@ export default function SettingsPage() {
       <p className="eyebrow">Account</p>
       <h1 className="font-display text-4xl">Settings</h1>
       <p className="mt-2 text-sm text-fog-400">Signed in as {me.data?.email}</p>
-      {me.data ? <SettingsForm user={me.data} /> : <PageLoader />}
+      {me.data ? (
+        <>
+          <SettingsForm user={me.data} />
+          <PublicLinks />
+        </>
+      ) : (
+        <PageLoader />
+      )}
     </div>
   );
 }

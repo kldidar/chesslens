@@ -1,8 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Clapperboard, Compass, Undo2 } from "lucide-react";
-import { useEffect, useMemo } from "react";
+import { ArrowLeft, Clapperboard, Compass, Share2, Undo2 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { SidePicker } from "../components/analysis/SidePicker";
+import { SharePanel } from "../components/sharing/SharePanel";
 import { AnalysisLauncher } from "../components/analysis/AnalysisLauncher";
 import { boardDecorations } from "../components/analysis/decorations";
 import { CoachCard } from "../components/analysis/CoachCard";
@@ -22,50 +23,9 @@ import { finalStatusLabel, formatPgnDate } from "../lib/format";
 import { keys, useAnalysis, useGame, useGameAnalyses, useMe, useProbe, useReport } from "../lib/queries";
 import type { AnalysisBrief, MoveReport, PositionReport } from "../lib/types";
 import { explorationFen, useWorkspace } from "../state/workspace";
+import { useAutoplay, useWorkspaceKeys } from "../state/workspaceControls";
 
 const ACTIVE = new Set(["queued", "running"]);
-
-function isTypingTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
-}
-
-/** Global keyboard shortcuts for the workspace (←/→/Home/End/Space/F/Esc). */
-function useWorkspaceKeys() {
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || isTypingTarget(event.target)) return;
-      const ws = useWorkspace.getState();
-      const actions: Record<string, () => void> = {
-        ArrowLeft: ws.prev,
-        ArrowRight: ws.next,
-        Home: ws.first,
-        End: ws.last,
-        f: ws.flip,
-        F: ws.flip,
-        Escape: ws.exitExploration,
-        " ": () => ws.setAutoplay(!ws.autoplay),
-      };
-      const action = actions[event.key];
-      if (!action) return;
-      // Let buttons keep their own Space/Enter behaviour.
-      if (event.key === " " && event.target instanceof HTMLButtonElement) return;
-      event.preventDefault();
-      action();
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-}
-
-function useAutoplay() {
-  const autoplay = useWorkspace((s) => s.autoplay);
-  useEffect(() => {
-    if (!autoplay) return;
-    const id = window.setInterval(() => useWorkspace.getState().next(), 1100);
-    return () => window.clearInterval(id);
-  }, [autoplay]);
-}
 
 /** Picks the run to follow (active) and the run whose report is shown (latest completed). */
 function useRuns(gameId: string) {
@@ -96,6 +56,7 @@ export default function GameWorkspace() {
   const me = useMe();
   const { runs, active, completed, latest } = useRuns(gameId);
   const report = useReport(completed?.id ?? null, Boolean(completed));
+  const [sharing, setSharing] = useState(false);
 
   const ws = useWorkspace();
   const { reset } = ws;
@@ -165,7 +126,18 @@ export default function GameWorkspace() {
           {subtitle && <p className="mt-1 truncate text-sm text-fog-400">{subtitle}</p>}
           <SidePicker gameId={gameId} value={gameData.user_color} white={gameData.white} black={gameData.black} />
         </div>
-        <div className="flex items-end gap-5">
+        <div className="flex flex-wrap items-end gap-3 sm:gap-5">
+          {completed && (
+            <button
+              type="button"
+              onClick={() => setSharing((open) => !open)}
+              aria-expanded={sharing}
+              aria-controls="share-panel"
+              className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 text-sm font-medium text-fog-100 transition-colors hover:border-white/15 hover:bg-white/[0.08]"
+            >
+              <Share2 size={16} aria-hidden /> Share
+            </button>
+          )}
           {completed && (
             <Link
               to={`/games/${gameId}/video`}
@@ -180,6 +152,8 @@ export default function GameWorkspace() {
           </div>
         </div>
       </div>
+
+      {sharing && completed && <SharePanel gameId={gameId} runId={completed.id} onClose={() => setSharing(false)} />}
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_400px]">
         {/* Board column */}

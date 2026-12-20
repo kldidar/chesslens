@@ -5,6 +5,7 @@ import type {
   AnalysisReport,
   CoachExplanation,
   CoachStatus,
+  CreateShareInput,
   ExplanationLevel,
   GameDetail,
   GameSummary,
@@ -14,6 +15,8 @@ import type {
   PlayerReport,
   Preset,
   ProbeResult,
+  PublicShare,
+  ShareLink,
   Side,
   User,
   VideoConfig,
@@ -36,6 +39,8 @@ export const keys = {
   videoLibrary: ["videos", "all"] as const,
   videoPlan: (runId: string, config: VideoConfig) => ["video-plan", runId, config] as const,
   insights: (color: Side | null, last: InsightsLast) => ["insights", { color, last }] as const,
+  shares: (gameId: string | null) => ["shares", gameId ?? "all"] as const,
+  publicShare: (token: string) => ["public-share", token] as const,
 };
 
 const ACTIVE = new Set(["queued", "running"]);
@@ -362,5 +367,41 @@ export function useInsights(color: Side | null, last: InsightsLast) {
       return api.get<PlayerReport>(`/api/analytics/report/?${params}`, signal);
     },
     placeholderData: keepPreviousData,
+  });
+}
+
+/* ------------------------------------------------------------- sharing */
+
+/** The signed-in user's public links, for one game or all of them. */
+export function useShares(gameId: string | null) {
+  return useQuery({
+    queryKey: keys.shares(gameId),
+    queryFn: ({ signal }) => api.get<ShareLink[]>(`/api/shares/${gameId ? `?game=${gameId}` : ""}`, signal),
+  });
+}
+
+export function useCreateShare() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CreateShareInput) => api.post<ShareLink>("/api/shares/", input),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["shares"] }),
+  });
+}
+
+export function useRevokeShare() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.delete(`/api/shares/${id}/`),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["shares"] }),
+  });
+}
+
+/** Anonymous, read-only data behind a public link. A 404 (unknown, expired or revoked) is final. */
+export function usePublicShare(token: string) {
+  return useQuery({
+    queryKey: keys.publicShare(token),
+    queryFn: ({ signal }) => api.get<PublicShare>(`/api/public/shares/${encodeURIComponent(token)}/`, signal),
+    retry: (count, err) => !(err instanceof ApiError && err.status < 500) && count < 2,
+    staleTime: Infinity,
   });
 }

@@ -45,7 +45,7 @@ export function Notation({ text }: { text: string }) {
   return <>{parts}</>;
 }
 
-function TrustNote({ explanation, aiConfigured }: { explanation: CoachExplanation; aiConfigured: boolean }) {
+function TrustNote({ explanation, aiConfigured }: { explanation: Omit<CoachExplanation, "id">; aiConfigured: boolean }) {
   const { checks } = explanation;
   return (
     <div className="mt-4 space-y-2 border-t border-white/5 pt-3 text-xs text-fog-400">
@@ -76,6 +76,54 @@ function TrustNote({ explanation, aiConfigured }: { explanation: CoachExplanatio
         <p>{explanation.fallback_message}</p>
       )}
     </div>
+  );
+}
+
+/** A finished explanation: headline, sections and the verification note. No requests; used by the
+ * coach card and by the public shared-game page (which shows saved explanations only). */
+export function ExplanationView({
+  explanation,
+  aiConfigured,
+}: {
+  explanation: Omit<CoachExplanation, "id">;
+  aiConfigured: boolean;
+}) {
+  const content = explanation.content;
+  if (!content) return null;
+  return (
+    <>
+      <div className="flex items-start justify-between gap-3">
+        <p className="font-display text-lg leading-snug text-fog-100">
+          <Notation text={content.headline} />
+        </p>
+        {explanation.source && (
+          <Badge tone={explanation.source === "ai" ? "lens" : "neutral"}>
+            {explanation.source === "ai" ? (
+              <>
+                <Sparkles className="h-3 w-3" aria-hidden /> AI coach
+              </>
+            ) : (
+              "Engine-based"
+            )}
+          </Badge>
+        )}
+      </div>
+      <p className="mt-1.5 text-xs text-fog-500">
+        Difficulty to spot: <span className="text-fog-300">{content.difficulty}</span> —{" "}
+        {content.difficulty_reason}
+      </p>
+      <dl className="mt-3 space-y-3">
+        {SECTIONS.map(([key, title]) => (
+          <div key={key}>
+            <dt className="text-[11px] font-semibold uppercase tracking-wider text-fog-500">{title}</dt>
+            <dd className="mt-0.5 text-sm leading-relaxed text-fog-200">
+              <Notation text={content[key]} />
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <TrustNote explanation={explanation} aiConfigured={aiConfigured} />
+    </>
   );
 }
 
@@ -180,37 +228,7 @@ function CoachBody({
         </div>
       ) : (
         <article>
-          <div className="flex items-start justify-between gap-3">
-            <p className="font-display text-lg leading-snug text-fog-100">
-              <Notation text={data.content.headline} />
-            </p>
-            {data.source && (
-              <Badge tone={data.source === "ai" ? "lens" : "neutral"}>
-                {data.source === "ai" ? (
-                  <>
-                    <Sparkles className="h-3 w-3" aria-hidden /> AI coach
-                  </>
-                ) : (
-                  "Engine-based"
-                )}
-              </Badge>
-            )}
-          </div>
-          <p className="mt-1.5 text-xs text-fog-500">
-            Difficulty to spot: <span className="text-fog-300">{data.content.difficulty}</span> —{" "}
-            {data.content.difficulty_reason}
-          </p>
-          <dl className="mt-3 space-y-3">
-            {SECTIONS.map(([key, title]) => (
-              <div key={key}>
-                <dt className="text-[11px] font-semibold uppercase tracking-wider text-fog-500">{title}</dt>
-                <dd className="mt-0.5 text-sm leading-relaxed text-fog-200">
-                  <Notation text={data.content![key]} />
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <TrustNote explanation={data} aiConfigured={aiConfigured} />
+          <ExplanationView explanation={data} aiConfigured={aiConfigured} />
           {aiConfigured && (
             <Button
               className="mt-2"

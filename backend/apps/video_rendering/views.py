@@ -7,6 +7,7 @@ from typing import IO, Any
 
 from django.core.files.storage import default_storage
 from django.http import HttpRequest, HttpResponse, JsonResponse, StreamingHttpResponse
+from django.http.response import HttpResponseBase
 from django.shortcuts import get_object_or_404
 from django.utils.text import slugify
 from django.views.decorators.http import require_GET
@@ -116,12 +117,17 @@ def download_name(video: VideoRender) -> str:
 
 
 @require_GET
-def video_file(request: HttpRequest, video_id: uuid.UUID) -> HttpResponse | StreamingHttpResponse:
-    """Owner-only MP4 stream. Supports single byte ranges (for seeking in <video>);
-    ``?download=1`` serves it as an attachment. Never reveals the storage path."""
+def video_file(request: HttpRequest, video_id: uuid.UUID) -> HttpResponseBase:
+    """Owner-only MP4 stream (see ``serve_video_file``)."""
     if not request.user.is_authenticated:
         return JsonResponse(error_body("not_authenticated", "Sign in to access this video."), status=401)
     video = get_object_or_404(VideoRender.objects.select_related("run__game"), id=video_id, owner=request.user)
+    return serve_video_file(request, video, download_name(video))
+
+
+def serve_video_file(request: HttpRequest, video: VideoRender, filename: str) -> HttpResponseBase:
+    """Stream a finished render. Supports single byte ranges (for seeking in <video>); ``?download=1``
+    serves it as an attachment. Callers do the access check; the storage path is never revealed."""
     if not file_available(video):
         if video.status == "completed":
             return JsonResponse(error_body("video_expired", "This video has expired. Render it again."), status=410)
@@ -152,7 +158,7 @@ def video_file(request: HttpRequest, video_id: uuid.UUID) -> HttpResponse | Stre
     if partial:
         response["Content-Range"] = f"bytes {start}-{end}/{size}"
     disposition = "attachment" if request.GET.get("download") == "1" else "inline"
-    response["Content-Disposition"] = f'{disposition}; filename="{download_name(video)}"'
+    response["Content-Disposition"] = f'{disposition}; filename="{filename}"'
     response["Cache-Control"] = "private, no-store"
     response["X-Content-Type-Options"] = "nosniff"
     return response

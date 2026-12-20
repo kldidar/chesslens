@@ -1,6 +1,6 @@
 # ChessLens — Project State
 
-_Last updated: 2026-12-18 · after Phase 7 (player analytics)_
+_Last updated: 2026-12-21 · after public sharing (screen 9)_
 
 ## Environment
 * WSL2 Ubuntu 26.04, Python 3.12 (uv), Node 22, no Docker integration, no passwordless sudo.
@@ -35,20 +35,26 @@ _Last updated: 2026-12-18 · after Phase 7 (player analytics)_
   comparison, ranked training priorities with example moves. Pattern = ≥5 games, ≥3 affected games,
   Wilson lower bound ≥20 %; trend = ≥8 games and a slope CI excluding zero. Side picker on the game
   page; new player names fill in unknown sides. See `docs/analytics-methodology.md`.
+* **Sharing** — explicit, revocable public links (`/s/<token>`, 144-bit tokens) pinned to one analysis
+  run; allow-listed payload (no owner identity, PGN headers or ids); optional name hiding (also blanks
+  event/site/round; videos refused then), expiry, optional video; saved explanations only; no-store +
+  noindex; Share panel on the game page and "Public links" in Settings. See `docs/sharing.md`.
 * **Ops** — `.env` guide (`docs/environment.md`), Docker stack verified end to end, image build +
   smoke test in CI.
 
 ## Verified working
-* 136 backend tests (real PostgreSQL + Stockfish + FFmpeg; includes a render-twice SHA-256
+* 141 backend tests (real PostgreSQL + Stockfish + FFmpeg; includes a render-twice SHA-256
   determinism check of a real MP4); ruff, mypy clean.
-* 44 frontend unit/component tests; typecheck, lint clean.
+* 47 frontend unit/component tests; typecheck, lint clean.
 * Playwright E2E against the real stack: register → import → analyse → navigate → key moment →
   coach explanation (engine-based, verified) → level switch → exploration with live probe →
   video studio → render MP4 on the video worker (real progress) → download and verify the MP4 →
-  claim a side → Insights shows the single game as observations only. Passes against the Docker stack.
+  claim a side → Insights shows the single game as observations only → share with a video, open the
+  link signed-out (saved explanation, video byte range, no access to other APIs) → turn it off → 404 page.
+  Passes against the Docker stack.
 
 ## Not yet done
-* Sharing (public links), polish pass (8), final audit (9).
+* Polish pass (8), final audit (9).
 * Optional TTS narration for videos (not implemented; videos are silent with on-screen text).
 
 ## Known issues / risks
@@ -64,4 +70,4 @@ _Last updated: 2026-12-18 · after Phase 7 (player analytics)_
 `celery -A config worker -Q video -c 1 -n video@%h`; in `frontend/`: `npx vite`.
 
 ## Next
-Public sharing (explicit, revocable links; private by default), then Phase 8 polish and Phase 9 audit.
+Phase 8 polish (responsive/a11y/reduced motion across all screens), then Phase 9 audit.
