@@ -5,9 +5,10 @@ import { expect, test } from "@playwright/test";
  * The core user journey against the real system: register → import a PGN → Stockfish analysis via
  * Celery → navigate board/graph/move list in sync → open a key moment → coach explanation → explore a
  * variation with a live engine probe → render an MP4 on the video worker → download the real file →
- * claim a side → Insights reports the single game as observations only.
+ * claim a side → Insights reports the single game as observations only → share the analysis with a public
+ * link, open it signed-out, then turn the link off.
  */
-test("import, analyse, navigate, inspect a key moment and explore", async ({ page }) => {
+test("import, analyse, navigate, inspect a key moment and explore", async ({ page, browser }) => {
   const email = `e2e-${Date.now()}@example.com`;
 
   await page.goto("/");
@@ -137,4 +138,39 @@ test("import, analyse, navigate, inspect a key moment and explore", async ({ pag
   await expect(page.getByText("A trend needs at least 8 analysed games; you have 1.")).toBeVisible();
   await expect(page.getByText("Not measured")).toBeVisible();
   await expect(page.getByText("Pattern", { exact: true })).toHaveCount(0);
+
+  // Sharing: private until the owner makes a link; the public page works signed-out; turning it off is immediate.
+  await page.getByRole("link", { name: "Games" }).click();
+  await page.getByRole("link", { name: /Paul Morphy/ }).first().click();
+  await page.getByRole("button", { name: "Share" }).click();
+  const panel = page.locator("#share-panel");
+  await expect(panel.getByText("No public links for this game. It is private.")).toBeVisible();
+  await panel.getByRole("combobox", { name: "Video" }).selectOption({ index: 1 }); // the MP4 rendered above
+  await panel.getByRole("button", { name: "Create link" }).click();
+  const shareField = panel.getByRole("textbox", { name: "Public link" });
+  await expect(shareField).toHaveValue(/\/s\/[\w-]{20,}$/);
+  const shareUrl = await shareField.inputValue();
+
+  const visitor = await browser.newContext(); // no session cookie: a stranger with the link
+  const guest = await visitor.newPage();
+  await guest.goto(shareUrl);
+  await expect(guest.getByRole("heading", { level: 1, name: /Paul Morphy/ })).toBeVisible();
+  await expect(guest.getByText("Shared analysis · read-only")).toBeVisible();
+  await guest.getByRole("button", { name: /^Nxd7/ }).click();
+  const guestCoach = guest.locator("section", { has: guest.locator("#coach-heading") });
+  await expect(guestCoach.getByText(/checked against the Stockfish analysis/)).toBeVisible();
+  await expect(guestCoach.getByRole("button", { name: "Explain this move" })).toHaveCount(0);
+  const videoSrc = await guest.locator("video").getAttribute("src");
+  expect(videoSrc).toMatch(/^\/api\/public\/shares\/[\w-]+\/video\/$/);
+  const origin = new URL(shareUrl).origin;
+  const clip = await guest.request.get(`${origin}${videoSrc}`, { headers: { Range: "bytes=0-99" } });
+  expect(clip.status()).toBe(206);
+  expect((await clip.body()).subarray(4, 8).toString("latin1")).toBe("ftyp");
+  expect([401, 403]).toContain((await guest.request.get(`${origin}/api/games/`)).status()); // nothing else is open
+
+  await panel.getByRole("button", { name: "Turn off" }).click();
+  await expect(panel.getByText("No public links for this game. It is private.")).toBeVisible();
+  await guest.reload();
+  await expect(guest.getByRole("heading", { name: "This link isn't available" })).toBeVisible();
+  await visitor.close();
 });

@@ -11,6 +11,8 @@ explains your mistakes and renders shareable MP4 videos of the key moments.
 - **AI coach**: explanations at three reader levels. Every move, line and number an LLM writes is checked
   against the engine output before it is shown. Without an API key, or when a draft fails the checks,
   ChessLens falls back to an engine-based explanation.
+- **Sharing**: games are private; a game's Share button creates an explicit, revocable, read-only
+  public link (optionally hiding player names, with expiry). Manage all links in Settings.
 - **Insights**: statistics across your analysed games: accuracy over time, mistakes by phase,
   mistake categories, openings and training priorities. A single game is reported as observations only;
   "patterns" and "trends" are claimed only when the data supports them statistically.
@@ -86,6 +88,7 @@ CI (GitHub Actions) runs these checks on every push and pull request:
   classification, accuracy.
 - [AI explanation methodology](docs/ai-explanation-methodology.md): grounding, validation, fallback,
   providers.
+- [Public sharing](docs/sharing.md): what a link exposes, hiding names, revocation.
 - [Analytics methodology](docs/analytics-methodology.md): what counts, observation vs pattern vs
   trend, statistical tests.
 - [Video rendering methodology](docs/video-rendering-methodology.md): scene planning, determinism,

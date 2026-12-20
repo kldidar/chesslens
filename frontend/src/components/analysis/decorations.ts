@@ -33,7 +33,10 @@ export const ARROW = {
 const LAST_MOVE = "rgba(232, 197, 108, 0.38)";
 const CHECK = "radial-gradient(circle, rgba(239,79,86,0.9) 0%, rgba(239,79,86,0.45) 45%, transparent 75%)";
 
-export function fenAtPly(game: GameDetail, ply: number): string {
+/** The parts of a game the board needs (a full game or the public, shared one). */
+export type BoardGame = Pick<GameDetail, "initial_fen" | "moves">;
+
+export function fenAtPly(game: BoardGame, ply: number): string {
   if (ply <= 0) return game.initial_fen;
   return game.moves[ply - 1]?.fen_after ?? game.initial_fen;
 }
@@ -54,7 +57,7 @@ function withCheck(fen: string, styles: Record<string, CSSProperties>) {
 }
 
 export interface DecorationInput {
-  game: GameDetail;
+  game: BoardGame;
   ply: number;
   view: BoardView;
   showBestArrow: boolean;
