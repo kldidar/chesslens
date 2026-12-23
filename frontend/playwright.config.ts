@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 /**
  * End-to-end tests run against the real stack (Django + Celery worker + Stockfish + Postgres +
  * Redis, with the SPA served by Vite or by Django). Nothing is mocked. Start the services first —
- * see docs/testing.md — then `npm run e2e`.
+ * see the "Tests" section of README.md — then `npm run e2e`.
  */
 export default defineConfig({
   testDir: "./e2e",

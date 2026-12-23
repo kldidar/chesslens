@@ -20,3 +20,8 @@ both because everything is configured via environment variables.
 * Development and the test suite run against the *real* PostgreSQL/Redis/Stockfish, not mocks.
 * Docker images are defined but cannot be build-verified on this machine until Docker Desktop's WSL
   integration is enabled — tracked in PROJECT_STATE.md.
+
+## Update 2026-12-23 (roadmap Day 02)
+Docker Engine 29.8.1 with Compose v5.5.1 is now available on the development machine. The Compose stack
+was built and run end to end during the Day 01 baseline: readiness OK, Playwright suite passed. The
+rootless `.runtime/` services remain the fast path for running the backend test suite.

@@ -1,0 +1,177 @@
+# ChessLens — risk register
+
+_Created 2026-12-23 (roadmap Day 02). Reviewed at the end of every roadmap day that touches a listed area.
+IDs are stable: a closed risk keeps its ID. `backend/tools/pip_audit_gate.py` and the ADRs refer to these IDs._
+
+**Scales.** Likelihood: Low, Medium or High within the roadmap's lifetime. Impact: Low (cosmetic or
+internal), Medium (a feature is wrong or unavailable), High (user data or trust, legal exposure, or the
+product cannot ship).
+
+**Status values:**
+* **Open:** not yet mitigated.
+* **Mitigated:** controls are in place, and the residual risk is accepted.
+* **Accepted:** known, deliberately tolerated, with a revisit trigger.
+* **Closed:** no longer applies.
+
+## Summary
+
+| ID | Risk | L | I | Status | Owner day |
+|---|---|---|---|---|---|
+| R-01 | GPL obligations triggered by distributing binaries or images | Low | High | Mitigated | 02, 53 |
+| R-02 | Provenance of the cburnett piece artwork, and its effect on exported videos | Medium | Medium | Open (LR-2) | 04, 27, 44 |
+| R-03 | Pillow advisory CVE-2026-137940 without a fixed release (BF-1) | Low | Medium | Accepted (self-expiring) | 02 → each dependency update |
+| R-04 | Engine version drift between local (17.1), CI (16) and Docker (15.1) | High | Medium | Open | 18, 26 |
+| R-05 | The live LLM providers have never been exercised against a real API | Medium | Medium | Open | 37, 38 |
+| R-06 | Single-host deployment: no redundancy, backups undocumented | Medium | High | Open | 53 |
+| R-07 | Video storage depends on a local filesystem path (`default_storage.path()`) | Medium | Medium | Open | 47, 48 |
+| R-08 | No per-user cap on concurrent analysis runs | Medium | Medium | Open | 25 |
+| R-09 | Visual-direction rework touches every screen (accent, fonts, pieces) | High | Medium | Open | 04, 05, 10 |
+| R-10 | Layout overflow at tablet width on every signed-in page (UI-1) | High | Medium | Open | 11, 34, 49 |
+| R-11 | A public share link exposes a game beyond its owner's intent | Low | High | Mitigated | 42, 51 |
+| R-12 | Engine I/O thread keeps a process alive at exit | Low | Low | Mitigated | 19 |
+| R-13 | Backend licence inventory is checked by hand only | Medium | Medium | Open | 12, 53 |
+| R-14 | Redis 8 licence (RSALv2/SSPLv1/AGPLv3) for a hosted deployment | Low | Medium | Open (LR-4) | 53 |
+| R-15 | Browser bundle shipped without third-party notices | — | — | Closed 2026-12-23 | 02 |
+| R-16 | Queued (not yet running) jobs are lost if Redis restarts | Medium | Medium | Open | 24 |
+
+## Details
+
+### R-01 — GPL obligations on distribution
+* **Risk:**
+  * python-chess (GPL-3.0-or-later) is imported by the backend.
+  * Stockfish and the imageio-ffmpeg FFmpeg build (GPL-3.0, with libx264) ship inside the Docker image.
+  * Publishing an image, or a closed-source build, without license texts and corresponding source would
+    breach those licenses.
+* **Mitigation:**
+  * ADR-0008: MIT for ChessLens's own code; GPL engines run as separate processes; no images are
+    published.
+  * Obligations are written down in `docs/licensing.md` (LR-1, LR-3).
+* **Trigger to revisit:** any plan to publish an image or binary, or to relicense or sell the product.
+* **Owner days:** 02 (decision), 53 (deployment documentation).
+
+### R-02 — cburnett piece provenance
+* **Risk:**
+  * The SVGs came through Lichess (GPL-2.0-or-later), while the author also offers them under BSD-3-Clause.
+  * It is unresolved which licence applies to our copies, and what it requires for MP4s that show the
+    pieces.
+* **Mitigation:**
+  * The copies are treated as GPL-2.0-or-later, with `LICENSE.md` and `COPYING` beside both.
+  * Attribution is shown in the browser notices.
+  * Legal-review item LR-2.
+* **Resolution plan:** re-source the originals from Wikimedia Commons, or design an original ChessLens
+  piece set as part of the visual direction (Days 04 and 27). Then confirm the video credit line (Day 44).
+
+### R-03 — Pillow CVE-2026-137940 (BF-1)
+* **Risk:** pillow 13.0.0 has advisory GHSA-rr9w-vmjp-9cg9: `ImageMath` crashes on INT32_MIN / -1.
+  No fixed release exists, so a plain `pip-audit` fails CI.
+* **Exposure:** ChessLens never calls `ImageMath` and never decodes user-supplied images. Pillow only
+  draws video frames from server-side assets.
+* **Mitigation:**
+  * `backend/tools/pip_audit_gate.py` accepts this finding only while no fix exists.
+  * The gate fails CI as soon as a fixed version is published, so the exception cannot outlive the fix.
+  * It also fails if the finding disappears (stale exception) or any other vulnerability appears.
+* **Action when the gate fails:** upgrade pillow (`uv lock --upgrade-package pillow`), remove the
+  `ACCEPTED` entry, and close this risk.
+
+### R-04 — Engine version drift
+* **Risk:** three environments run three Stockfish versions. Evaluations, best moves and therefore
+  classifications can differ between them, so a stored analysis may not be reproducible.
+* **Existing controls:**
+  * Each `AnalysisRun` records `engine_name`.
+  * The position cache key includes the engine identity (`engine_cache_key`), so results from different
+    engines are never mixed.
+* **Plan:**
+  * Pin one engine version for Docker and CI.
+  * Record the version in the methodology.
+  * Make regression fixtures assert outcomes (classifications), not raw centipawns (Days 18 and 26).
+
+### R-05 — LLM providers untested against a live API
+* **Risk:** the Anthropic and OpenAI-compatible providers are covered only by mocked tests. A schema or
+  API change could break them unnoticed. The deterministic fallback hides the failure, so users would
+  get templated coaching.
+* **Mitigation:**
+  * The stored record already states which path produced each explanation.
+  * Days 37–38 add a contract test that runs only when the owner supplies a key through the environment,
+    and a provider health indicator.
+
+### R-06 — Single-host deployment
+* **Risk:** Docker Compose on one host is the only deployment target. Postgres, Redis and media all live
+  on one machine, with no documented backup or restore.
+* **Plan:** Day 53 documents TLS termination, backups (`pg_dump` plus media), restore drills and resource
+  sizing. Multi-host deployment is out of scope for the roadmap.
+
+### R-07 — Filesystem-bound video storage
+* **Risk:**
+  * Reads, deletes and downloads go through Django's Storage API.
+  * But the encoder writes to `default_storage.path(...)` (`apps/video_rendering/services.py`), and the
+    temp-file sweep also uses `.path("videos")`.
+  * Object storage such as S3 has no `.path()`, so media cannot move off the host.
+* **Decision (Day 02):** keep the Storage API. On Day 47, encode to a local temporary file, then hand it
+  to `default_storage.save()`, and make the temp-file sweep local to the worker.
+
+### R-08 — No per-user analysis cap
+* **Risk:** a user can queue many analyses and monopolise the `analysis` workers. Videos already have
+  `VIDEO_MAX_ACTIVE_PER_USER`; analyses have no equivalent.
+* **Plan:** Day 25 adds an active-run cap and a clear "too many active analyses" error, matching the
+  video behaviour.
+
+### R-09 — Visual-direction rework
+* **Risk:** the roadmap's "Chess Observatory" direction differs from the shipped UI: an amber accent,
+  Fraunces (no Cyrillic glyphs), and the cburnett pieces. Reworking tokens late would touch every screen
+  and the video renderer.
+* **Mitigation:**
+  * The direction and tokens are decided before any screen work (Days 04, 05, 10).
+  * Colours shared by the UI and the renderer get a single source (DUP-1).
+
+### R-10 — Tablet overflow (UI-1)
+* **Risk:** at 768 px every signed-in page overflows horizontally by 254 px, caused by the AppShell
+  header. At 1440 × 900 the board scrolls out of view when a key moment opens (UI-2).
+* **Plan:** the application shell is rebuilt on Day 11. Day 34 makes the Studio responsive. Day 49
+  audits every page at 390, 768, 1024 and 1440 px.
+
+### R-11 — Public sharing exposure
+* **Risk:** a share link makes a game, its analysis and its coaching visible to anyone who holds the link.
+* **Mitigation:**
+  * Sharing is opt-in and private by default.
+  * Tokens are random (`secrets.token_urlsafe(18)`, 144 bits), revocable, and can carry an optional
+    expiry.
+  * Owner-only data never appears in shared payloads.
+  * `docs/sharing.md` describes the full model.
+* **Revisit:** Day 42 (access-control tests) and Day 51 (security review).
+
+### R-12 — Engine thread at process exit
+* **Risk:** python-chess runs the engine's I/O loop in a non-daemon thread. A process that started the
+  engine and never shuts it down hangs at exit.
+* **Mitigation:**
+  * Celery calls `shutdown_engine()` on `worker_process_shutdown` (`config/celery.py`).
+  * The test suite does the same in a session fixture (`conftest.py`).
+* **Revisit:** when the engine runner is reworked on Day 19.
+
+### R-13 — Manual backend licence inventory
+* **Risk:** a new or upgraded Python dependency could bring a copyleft or unknown licence without anyone
+  noticing. The frontend has a build-time check; the backend does not yet.
+* **Plan:**
+  * Day 12 adds a CI step that lists runtime package licences from `importlib.metadata`.
+  * It fails on any licence missing from a reviewed allow-list (python-chess, psycopg, CairoSVG and
+    certifi are listed explicitly with their reasons).
+
+### R-14 — Redis 8 licence
+* **Risk:** Redis 8 is offered under RSALv2, SSPLv1 or AGPLv3. ChessLens uses it unmodified, as a
+  separate service, which these licences appear to allow. This needs confirming (LR-4).
+* **Fallback:** Valkey (BSD-3-Clause) is wire-compatible for every feature ChessLens uses (broker,
+  cache, throttles).
+
+### R-15 — Missing browser notices (closed)
+* **Risk:** the minified bundle removed the copyright notices that MIT, ISC and BSD require.
+* **Closed 2026-12-23:** the build now emits `third-party-licenses.txt`, which CI checks for and the
+  Docker image serves at `/third-party-licenses.txt`.
+
+### R-16 — Queued jobs lost on a Redis restart
+* **Risk:**
+  * Compose runs Redis without persistence (`--save "" --appendonly no`).
+  * `common.reap_stale_jobs` recovers only jobs in the `running` state.
+  * A job that was still `queued` when Redis restarted keeps that status in PostgreSQL, but its task
+    message is gone. The UI would show "queued" indefinitely.
+  * Found while writing `ARCHITECTURE.md` on Day 02.
+* **Plan:** Day 24 (async jobs) extends the reaper to `queued` jobs older than a threshold, or enables
+  Redis AOF persistence, with a test for the chosen recovery path.

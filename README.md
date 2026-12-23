@@ -78,9 +78,15 @@ cd frontend && npm test              # unit/component tests
 cd frontend && npm run e2e           # full journey against the running stack, nothing mocked
 ```
 
+E2E runs against a started stack: either `docker compose up -d` (set `E2E_BASE_URL=http://127.0.0.1:8000`)
+or the local services from [Local development without Docker](#local-development-without-docker).
+
 CI (GitHub Actions) runs these checks on every push and pull request:
-- backend: ruff, mypy, a migration check, pytest, bandit and pip-audit;
-- frontend: typecheck, lint, tests, build and npm audit.
+- backend: ruff, mypy, a migration check, pytest, bandit, and a dependency audit
+  (`tools/pip_audit_gate.py`: pip-audit with documented exceptions that expire on their own);
+- frontend: typecheck, lint, tests, build (which fails on a copyleft package in the browser bundle and
+  writes `third-party-licenses.txt`) and npm audit;
+- docker: builds the image and checks that it contains the engine, FFmpeg, the SPA and the licence notices.
 
 ## Documentation
 
@@ -94,6 +100,10 @@ CI (GitHub Actions) runs these checks on every push and pull request:
 - [Video rendering methodology](docs/video-rendering-methodology.md): scene planning, determinism,
   storage, privacy.
 - [Environment configuration](docs/environment.md): `.env`, every variable, production settings.
+- [Architecture](ARCHITECTURE.md): services, queues, storage, deployment assumptions.
+- [Licensing](docs/licensing.md): every third-party component with its licence and source, and open
+  legal-review items.
+- [Risk register](docs/RISK_REGISTER.md) and [decision records](docs/adr/).
 - [Project state](PROJECT_STATE.md): what is done, what is next, known issues.
 
 ## Security and privacy
@@ -103,9 +113,23 @@ CI (GitHub Actions) runs these checks on every push and pull request:
 - Files are stored under random names, and storage paths and internal errors are never sent to clients.
 - Logging redacts secrets.
 
-## Third-party components
+## License
 
-- Stockfish (GPLv3) runs as a separate process through UCI and is not bundled in this repository.
-- The cburnett chess pieces (Colin M.L. Burnett) are licensed GPLv2+, BSD or CC BY-SA 3.0.
-- Inter, Fraunces and JetBrains Mono are under the SIL Open Font License.
-- The FFmpeg build shipped by `imageio-ffmpeg` is GPL.
+ChessLens's own code and documentation are released under the [MIT License](LICENSE).
+
+Third-party components keep their own licences. The full inventory, with versions and sources, is
+[docs/licensing.md](docs/licensing.md). The ones that matter most:
+
+- **python-chess** (GPL-3.0-or-later) is imported by the backend. The MIT source is compatible with it,
+  but any *distributed* combination of the backend with python-chess (a container image, for example) is
+  subject to GPL-3.0-or-later as a whole.
+- **Stockfish** (GPL-3.0) and **FFmpeg** (the GPL-3.0 build with libx264 shipped by `imageio-ffmpeg`)
+  run as separate processes. Neither is included in this repository.
+- The **cburnett chess pieces** (Colin M.L. Burnett) are offered by their author under GPL-2.0+, BSD-3-Clause,
+  CC BY-SA 3.0 or GFDL. Our copies came through Lichess and are treated as GPL-2.0-or-later. Their licence
+  sits next to them in `pieces/cburnett/`.
+- **Inter, Fraunces and JetBrains Mono** are under the SIL Open Font License 1.1.
+- The web app serves the licences of everything in its JavaScript and CSS at `/third-party-licenses.txt`.
+
+No binaries or container images are published. See [ADR-0008](docs/adr/0008-licensing-and-distribution.md)
+for what publishing one would require.

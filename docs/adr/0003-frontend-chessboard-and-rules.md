@@ -17,3 +17,8 @@
   computed server-side; the client never sends moves that are persisted without server re-validation.
 * Pieces: the "cburnett" set (Colin M.L. Burnett; GPLv2+/BSD/GFDL multi-licensed — used under BSD),
   shared by the UI and the video renderer so both look identical.
+
+> **Update 2026-12-23 (ADR-0008):** our copies of the pieces came through Lichess, which distributes
+> them as GPL-2.0-or-later, so ChessLens now treats them as GPL-2.0-or-later. Each copy has a `LICENSE.md`
+> and the GPL text beside it. Whether the author's BSD grant can be relied on instead is legal-review
+> item LR-2 in `docs/licensing.md`.

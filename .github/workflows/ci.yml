@@ -52,8 +52,10 @@ jobs:
         env:
           DJANGO_SETTINGS_MODULE: config.settings_test
       - run: uv run pytest -q
-      - run: uv run bandit -q -ll -r apps config  # fail on medium+; low = type-narrowing asserts, guarded dev key
-      - run: uv run pip-audit
+      - run: uv run bandit -q -ll -r apps config tools  # fail on medium+; low = type-narrowing asserts, guarded dev key
+      # pip-audit with documented exceptions that expire on their own (a fix ships, or the finding goes away).
+      # Any other finding fails. See tools/pip_audit_gate.py and docs/RISK_REGISTER.md.
+      - run: uv run python tools/pip_audit_gate.py
 
   frontend:
     runs-on: ubuntu-24.04
@@ -72,6 +74,8 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      # The build fails on a copyleft package in the bundle; also make sure the notices file shipped.
+      - run: grep -q '^react@' dist/third-party-licenses.txt && grep -q '^@dnd-kit/core@' dist/third-party-licenses.txt
       - run: npm audit --audit-level=high --omit=dev
 
   docker:
@@ -94,4 +98,5 @@ jobs:
             python manage.py check --deploy --fail-level ERROR
             echo quit | "$STOCKFISH_PATH" | head -1
             python -c "import imageio_ffmpeg, subprocess; subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), \"-hide_banner\", \"-version\"], check=True, capture_output=True); print(\"ffmpeg ok\")"
-            test -f "$FRONTEND_DIST/index.html" && echo "spa ok"'
+            test -f "$FRONTEND_DIST/index.html" && echo "spa ok"
+            test -s "$FRONTEND_DIST/third-party-licenses.txt" && echo "notices ok"'

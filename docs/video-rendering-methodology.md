@@ -157,8 +157,9 @@ Run the `video` queue on its own worker with low concurrency (`-Q video -c 1`), 
 
 ## Third-party assets
 
-* **Pieces**: cburnett SVG set (Colin M.L. Burnett), licensed GPLv2+, BSD or CC BY-SA 3.0, as
-  redistributed by lichess.
+* **Pieces**: cburnett SVG set (Colin M.L. Burnett). The author offers it under GPL-2.0+, BSD-3-Clause,
+  CC BY-SA 3.0 or GFDL. Our copies came through Lichess and are treated as GPL-2.0-or-later (`LICENSE.md`
+  and `COPYING` beside the SVGs; legal-review item LR-2 in `docs/licensing.md`).
 * **Fonts**: Inter, Fraunces and JetBrains Mono, under the SIL Open Font License (`assets/fonts/OFL.txt`).
 * **FFmpeg**: the static build shipped by `imageio-ffmpeg` (GPL build including libx264). Deployments can
   point `FFMPEG_PATH` at a system FFmpeg instead. Review the licence obligations for your distribution
