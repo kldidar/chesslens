@@ -26,7 +26,7 @@ export default defineConfig([
     },
   },
   {
-    files: ["e2e/**/*.ts", "*.config.ts"],
+    files: ["e2e/**/*.ts", "tooling/**/*.ts", "*.config.ts"],
     languageOptions: { globals: { ...globals.node } },
     rules: { "react-hooks/rules-of-hooks": "off" },
   },

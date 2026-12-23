@@ -1,4 +1,8 @@
-Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter)
+Inter.ttf:         Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
+Fraunces.ttf:      Copyright 2020 The Fraunces Project Authors (github.com/undercasetype/Fraunces)
+JetBrainsMono.ttf: Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+
+(Copyright lines as embedded in each font file's name table.)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

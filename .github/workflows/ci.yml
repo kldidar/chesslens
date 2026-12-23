@@ -74,6 +74,8 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      # The build fails on a copyleft package in the bundle; also make sure the notices file shipped.
+      - run: grep -q '^react@' dist/third-party-licenses.txt && grep -q '^@dnd-kit/core@' dist/third-party-licenses.txt
       - run: npm audit --audit-level=high --omit=dev
 
   docker:
@@ -96,4 +98,5 @@ jobs:
             python manage.py check --deploy --fail-level ERROR
             echo quit | "$STOCKFISH_PATH" | head -1
             python -c "import imageio_ffmpeg, subprocess; subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), \"-hide_banner\", \"-version\"], check=True, capture_output=True); print(\"ffmpeg ok\")"
-            test -f "$FRONTEND_DIST/index.html" && echo "spa ok"'
+            test -f "$FRONTEND_DIST/index.html" && echo "spa ok"
+            test -s "$FRONTEND_DIST/third-party-licenses.txt" && echo "notices ok"'
