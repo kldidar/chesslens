@@ -14,10 +14,13 @@
                                      │ Celery tasks (Redis broker)
         ┌────────────────────────────┼─────────────────────────────┐
         ▼                            ▼                             ▼
- queue "analysis"              queue "ai"                    queue "video"
- worker (concurrency =         worker: LLM calls,            worker: Pillow frame
- ENGINE_MAX_PROCESSES)         validation, fallback          renderer → FFmpeg (x264)
- 1 Stockfish process/worker                                  → private media storage
+ queues "analysis"+"default"   queue "ai"                    queue "video"
+ worker: game analysis,        worker: LLM calls,            worker: Pillow frame
+ position probes, beat         validation, fallback          renderer → FFmpeg (x264)
+ housekeeping. 1 Stockfish                                   → private media storage
+ process per worker process
+                         Celery beat ──▶ "default": reap stale jobs (5 min),
+                                          purge expired imports / videos (hourly)
 ```
 
 * **The HTTP tier never runs the engine, the LLM, or the renderer.** Those happen in Celery workers;
@@ -39,12 +42,37 @@ backend/                 Django project (uv-managed)
   apps/video_rendering/  scene planner, Pillow frame renderer, FFmpeg encoder, render jobs
   apps/sharing/          revocable public share links
   apps/analytics/        player-improvement aggregates (computed from stored analyses)
+  tools/                 CI tooling outside the Django apps (pip-audit gate)
+  Dockerfile             one image for web, workers and beat (builds the SPA in a Node stage)
 frontend/                React + TypeScript (strict) + Vite SPA
-e2e/                     Playwright end-to-end suite (runs against the real stack)
-docker/                  Dockerfiles; docker-compose.yml at repo root
+  src/pages/             route-level screens (Landing, Dashboard, GameWorkspace, Insights, …)
+  src/components/        analysis, board, insights, layout, sharing, ui, video
+  src/lib/               API client, query hooks, chess/eval helpers, types
+  src/state/             Zustand workspace store (current ply, playback, overlays)
+  e2e/                   Playwright end-to-end suite (runs against the real stack)
+  tooling/               build-time tooling (third-party licence notices)
+docker-compose.yml       full stack: postgres, redis, migrate, web, three workers, beat
 scripts/                 rootless dev services (Postgres/Redis) when Docker is unavailable
-docs/                    methodology docs, API reference, ADRs
+docs/                    methodology docs, ADRs (docs/adr/), licensing, risk register, audits
 ```
+
+### Module dependencies (backend)
+
+Arrows point from the importing app to the app it uses. `common` is the base layer. Its only upward
+imports are inside housekeeping and health functions, made at call time.
+
+```
+users ──▶ games ◀──▶ chess_analysis ◀── ai_coach ◀── video_rendering
+                         ▲    ▲                ▲            ▲
+             analytics ──┘    └──── sharing ───┴────────────┘   (sharing also reads games)
+all apps ──▶ common          common.tasks / common.health ──▶ chess_analysis, video_rendering (lazy)
+```
+
+* `games` ↔ `chess_analysis`: games list their latest analysis (`AnalysisRun` brief in serializers).
+  Analysis reads `Game`/`GameMove`. The cycle is between models only. Services do not import each other
+  in both directions.
+* `sharing` composes a public, allow-listed view from games, analysis, coaching and videos. It writes
+  to none of them.
 
 ### Layering inside a backend app
 
@@ -120,6 +148,63 @@ random name → authorized download endpoint. See ADR-0004 and
 Session auth (HttpOnly cookie) + CSRF for the same-origin SPA; every queryset is owner-scoped;
 object IDs are UUIDs; uploads are size-capped, decoded as text and parsed by python-chess only;
 files use random names and are streamed through authorized views (never public media URLs);
-share links are opt-in, random 256-bit tokens, revocable; DRF scoped throttles backed by Redis;
-errors use a stable envelope `{error: {code, message}}` without stack traces or paths.
-Details: [`docs/security.md`](docs/security.md).
+share links are opt-in, random 144-bit tokens (`secrets.token_urlsafe(18)`), revocable, with optional
+expiry; DRF scoped throttles backed by Redis; errors use a stable envelope `{error: {code, message}}`
+without stack traces or paths. Details: [`docs/sharing.md`](docs/sharing.md) for links,
+[`docs/environment.md`](docs/environment.md) for secrets and production settings. A consolidated
+security document is a Day 51 deliverable.
+
+## 8. Queues, workers and concurrency
+
+| Queue | Tasks | Compose worker | Concurrency | Why separate |
+|---|---|---|---|---|
+| `analysis` | `chess_analysis.analyse_game`, `chess_analysis.probe_position` | `worker-analysis` (`-Q analysis,default`) | 2 processes | CPU-bound Stockfish. Exactly one engine process per worker process, so concurrency caps engine CPU. |
+| `default` | `common.reap_stale_jobs`, `games.purge_expired_imports`, `video_rendering.purge_expired` (beat) | shares `worker-analysis` | — | Short housekeeping; must not wait behind renders |
+| `ai` | `ai_coach.*` (explanation generation) | `worker-ai` | 4 | Network-bound LLM calls; independent of engine capacity |
+| `video` | `video_rendering.render_video` | `worker-video` | 1 | CPU and memory heavy (frames + FFmpeg). Capped per user by `VIDEO_MAX_ACTIVE_PER_USER`. |
+
+Routing is by task-name prefix (`CELERY_TASK_ROUTES`). Analysis, probe, coaching and render tasks use
+`acks_late` with `reject_on_worker_lost`, so a crashed worker's job is redelivered. Analysis resumes from
+the positions already stored. `common.reap_stale_jobs` re-enqueues a *running* job whose heartbeat
+stopped (at most once), then fails it with a clear message.
+
+**Engine probes.** The Studio's "evaluate this position" never runs the engine inside a request:
+1. `POST /api/engine/evaluate/` validates the FEN and enqueues `probe_position` on `analysis`.
+2. The SPA polls `GET /api/engine/evaluate/?fen=…` until the cached `PositionEvaluation` appears.
+
+## 9. Storage
+
+* **System of record:** PostgreSQL (games, analyses, explanations, jobs, share links).
+* **Files:** rendered MP4s are the only user files. They live in Django's `default` storage, configured
+  in `STORAGES` as a `FileSystemStorage` at `PRIVATE_MEDIA_ROOT` with **no base URL**. They are never
+  served as public media, only streamed by an authorised view with HTTP range support. File names are
+  random. Uploaded PGN is stored as text in the database and never written to disk.
+* **Abstraction decision (Day 02):**
+  * All code must go through Django's Storage API (`save`, `open`, `exists`, `size`, `delete`).
+  * The encoder currently writes via `default_storage.path()`, which only filesystem storage supports.
+  * Day 47 changes it to encode to a worker-local temporary file and hand the result to
+    `default_storage.save()`.
+  * After that, an S3-compatible backend is a settings change (see R-07 in the risk register).
+* **Static files:** the built SPA and Django admin assets are served by WhiteNoise from the same origin.
+
+## 10. Deployment assumptions
+
+* **Target:** a single host running Docker Compose behind a TLS-terminating reverse proxy (Caddy or
+  nginx). The proxy sets `X-Forwarded-Proto`.
+* **Configuration:** Django runs with `DEBUG=0`, HSTS, secure cookies and `SECURE_PROXY_SSL_HEADER`,
+  all from the environment (`docs/environment.md`).
+* **Image:** one image runs gunicorn (3 workers, 60 s timeout), every Celery worker and beat.
+* **Persistent state:** two named volumes, `pgdata` (PostgreSQL) and `media` (videos). Redis runs with
+  persistence off. A Redis restart therefore drops the queue:
+  * jobs that were *running* are re-enqueued by `reap_stale_jobs` once their heartbeat goes stale;
+  * jobs still *queued* are not recovered yet (R-16).
+* **Not assumed:** horizontal scaling, multiple hosts or a CDN. Backups, restore and sizing are
+  documented on Day 53 (R-06).
+* **Licensing:** images are built locally and not published (ADR-0008, `docs/licensing.md`).
+
+## 11. Further reading
+
+* Decisions: ADR-0001 (stack and topology) … ADR-0008 (licensing and distribution) in `docs/adr/`.
+* Methodology: chess evaluation, AI explanation, analytics, video rendering (`docs/*-methodology.md`).
+* Risks and open questions: [`docs/RISK_REGISTER.md`](docs/RISK_REGISTER.md).
+* Current status and next task: [`PROJECT_STATE.md`](PROJECT_STATE.md).

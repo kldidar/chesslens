@@ -5,7 +5,21 @@ No version has been released or tagged yet.
 
 ## [Unreleased]
 
+### Added
+- Day 02: ChessLens is released under the MIT License (`LICENSE`).
+- Day 02: the web app serves the licences of every package in its JavaScript and CSS at
+  `/third-party-licenses.txt`. The build fails if a copyleft package would reach the browser.
+- Day 02: licence texts next to the chess-piece SVGs; the font licence names all three bundled fonts.
+
+### Changed
+- Day 02: CI's dependency audit accepts documented exceptions only until a fix exists
+  (`backend/tools/pip_audit_gate.py`). It fails on any new finding, on a fix becoming available, and
+  on stale exceptions.
+
 ### Documentation
+- Day 02: a licensing inventory with open legal-review items (`docs/licensing.md`); ADR-0008 (licensing
+  and distribution); a risk register (`docs/RISK_REGISTER.md`); `ARCHITECTURE.md` corrected and extended
+  (queues, storage, deployment, module map); `CLAUDE.md` for coding agents.
 - Day 01: the baseline audit and test report (`docs/audits/`); the 54-day roadmap adopted as
   `IMPLEMENTATION_PLAN.md`; `DAY_LOG.md` and this changelog started. No product behaviour changed.
 

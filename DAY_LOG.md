@@ -6,6 +6,96 @@ A commit cannot contain its own hash, so each day's hash is recorded at the top 
 
 ---
 
+## Day 02 — Architecture, risk register and licensing gate
+
+* **Date:** 2026-12-23
+* **Status:** DONE
+* **Previous day's commit:** Day 01 = `c20825f` (`day-01: chore: audit repository and record baseline`)
+* **Commits:**
+  * `day-02: build(ci): gate pip-audit with documented, self-expiring exceptions`;
+  * `day-02: chore(legal): license ChessLens under MIT and ship third-party notices`;
+  * `day-02: docs: define architecture and licensing decisions`.
+
+### Objective
+Decide the major boundaries before more code is written. That covers the architecture, queues, storage
+and deployment, and the licence of every dependency. Flag GPL obligations, and settle the distribution
+intent.
+
+### Owner decisions used
+* **Q1:** "It is basically a portfolio project, but i want it to be also as an open-source project. Add
+  license too any license that needed". Result: MIT for ChessLens, plus a full third-party inventory.
+* **Q2:** "Do what you think will best suit this project". Result: a scoped pip-audit exception that
+  expires on its own, instead of a red CI or an ignore flag.
+
+### Tasks
+- [x] Architecture: Django monolith, React SPA, PostgreSQL, Redis/Celery.
+  * Four queues (`analysis`, `default`, `ai`, `video`), with concurrency and reasons.
+  * Engine-probe flow; storage abstraction decision (R-07); deployment assumptions; module dependency map.
+  * D-1 drift fixed in `ARCHITECTURE.md`.
+- [x] Licence review, with sources recorded in `docs/licensing.md`:
+  * Stockfish; python-chess; FFmpeg build options (`-buildconf`: GPL-3.0 with libx264).
+  * The chessboard and rules packages (react-chessboard, chess.js; chessground rejected).
+  * Charting and animation (d3, motion), icons, fonts (copyrights read from the TTF name tables).
+  * Pieces (Wikimedia Commons and Lichess provenance), Remotion terms, PostgreSQL, Redis 8, Cairo, and
+    every backend runtime package.
+- [x] GPL obligations flagged: distributed combinations with python-chess (LR-1), and publishing images
+  (LR-3). Unresolved questions LR-1…LR-5 are marked for review, not guessed.
+- [x] Distribution intent confirmed: a portfolio project, published as open source.
+- [x] Deliverables:
+  * `ARCHITECTURE.md`, `docs/RISK_REGISTER.md`;
+  * ADR-0008 (roadmap "ADR-002");
+  * a dated update to ADR-0001 (roadmap "ADR-001");
+  * update notes in ADR-0003 (piece licence) and ADR-0007 (Docker now available).
+
+### What changed
+* **Licence files:**
+  * `LICENSE` (MIT);
+  * `license` fields in `backend/pyproject.toml` and `frontend/package.json` (plus the lockfile root);
+  * `OFL.txt` now names all three fonts (the Fraunces and JetBrains Mono notices were missing; Inter's
+    year was wrong);
+  * `LICENSE.md` and `COPYING` (GPL-2.0) beside both copies of the cburnett pieces.
+* **Browser notices:** a Vite plugin (`frontend/tooling/third-party-licenses.ts`, with tests) writes
+  `dist/third-party-licenses.txt`. It walks the bundle's module graph and each package's runtime
+  dependency closure, since react-chessboard inlines @dnd-kit. The build fails on any licence outside
+  MIT, ISC, BSD-2/3, 0BSD, Apache-2.0 and OFL-1.1. When the closure walk briefly included build-only
+  packages, it caught `lightningcss` (MPL-2.0), which showed the gate works.
+* **CI:**
+  * backend: `tools/pip_audit_gate.py` replaces bare pip-audit, and bandit now also scans `tools/`;
+  * frontend: checks the notices file is produced;
+  * docker: checks the image contains it.
+* **Documentation:**
+  * `docs/licensing.md`, `docs/RISK_REGISTER.md`, ADR-0008 and a short `CLAUDE.md`;
+  * README "License" section;
+  * `playwright.config.ts` no longer points at the missing `docs/testing.md`;
+  * the video methodology's piece-licence line is corrected.
+
+### Checks run (results)
+| Check | Result |
+|---|---|
+| Backend ruff / mypy (strict) / makemigrations --check / bandit (`apps config tools`) | pass / pass (84 files) / pass / pass |
+| Backend pytest (real PostgreSQL, Stockfish 17.1, FFmpeg) | **148 passed** (141 + 7 gate tests) |
+| Dependency audit gate | pass: 1 accepted finding (R-03), no others |
+| Frontend typecheck / lint / vitest / build / npm audit | pass / pass / **52 passed** / pass / 0 vulnerabilities |
+| Notices file | 35 packages (MIT, ISC, BSD-2-Clause, 0BSD, OFL-1.1) plus the piece licence; entry chunk unchanged at 383.82 kB |
+| Docker stack rebuilt | readiness OK; `/third-party-licenses.txt`, `/pieces/cburnett/LICENSE.md` and `COPYING` all return 200 |
+| E2E journey against Docker | **1 passed** (22.7 s) |
+
+### Findings during the day
+* R-16: a job still *queued* when Redis restarts is never recovered. Found while checking the reaper for
+  `ARCHITECTURE.md`; handed to Day 24.
+* ADR-0003 claimed the pieces were "used under BSD", but our copies came through Lichess (GPL-2.0+).
+  Corrected by ADR-0008, with LR-2 open.
+* An agent's `npm ci --dry-run` emptied `frontend/node_modules` (npm 9.2 behaviour). It was restored with
+  `npm ci` from the unchanged lockfile. Avoid `npm ci --dry-run` on this machine.
+
+### Remaining / handed on
+* Legal review: LR-1…LR-5 (`docs/licensing.md`).
+* Day 03: product flows and the API contract.
+* Later days own: R-02 (Days 04/27/44), R-04 (Days 18/26), R-07 (Day 47), R-08 (Day 25), R-13 (Day 12)
+  and R-16 (Day 24).
+
+---
+
 ## Day 01 — Repository and environment audit
 
 * **Date:** 2026-12-23

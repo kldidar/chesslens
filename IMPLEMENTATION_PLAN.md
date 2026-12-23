@@ -25,7 +25,7 @@ the existing code already covers. It is a starting point, not a verdict:
 | Day | Title | Status | Baseline | Known gaps / notes from the audit |
 |---|---|---|---|---|
 | 01 | Repository and environment audit | **DONE** | — | Baseline recorded; BF-1 (Pillow advisory) open |
-| 02 | Architecture, risk register, licensing gate | TODO | P | `ARCHITECTURE.md` and ADR-0001…0007 exist (drift D-1); no risk register, licensing ADR or LICENSE; distribution intent undecided |
+| 02 | Architecture, risk register, licensing gate | **DONE** | — | MIT `LICENSE`; `docs/licensing.md` (every component with source and licence; LR-1…LR-5 open for review); ADR-0008; `docs/RISK_REGISTER.md` (R-01…R-16); `ARCHITECTURE.md` corrected and extended; browser licence notices with a copyleft build gate; BF-1 handled by a self-expiring pip-audit gate |
 | 03 | Product scope, flows and API contract | TODO | G | No user flows or API contract document |
 | 04 | Design research and visual direction | TODO | P | Accent is amber (roadmap: lime/mint); Fraunces lacks Cyrillic; cburnett pieces |
 | 05 | Wireframes and high-fidelity design gate | TODO | G | No screen map or interaction spec; landing board is static |
@@ -97,7 +97,8 @@ the existing code already covers. It is a starting point, not a verdict:
   | `docs/adr/ADR-NNN-*.md` | `docs/adr/NNNN-*.md`; new ADRs continue at 0008 |
   | `docs/analysis/CLASSIFICATION_METHODOLOGY.md` | `docs/chess-evaluation-methodology.md` |
   | `docs/analysis/PLAYER_METRICS.md` | `docs/analytics-methodology.md` |
-  | ADR-001 architecture | ADR-0001 |
+  | ADR-001 architecture | ADR-0001 (dated update 2026-12-23) plus `ARCHITECTURE.md` |
+  | ADR-002 licensing and distribution | ADR-0008 |
   | ADR-004 video rendering engine | ADR-0004 |
 * **Commits.** Every day's commits use the convention `day-NN: type(scope): summary`, for example
   `day-01: chore: audit repository and record baseline`.

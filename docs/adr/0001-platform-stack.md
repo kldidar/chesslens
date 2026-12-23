@@ -18,3 +18,9 @@ to a responsive web UI. The brief prescribes Django/DRF, PostgreSQL, Redis, Cele
 * HTTP never blocks on heavy work; the UI polls job records with real progress counters.
 * Three worker types to deploy; Docker Compose defines them.
 * TypeScript is pinned to 6.0.x because typescript-eslint does not yet support TS 7 (`<6.1.0`).
+
+## Update 2026-12-23 (roadmap Day 02)
+* A fourth queue, `default`, carries periodic housekeeping from Celery beat: reaping stale jobs, purging
+  expired imports and videos. In Docker Compose it is served by the analysis worker (`-Q analysis,default`).
+* The topology, queue concurrency, storage abstraction and deployment assumptions are described in
+  `ARCHITECTURE.md`. Licensing and distribution are decided in ADR-0008.

@@ -1,0 +1,42 @@
+# ChessLens — working notes for coding agents
+
+Read these first, in order: `PROJECT_STATE.md` (current position and next task), `IMPLEMENTATION_PLAN.md`
+(the 54-day roadmap and its status table) and the latest entry in `DAY_LOG.md`.
+
+## Daily protocol
+* Work on **one roadmap day** per request. Do not start the next day until today's acceptance criteria hold.
+* Inspect the real code before changing it. Preserve working code and Git history.
+* At the end of a day, update `PROJECT_STATE.md`, the status table in `IMPLEMENTATION_PLAN.md`,
+  `DAY_LOG.md` and `CHANGELOG.md`.
+* Write an ADR in `docs/adr/NNNN-*.md` for each significant decision. Numbering continues from the
+  highest existing number.
+* Commits: `day-NN: type(scope): summary`. Stage explicit files. No empty commits and no history
+  rewrites.
+* Never commit `.env`, keys, private PGNs, generated videos or engine binaries.
+* Never weaken a test, a lint rule or a CI gate to get a green build.
+
+## Commands
+```bash
+scripts/dev-services.sh start                 # Postgres :5433 + Redis :6380 (rootless, from .runtime/)
+cd backend && uv run ruff check . && uv run mypy . && uv run pytest
+cd backend && uv run bandit -q -ll -r apps config tools && uv run python tools/pip_audit_gate.py
+cd frontend && npm run typecheck && npm run lint && npm test && npm run build
+docker compose up -d --build                  # full stack on :8000
+cd frontend && E2E_BASE_URL=http://127.0.0.1:8000 npm run e2e
+```
+
+## Environment quirks
+* Playwright's Chromium needs `LD_LIBRARY_PATH=<repo>/.runtime/root/usr/lib/x86_64-linux-gnu` on the
+  WSL development machine.
+* Stockfish versions differ: 17.1 locally, 16 in CI, 15.1 in Docker (R-04). Tests assert outcomes, not
+  exact centipawns.
+* `pip-audit` has one accepted, self-expiring exception (R-03). Use `tools/pip_audit_gate.py`, not
+  bare `pip-audit`.
+
+## Rules that are easy to break
+* Never invent engine results or player statistics. Never label an AI explanation "engine-verified" unless
+  the validator passed it.
+* The browser bundle must stay permissively licensed; the build enforces this. Licence changes go in
+  `docs/licensing.md`.
+* API credentials come only from environment variables. Owner-scoped querysets everywhere: other users'
+  objects return 404.
