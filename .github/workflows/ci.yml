@@ -52,8 +52,10 @@ jobs:
         env:
           DJANGO_SETTINGS_MODULE: config.settings_test
       - run: uv run pytest -q
-      - run: uv run bandit -q -ll -r apps config  # fail on medium+; low = type-narrowing asserts, guarded dev key
-      - run: uv run pip-audit
+      - run: uv run bandit -q -ll -r apps config tools  # fail on medium+; low = type-narrowing asserts, guarded dev key
+      # pip-audit with documented exceptions that expire on their own (a fix ships, or the finding goes away).
+      # Any other finding fails. See tools/pip_audit_gate.py and docs/RISK_REGISTER.md.
+      - run: uv run python tools/pip_audit_gate.py
 
   frontend:
     runs-on: ubuntu-24.04
