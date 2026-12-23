@@ -1,73 +1,125 @@
 # ChessLens — Project State
 
-_Last updated: 2026-12-21 · after public sharing (screen 9)_
+_Last updated: 2026-12-23 · after **Day 01** of the 54-day roadmap · baseline commit `1750421`_
+
+This is the single current status source. The plan and per-day status are in
+[IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md), the daily history is in [DAY_LOG.md](DAY_LOG.md), and
+the starting point is recorded in [docs/audits/BASELINE_AUDIT.md](docs/audits/BASELINE_AUDIT.md).
+
+## Current position
+
+* **Roadmap:** Day 01 (repository and environment audit) is **DONE**. **Next: Day 02**, the architecture,
+  risk register and licensing gate.
+* The roadmap is executed against existing code that already implements most features. Each day verifies
+  its acceptance criteria against that code and closes the gaps (see IMPLEMENTATION_PLAN.md, "Executing the
+  roadmap against the existing codebase").
+
+## Completed under the roadmap
+
+| Day | Result | Evidence |
+|---|---|---|
+| 01 | Baseline recorded: environment, structure, checks, UI, findings, gaps per day | `docs/audits/BASELINE_AUDIT.md`, `docs/audits/BASELINE_TEST_REPORT.md` |
+
+## Existing implementation (before the roadmap; to be verified day by day)
+
+* **Import:** PGN paste or upload, multi-game preview → select → commit, size, game and ply limits.
+* **Analysis:**
+  * Stockfish on the Celery `analysis` queue;
+  * White-relative evaluations with separate mate scores;
+  * classification and tactical motifs;
+  * global position cache, real progress, cancellation, resume after a crash, stalled-job recovery.
+* **Workspace:**
+  * board, eval bar, synced evaluation graph, move list, engine lines;
+  * key moments and a moment panel (played, best and reply views);
+  * keyboard shortcuts, autoplay, exploration with live engine probes.
+* **AI coach:**
+  * engine-fact context, Pydantic schema, python-chess and engine validator, regeneration feedback;
+  * deterministic fallback;
+  * Anthropic and OpenAI-compatible providers with keys from the environment only;
+  * the `ai` queue and three reader levels.
+* **Video:**
+  * deterministic scene planner, Pillow compositor, FFmpeg libx264 in 16:9, 9:16 and 1:1;
+  * the `video` queue with real frame progress, cancellation, deduplication, per-user limits and a
+    retention purge;
+  * owner-only downloads with Range support.
+* **Insights:** observations, patterns and trends behind statistical gates
+  (see `docs/analytics-methodology.md`).
+* **Sharing:** explicit, revocable `/s/<token>` links (144-bit tokens) with an allow-listed payload,
+  name hiding, expiry and an optional video (see `docs/sharing.md`).
+* **Operations:** environment guide (`docs/environment.md`), Docker Compose stack, CI covering backend,
+  frontend and the Docker image build with a smoke test.
+
+## In progress
+
+Nothing. Day 01 is closed; Day 02 has not started.
+
+## Blocked / decisions needed from the owner
+
+* **Q1, distribution intent:** portfolio, open source (under which licence) or commercial? This is needed
+  for the Day 02 licensing ADR. The repository is public and has no LICENSE.
+* **Q2, BF-1:** a scoped `pip-audit` exception for CVE-2026-137940 (recommended) or keep CI failing until
+  Pillow releases a fix?
+* **Q3, publishing:** push each day's commits to `origin/main` directly, or through a PR per day? The
+  Day 01 commit is local until this is answered.
+
+## Bugs and known issues
+
+| ID | Issue | Planned |
+|---|---|---|
+| BF-1 | `pip-audit` fails on Pillow 13.0.0 CVE-2026-137940 (ImageMath; not reachable in ChessLens; no fix released). The next CI run on `main` will fail in the backend job. | Day 02 decision |
+| UI-1 | Every signed-in page overflows by 254 px at 768 px (app header) | Day 11 |
+| UI-1b | 1 px overflow at 390 px on signed-in pages, 4 px on the landing page | Day 11 / 49 |
+| UI-2 | At 1440×900, opening a key moment scrolls the board out of view | Day 34 / 36 |
+| D-1/D-2 | `ARCHITECTURE.md` drift (paths; share tokens are 144-bit, not 256-bit); missing `docs/security.md`, `docs/testing.md`, `docs/licensing.md` | Day 02 / 53 |
+| T-1 | 33 "No directory at backend/staticfiles/" warnings in pytest | Day 12 |
+| — | Stockfish differs by environment: local 17.1, CI 16, Docker 15.1. Analysis works everywhere but classifications can differ slightly. | Day 18 |
+| — | No live LLM call has been made (no API key in this environment); providers are tested with mocked clients | Day 37 / 38 |
+| — | python-chess's engine thread is non-daemon. Scripts using the engine must call `shutdown_engine()`; Celery does this on worker shutdown, and pytest uses a session fixture. | — |
+
+## Test status (2026-12-23, commit `1750421`)
+
+* **Backend:**
+  * 141/141 pytest (real PostgreSQL, Stockfish 17.1 and FFmpeg; includes a render-twice SHA-256
+    determinism check of a real MP4);
+  * ruff and mypy (strict) clean, migrations up to date, bandit clean;
+  * **pip-audit fails (BF-1)**.
+* **Frontend:** 47/47 vitest; typecheck, lint and build clean; `npm audit` (production, high) clean.
+* **E2E:** the full journey passes against the Docker stack in 19.7 s:
+  1. register, import, analyse;
+  2. synced navigation;
+  3. key moment, coach and level switch;
+  4. live probe;
+  5. MP4 render and download;
+  6. claim a side, Insights;
+  7. public share opened signed-out, then revoked.
+* **CI:** the last run on `main` (2026-12-20) passed; the next run will fail on BF-1.
 
 ## Environment
-* WSL2 Ubuntu 26.04, Python 3.12 (uv), Node 22, no Docker integration, no passwordless sudo.
-* Rootless runtime in `.runtime/` (ADR-0007): PostgreSQL 18.3 (:5433), Redis 8.0.5 (:6380),
-  Stockfish 17.1. FFmpeg 9.0.2 (libx264) via `imageio-ffmpeg`. Playwright Chromium needs
-  `LD_LIBRARY_PATH=$PWD/.runtime/root/usr/lib/x86_64-linux-gnu` (libnspr4/libnss3/libasound).
 
-## Completed
-* **Phase 0** — audit, architecture, plan, ADRs 0001–0007.
-* **Phase 1** — Django 6 / DRF backend foundation (auth, CSRF, error envelope, request IDs,
-  secret-redacting logging, health, Celery queues, throttles, CSP); React 19 + TS 6 + Vite 8
-  frontend shell (router, query client, auth pages, design tokens, dark theme); Dockerfile,
-  docker-compose, CI workflow.
-* **Phase 2** — PGN import, Stockfish analysis pipeline, classification, tactical motifs, report API,
-  exploration probes.
-* **Phase 3** — analysis workspace: board (react-chessboard, cburnett pieces), eval bar, synced
-  eval graph (slider semantics), move list, engine panel, moment panel with best/played/reply
-  views, key moments, keyboard shortcuts, autoplay, exploration with live engine probes.
-* **Phase 4** — AI coach: engine-fact context, structured output schema, python-chess/engine
-  validator with regeneration feedback, deterministic fallback, Anthropic + OpenAI-compatible
-  providers (env keys only), Celery `ai` queue, stalled-job recovery, API, Coach card with levels.
-  See `docs/ai-explanation-methodology.md`.
-* **Phase 6** — MP4 video generator: deterministic scene planner (duration budget with ordered
-  degradation), Pillow frame compositor for 16:9 / 9:16 / 1:1, FFmpeg libx264 encoder (temp file +
-  atomic rename, bit-exact flags), `VideoRender` jobs on the `video` queue with real frame progress,
-  cancellation, dedupe, per-user limits, retention purge, owner-only download with Range support;
-  Video studio page (config form, live dry-run plan, progress, inline player, download) and Videos
-  library. See `docs/video-rendering-methodology.md`.
-* **Phase 7** — Player analytics ("Insights"): report over the user's side of the latest completed
-  analysis per game: accuracy (with timeline and t-based trend test), errors per phase with Wilson
-  intervals, seven mistake categories plus an explicit "not measured" one, openings, clock-pressure
-  comparison, ranked training priorities with example moves. Pattern = ≥5 games, ≥3 affected games,
-  Wilson lower bound ≥20 %; trend = ≥8 games and a slope CI excluding zero. Side picker on the game
-  page; new player names fill in unknown sides. See `docs/analytics-methodology.md`.
-* **Sharing** — explicit, revocable public links (`/s/<token>`, 144-bit tokens) pinned to one analysis
-  run; allow-listed payload (no owner identity, PGN headers or ids); optional name hiding (also blanks
-  event/site/round; videos refused then), expiry, optional video; saved explanations only; no-store +
-  noindex; Share panel on the game page and "Public links" in Settings. See `docs/sharing.md`.
-* **Ops** — `.env` guide (`docs/environment.md`), Docker stack verified end to end, image build +
-  smoke test in CI.
+* WSL2 Ubuntu 26.04.1, Python 3.12.14 (uv 0.13.9), Node 22.22.1 (npm 9.2.0).
+* **Docker 29.8.1 and Compose v5.5.1 are available.** The full stack runs and is healthy at
+  http://localhost:8000.
+* Rootless local runtime in `.runtime/` (ADR-0007): PostgreSQL 18.3 on :5433, Redis 8.0.5 on :6380,
+  Stockfish 17.1. FFmpeg n9.0.2 comes from `imageio-ffmpeg`.
+* Playwright Chromium needs `LD_LIBRARY_PATH=$PWD/.runtime/root/usr/lib/x86_64-linux-gnu`
+  (libnspr4, libnss3, libasound).
 
-## Verified working
-* 141 backend tests (real PostgreSQL + Stockfish + FFmpeg; includes a render-twice SHA-256
-  determinism check of a real MP4); ruff, mypy clean.
-* 47 frontend unit/component tests; typecheck, lint clean.
-* Playwright E2E against the real stack: register → import → analyse → navigate → key moment →
-  coach explanation (engine-based, verified) → level switch → exploration with live probe →
-  video studio → render MP4 on the video worker (real progress) → download and verify the MP4 →
-  claim a side → Insights shows the single game as observations only → share with a video, open the
-  link signed-out (saved explanation, video byte range, no access to other APIs) → turn it off → 404 page.
-  Passes against the Docker stack.
+## Running locally
 
-## Not yet done
-* Polish pass (8), final audit (9).
-* Optional TTS narration for videos (not implemented; videos are silent with on-screen text).
+**With Docker:** `docker compose up -d --build`, then
+`E2E_BASE_URL=http://127.0.0.1:8000 npx playwright test` in `frontend/`.
 
-## Known issues / risks
-* The Docker image uses Debian 12's Stockfish 15.1 (local runtime: 17.1); analysis works but is weaker.
-* No live LLM call has been made (no API key in this environment); providers are tested with
-  mocked clients/transports.
-* python-chess's engine thread is non-daemon: scripts using the engine must call
-  `shutdown_engine()` (Celery does this on worker shutdown; pytest via a session fixture).
+**Without Docker:**
+1. Run `scripts/dev-services.sh start`.
+2. In `backend/`, with `DJANGO_DEBUG=true`, start:
+   * `manage.py runserver`;
+   * `celery -A config worker -Q analysis,default,ai -c 4 -n main@%h`;
+   * `celery -A config worker -Q video -c 1 -n video@%h`.
+3. In `frontend/`, run `npx vite`.
 
-## Running locally (no Docker)
-`scripts/dev-services.sh start`, then in `backend/` (with `DJANGO_DEBUG=true`): `manage.py runserver`,
-`celery -A config worker -Q analysis,default,ai -c 4 -n main@%h`,
-`celery -A config worker -Q video -c 1 -n video@%h`; in `frontend/`: `npx vite`.
+## Next task
 
-## Next
-Phase 8 polish (responsive/a11y/reduced motion across all screens), then Phase 9 audit.
+**Day 02 — Architecture, risk register and licensing gate.** Correct `ARCHITECTURE.md` (D-1), write
+`docs/RISK_REGISTER.md` (including BF-1 and the GPL items), map ADR-0001…0007 to the roadmap's ADR list,
+write the licensing and distribution ADR (it needs Q1), and record the source and licence of every major
+dependency.
