@@ -5,6 +5,12 @@ No version has been released or tagged yet.
 
 ## [Unreleased]
 
+### Documentation
+- Day 03: product scope and user flows (`docs/product/USER_FLOWS.md`): every screen's purpose, data
+  source, access rule and states; release-1 scope; an acceptance checklist.
+- Day 03: an API contract (`docs/api/API_CONTRACT.md`) for all 31 routes, with resource shapes, status
+  codes, rate limits and an error catalogue. A test keeps it in sync with the code.
+
 ### Added
 - Day 02: ChessLens is released under the MIT License (`LICENSE`).
 - Day 02: the web app serves the licences of every package in its JavaScript and CSS at

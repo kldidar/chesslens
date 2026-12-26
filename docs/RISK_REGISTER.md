@@ -33,6 +33,7 @@ product cannot ship).
 | R-14 | Redis 8 licence (RSALv2/SSPLv1/AGPLv3) for a hosted deployment | Low | Medium | Open (LR-4) | 53 |
 | R-15 | Browser bundle shipped without third-party notices | — | — | Closed 2026-12-23 | 02 |
 | R-16 | Queued (not yet running) jobs are lost if Redis restarts | Medium | Medium | Open | 24 |
+| R-17 | Engine probes are effectively unthrottled (`GET` enqueues work; the throttle covers only `POST`) | Medium | Medium | Open | 25 |
 
 ## Details
 
@@ -175,3 +176,17 @@ product cannot ship).
   * Found while writing `ARCHITECTURE.md` on Day 02.
 * **Plan:** Day 24 (async jobs) extends the reaper to `queued` jobs older than a threshold, or enables
   Redis AOF persistence, with a test for the chosen recovery path.
+
+### R-17 — Unthrottled engine probes
+* **Risk:**
+  * `GET /api/engine/evaluate/?fen=` enqueues a Stockfish evaluation, the same as `POST`.
+  * The `engine_probe` throttle (600/hour) is attached only to `POST`, and the SPA only uses `GET`.
+  * A signed-in client can therefore queue distinct positions at the general `user` rate (1200/min) and
+    keep the `analysis` workers busy. Repeating a position is de-duplicated by a pending key, but distinct
+    positions are not limited.
+  * Found while writing the API contract on Day 03 (API-1).
+* **Plan (Day 25):**
+  * Make `GET` read-only (poll the cache).
+  * Keep enqueueing on `POST` under the `engine_probe` throttle.
+  * Switch the SPA to POST-then-poll.
+  * Add a test that `GET` never enqueues.

@@ -38,5 +38,8 @@ cd frontend && E2E_BASE_URL=http://127.0.0.1:8000 npm run e2e
   the validator passed it.
 * The browser bundle must stay permissively licensed; the build enforces this. Licence changes go in
   `docs/licensing.md`.
+* An API change (a route, its methods, or a new error code) must also update `docs/api/API_CONTRACT.md`.
+  `tests/test_api_contract.py` enforces this. Screens and flows are described in
+  `docs/product/USER_FLOWS.md`.
 * API credentials come only from environment variables. Owner-scoped querysets everywhere: other users'
   objects return 404.

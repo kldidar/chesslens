@@ -206,5 +206,7 @@ stopped (at most once), then fails it with a clear message.
 
 * Decisions: ADR-0001 (stack and topology) … ADR-0008 (licensing and distribution) in `docs/adr/`.
 * Methodology: chess evaluation, AI explanation, analytics, video rendering (`docs/*-methodology.md`).
+* Product flows and API: [`docs/product/USER_FLOWS.md`](docs/product/USER_FLOWS.md),
+  [`docs/api/API_CONTRACT.md`](docs/api/API_CONTRACT.md).
 * Risks and open questions: [`docs/RISK_REGISTER.md`](docs/RISK_REGISTER.md).
 * Current status and next task: [`PROJECT_STATE.md`](PROJECT_STATE.md).

@@ -6,6 +6,91 @@ A commit cannot contain its own hash, so each day's hash is recorded at the top 
 
 ---
 
+## Day 03 — Product scope, flows and API contract
+
+* **Date:** 2026-12-26
+* **Status:** DONE
+* **Previous day's commits:** Day 02 = `7b27aa4`, `fe0ba6a`, `5521312`. Days 01–02 were merged through
+  PR #5 as `9597f12` after CI passed (backend, frontend, docker).
+* **Commits:**
+  * `day-03: docs: define product flows and API contracts`;
+  * `day-03: test(api): keep the API contract in sync with the URL routes`.
+
+### Objective
+Turn the vision into implementable workflows:
+* map every flow, with user stories, permissions, and loading, error and empty states;
+* define the core API resource shapes;
+* separate release-1 features from later enhancements;
+* make sure that every external credential is optional.
+
+### Tasks
+- [x] Flows F-01…F-12, written from the code (routes, hooks, views, serializers, services), not from
+  memory: sign-up, import, multi-game selection, library and history, analysis, replay, mistake
+  investigation, coach, analytics, sharing, video export, settings.
+- [x] A screen inventory (11 routes). Each screen has a purpose, a data source, an access rule, and
+  loading, error and empty states.
+- [x] A permissions matrix: anonymous, owner, another user, share-link holder.
+- [x] R1 versus later (product labels, kept separate from the roadmap's engineering phases), plus a list
+  of later enhancements.
+- [x] External credentials: only the AI provider keys. They are optional (`AI_PROVIDER=none` is the
+  default) and covered by an existing test. Email is not used.
+- [x] API contract:
+  * conventions, status codes, pagination and throttles;
+  * an endpoint index of all 31 routes;
+  * resource shapes;
+  * an error catalogue of every code the backend can return;
+  * known issues.
+- [x] An initial acceptance checklist, with an owner day for every item.
+
+### What changed
+* `docs/product/USER_FLOWS.md` and `docs/api/API_CONTRACT.md` (new).
+* `backend/tests/test_api_contract.py` (new). It checks:
+  * every `/api/` route and its methods against the contract's endpoint index, in both directions;
+  * every error code in the backend (`code=`, `error_body(`, `default_code`, the DRF mapping,
+    `mark_failed(`) against the error catalogue.
+* `IMPLEMENTATION_PLAN.md`: Day 03 marked DONE; the new findings added to the gap notes of Days 06, 07, 08
+  and 25.
+* `docs/RISK_REGISTER.md`: R-17.
+* Links added from `README.md`, `ARCHITECTURE.md` and `CLAUDE.md`. `CLAUDE.md` gained a new rule: an API
+  change updates the contract.
+
+### How claims were verified
+* **Routes and methods:** collected from Django's URL resolver, not from reading `urls.py`.
+* **Unauthenticated responses:** observed with the test client.
+  * DRF endpoints answer 403 `not_authenticated`; the video file view answers 401 (API-3).
+  * A CSRF failure on login returns Django's HTML 403 page (API-4).
+* **BF-2:** a throwaway test rendered a real MP4, deleted the game through the API, and listed the media
+  folder.
+  * The render rows were gone (0), but the MP4 file was still there.
+  * The test was deleted afterwards and is not committed.
+* **The contract test was checked against four deliberate mutations of the contract**, and each one made
+  it fail: a missing route, wrong methods, a missing error code, an invented route. The document was then
+  restored byte for byte.
+* **A flaky case was found and fixed before commit.** In the full suite DRF had added `head` to the
+  ViewSet's shared `actions` dict during earlier requests, so the result depended on test order. HEAD and
+  OPTIONS are now ignored, since GET implies them.
+
+### Checks run (results)
+| Check | Result |
+|---|---|
+| Backend ruff / mypy (strict) / bandit / dependency audit gate | pass / pass (84 files) / pass / pass (1 accepted finding, R-03) |
+| Backend pytest | **151 passed** (148 + 3 contract tests) |
+| Frontend typecheck / lint / vitest | pass / pass / **52 passed** (no frontend code changed) |
+| E2E | not run: no runtime code changed, and Docker's WSL integration was off on this date |
+
+### Findings during the day
+* **BF-2:** deleting a game orphans its MP4 files. This is a privacy and data-retention bug. Owner: Day 08,
+  unless the owner asks for it sooner.
+* **API-1 / R-17:** GET probes enqueue engine work outside the probe throttle. Owner: Day 25.
+* **API-2…API-6:** pagination, 401 versus 403, CSRF HTML response, two `details` shapes, no API version.
+  Owners: Days 06 and 07.
+
+### Remaining / handed on
+* **Day 04:** design direction. It includes the accent colour, Cyrillic font coverage and the piece set
+  (R-02).
+
+---
+
 ## Day 02 — Architecture, risk register and licensing gate
 
 * **Date:** 2026-12-23

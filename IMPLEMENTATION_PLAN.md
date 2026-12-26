@@ -26,12 +26,12 @@ the existing code already covers. It is a starting point, not a verdict:
 |---|---|---|---|---|
 | 01 | Repository and environment audit | **DONE** | — | Baseline recorded; BF-1 (Pillow advisory) open |
 | 02 | Architecture, risk register, licensing gate | **DONE** | — | MIT `LICENSE`; `docs/licensing.md` (every component with source and licence; LR-1…LR-5 open for review); ADR-0008; `docs/RISK_REGISTER.md` (R-01…R-16); `ARCHITECTURE.md` corrected and extended; browser licence notices with a copyleft build gate; BF-1 handled by a self-expiring pip-audit gate |
-| 03 | Product scope, flows and API contract | TODO | G | No user flows or API contract document |
+| 03 | Product scope, flows and API contract | **DONE** | — | `docs/product/USER_FLOWS.md` (11 screens, 12 flows, permissions, R1 vs later, acceptance checklist); `docs/api/API_CONTRACT.md` (31 routes, error catalogue) kept in sync by `tests/test_api_contract.py`; found API-1…API-6 and BF-2 |
 | 04 | Design research and visual direction | TODO | P | Accent is amber (roadmap: lime/mint); Fraunces lacks Cyrillic; cburnett pieces |
 | 05 | Wireframes and high-fidelity design gate | TODO | G | No screen map or interaction spec; landing board is static |
-| 06 | Backend foundation | TODO | E | No API versioning |
-| 07 | User identity and authentication | TODO | P | No password reset |
-| 08 | Core database schema | TODO | E | No schema diagram |
+| 06 | Backend foundation | TODO | E | No API versioning (API-6); inconsistent 401/403 (API-3), list pagination (API-2) and validation `details` shape (API-5) |
+| 07 | User identity and authentication | TODO | P | No password reset; CSRF failure on login/register returns HTML, not the JSON envelope (API-4) |
+| 08 | Core database schema | TODO | E | No schema diagram; deleting a game orphans its MP4 files (BF-2) |
 | 09 | Frontend foundation | TODO | E | No formatter config enforced |
 | 10 | Design system implementation | TODO | P | Primitives exist; no `DESIGN_SYSTEM.md` or gallery; colours duplicated in the video renderer (DUP-1) |
 | 11 | Application shell and navigation | TODO | P | Header overflows 254 px at 768 px (UI-1) |
@@ -48,7 +48,7 @@ the existing code already covers. It is a starting point, not a verdict:
 | 22 | Per-move analysis and principal variations | TODO | E | |
 | 23 | Mistake classification methodology | TODO | E | Methodology at `docs/chess-evaluation-methodology.md` |
 | 24 | Async analysis jobs | TODO | P | No correlation IDs in tasks |
-| 25 | Cache, deduplication and resource protection | TODO | P | No per-user cap on concurrent analyses; no timing metrics |
+| 25 | Cache, deduplication and resource protection | TODO | P | No per-user cap on concurrent analyses; no timing metrics; probe throttle bypassed via GET (API-1, R-17) |
 | 26 | Chess analysis regression suite | TODO | P | Many tests; no analysis test report |
 | 27 | Chessboard foundation | TODO | P | react-chessboard and cburnett; piece set depends on Day 04 |
 | 28 | Move navigation and keyboard support | TODO | E | |
