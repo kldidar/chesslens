@@ -27,14 +27,14 @@ the existing code already covers. It is a starting point, not a verdict:
 | 01 | Repository and environment audit | **DONE** | — | Baseline recorded; BF-1 (Pillow advisory) open |
 | 02 | Architecture, risk register, licensing gate | **DONE** | — | MIT `LICENSE`; `docs/licensing.md` (every component with source and licence; LR-1…LR-5 open for review); ADR-0008; `docs/RISK_REGISTER.md` (R-01…R-16); `ARCHITECTURE.md` corrected and extended; browser licence notices with a copyleft build gate; BF-1 handled by a self-expiring pip-audit gate |
 | 03 | Product scope, flows and API contract | **DONE** | — | `docs/product/USER_FLOWS.md` (11 screens, 12 flows, permissions, R1 vs later, acceptance checklist); `docs/api/API_CONTRACT.md` (31 routes, error catalogue) kept in sync by `tests/test_api_contract.py`; found API-1…API-6 and BF-2 |
-| 04 | Design research and visual direction | TODO | P | Accent is amber (roadmap: lime/mint); Fraunces lacks Cyrillic; cburnett pieces |
-| 05 | Wireframes and high-fidelity design gate | TODO | G | No screen map or interaction spec; landing board is static |
+| 04 | Design research and visual direction | **DONE** | — | `docs/design/DESIGN_DIRECTION.md` (the Chess Observatory: mint accent, Graphite and Paper themes, Geologica / Literata / JetBrains Mono with Cyrillic checked in the font files, the lens reticle); `REFERENCE_BOARD.md` with 5 plates rendered from real analysis data; `tokens.draft.json` with 57 stored checks enforced by `frontend/tooling/design-tokens.test.ts`; `PRODUCT.md`; ADR-0009 (EN + RU) and ADR-0010. Owner decisions: coaches are a primary audience; EN + RU in R1; a new logo |
+| 05 | Wireframes and high-fidelity design gate | TODO | G | No screen map or interaction spec; landing board is static. Use DESIGN_DIRECTION §5 (Studio layout) and §6 (reticle); draw the Russian variants of the four screens |
 | 06 | Backend foundation | TODO | E | No API versioning (API-6); inconsistent 401/403 (API-3), list pagination (API-2) and validation `details` shape (API-5) |
 | 07 | User identity and authentication | TODO | P | No password reset; CSRF failure on login/register returns HTML, not the JSON envelope (API-4) |
 | 08 | Core database schema | TODO | E | No schema diagram; deleting a game orphans its MP4 files (BF-2) |
-| 09 | Frontend foundation | TODO | E | No formatter config enforced |
-| 10 | Design system implementation | TODO | P | Primitives exist; no `DESIGN_SYSTEM.md` or gallery; colours duplicated in the video renderer (DUP-1) |
-| 11 | Application shell and navigation | TODO | P | Header overflows 254 px at 768 px (UI-1) |
+| 09 | Frontend foundation | TODO | E | No formatter config enforced. **i18n foundation (ADR-0009):** typed EN/RU catalogue, `Intl` formatting, error-code mapping |
+| 10 | Design system implementation | TODO | P | Primitives exist; no `DESIGN_SYSTEM.md` or gallery; colours duplicated in the video renderer (DUP-1). Implement `docs/design/tokens.draft.json` (both themes, Appearance setting); Geologica and Literata replace Inter and Fraunces; remove `.eyebrow` and the ★ ✓ glyph icons; final mark and favicon (the owner picks draft A or B) |
+| 11 | Application shell and navigation | TODO | P | Header overflows 254 px at 768 px (UI-1). Language switch (ADR-0009) |
 | 12 | Local infrastructure and CI | TODO | E | CI will fail on BF-1; worker containers have no health checks; test warnings (T-1) |
 | 13 | PGN parser service | TODO | E | |
 | 14 | Game persistence and import API | TODO | E | |
@@ -50,32 +50,32 @@ the existing code already covers. It is a starting point, not a verdict:
 | 24 | Async analysis jobs | TODO | P | No correlation IDs in tasks |
 | 25 | Cache, deduplication and resource protection | TODO | P | No per-user cap on concurrent analyses; no timing metrics; probe throttle bypassed via GET (API-1, R-17) |
 | 26 | Chess analysis regression suite | TODO | P | Many tests; no analysis test report |
-| 27 | Chessboard foundation | TODO | P | react-chessboard and cburnett; piece set depends on Day 04 |
+| 27 | Chessboard foundation | TODO | P | react-chessboard and cburnett. Decided on Day 04: replace the Lichess-provenance pieces with the author's 2007 Commons revisions under BSD-3-Clause (or an original set) and close LR-2; coordinate rails outside the board; board tokens; the reticle (DESIGN_DIRECTION §6–7) |
 | 28 | Move navigation and keyboard support | TODO | E | |
 | 29 | Playback and speed controls | TODO | E | |
 | 30 | Move list and notation detail | TODO | E | |
-| 31 | Evaluation timeline | TODO | E | |
+| 31 | Evaluation timeline | TODO | E | Rework to DESIGN_DIRECTION §9: error marks only, reticle cursor, ply ruler, table view |
 | 32 | Board/timeline synchronization | TODO | E | |
 | 33 | Engine variations | TODO | E | |
 | 34 | Responsive Analysis Studio | TODO | P | The board is not a persistent anchor at 1440×900 (UI-2); tablet overflow |
 | 35 | Tactical annotation foundation | TODO | E | |
 | 36 | Mistake investigation interface | TODO | P | Moment panel exists; verify against the Played / Best move / Consequence specification |
 | 37 | LLM provider abstraction | TODO | E | No live provider call yet (no key) |
-| 38 | Grounded AI explanation pipeline | TODO | E | |
-| 39 | AI Coach user experience | TODO | E | |
+| 38 | Grounded AI explanation pipeline | TODO | E | Explanations and fallback templates in the user's language (ADR-0009) |
+| 39 | AI Coach user experience | TODO | E | Literata for prose; Russian copy (ADR-0009) |
 | 40 | Analytics definitions and aggregation | TODO | E | Methodology at `docs/analytics-methodology.md` |
-| 41 | Player improvement dashboard | TODO | E | |
+| 41 | Player improvement dashboard | TODO | E | Chart rules in DESIGN_DIRECTION §9 |
 | 42 | Public sharing and access controls | TODO | E | Merged 2026-12-20 |
 | 43 | Rendering technology proof of concept | TODO | P | ADR-0004 exists; no benchmark notes; Remotion not evaluated |
-| 44 | Video composition system | TODO | E | |
+| 44 | Video composition system | TODO | E | The renderer reads the tokens (DUP-1); fonts with Cyrillic replace Inter and Fraunces; new pieces (ADR-0009, ADR-0010) |
 | 45 | Animated chessboard scenes | TODO | E | |
 | 46 | Timeline, evaluation and explanations in video | TODO | E | |
 | 47 | Background video rendering jobs | TODO | E | |
 | 48 | Export presets and downloads | TODO | E | Narration not implemented (optional) |
-| 49 | Full visual and responsive audit | TODO | G | |
+| 49 | Full visual and responsive audit | TODO | G | Both themes and both languages |
 | 50 | Frontend and backend performance audit | TODO | G | Entry chunk 383.8 kB (121.1 kB gzip); no Web Vitals measured |
 | 51 | Security and privacy review | TODO | P | Audits run in CI; no review document; BF-1 |
-| 52 | Complete user-journey E2E | TODO | P | Journey E2E covers most of it; no QA report |
+| 52 | Complete user-journey E2E | TODO | P | Journey E2E covers most of it; no QA report. Run the journey in English and Russian |
 | 53 | Documentation, deployment and operations | TODO | P | Missing security, testing, licensing, API and deployment documents |
 | 54 | Release candidate and final project state | TODO | G | |
 
@@ -94,7 +94,7 @@ the existing code already covers. It is a starting point, not a verdict:
 
   | Roadmap name | Existing file |
   |---|---|
-  | `docs/adr/ADR-NNN-*.md` | `docs/adr/NNNN-*.md`; new ADRs continue at 0008 |
+  | `docs/adr/ADR-NNN-*.md` | `docs/adr/NNNN-*.md`; numbering continues from the highest existing number (0010 after Day 04) |
   | `docs/analysis/CLASSIFICATION_METHODOLOGY.md` | `docs/chess-evaluation-methodology.md` |
   | `docs/analysis/PLAYER_METRICS.md` | `docs/analytics-methodology.md` |
   | ADR-001 architecture | ADR-0001 (dated update 2026-12-23) plus `ARCHITECTURE.md` |

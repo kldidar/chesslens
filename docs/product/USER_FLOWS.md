@@ -11,6 +11,11 @@ shapes and error codes are defined in [`docs/api/API_CONTRACT.md`](../api/API_CO
   * replay it, look closely at the mistakes and read coaching;
   * follow their progress across games;
   * now and then share a game or export a video.
+* **Coach (primary; added on Day 04, 2026-12-26).** A coach who reviews a student's game and then
+  explains it, on a shared screen, through a share link or through an exported video. In R1 a coach uses
+  the same flows as a player: they import the student's game into their own account. Separating several
+  students inside one account is undecided and not in R1 (`PRODUCT.md`). The coach audience is why the
+  design has a light Paper theme and why release 1 ships in English and Russian (ADR-0009, ADR-0010).
 * **Viewer (secondary).** Someone who received a share link. They have no account and see one game,
   read-only, showing only what the owner chose to share.
 

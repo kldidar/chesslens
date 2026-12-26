@@ -1,6 +1,8 @@
 # ChessLens — Project State
 
-_Last updated: 2026-12-26 · after **Day 03** of the 54-day roadmap · `main` at `9597f12` (Days 01–02 merged, PR #5)_
+_Last updated: 2026-12-26 · after **Day 04** of the 54-day roadmap · `main` on GitHub at `9597f12` (Days 01–02
+merged, PR #5); Days 03 and 04 are on the branches `roadmap/day-03` and `roadmap/day-04`, waiting for pull
+requests_
 
 This is the single current status source. The plan and per-day status are in
 [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md), the daily history is in [DAY_LOG.md](DAY_LOG.md), and
@@ -8,9 +10,13 @@ the starting point is recorded in [docs/audits/BASELINE_AUDIT.md](docs/audits/BA
 
 ## Current position
 
-* **Roadmap:** Days 01–03 are **DONE**. **Next: Day 04**, design research and visual direction.
+* **Roadmap:** Days 01–04 are **DONE**. **Next: Day 05**, wireframes and the high-fidelity design gate.
 * **Distribution intent (owner, 2026-12-23):** a portfolio project published as open source. ChessLens's
   own code is MIT; third-party licences and open legal questions are in `docs/licensing.md` (ADR-0008).
+* **Audience and languages (owner, 2026-12-26):** coaches are a primary audience next to players;
+  release 1 ships in English and Russian (ADR-0009). Product facts for design work are in `PRODUCT.md`.
+* **Visual direction (Day 04):** `docs/design/DESIGN_DIRECTION.md` and ADR-0010. The token values in
+  `docs/design/tokens.draft.json` are a tested draft until Day 10 implements them.
 * The roadmap is executed against existing code that already implements most features. Each day verifies
   its acceptance criteria against that code and closes the gaps (see IMPLEMENTATION_PLAN.md, "Executing the
   roadmap against the existing codebase").
@@ -20,6 +26,7 @@ the starting point is recorded in [docs/audits/BASELINE_AUDIT.md](docs/audits/BA
 | Day | Result | Evidence |
 |---|---|---|
 | 01 | Baseline recorded: environment, structure, checks, UI, findings, gaps per day | `docs/audits/BASELINE_AUDIT.md`, `docs/audits/BASELINE_TEST_REPORT.md` |
+| 04 | Visual direction "The Chess Observatory": signal-mint accent chosen on colour-vision margins; Graphite and Paper themes; Geologica, Literata and JetBrains Mono with Latin and Cyrillic checked in the font files; the lens reticle as the signature and the new mark; board, icon, chart and motion language. A tested tokens draft (57 stored checks). A reference board with five plates rendered from a real analysis. The piece licence traced to the author's own BSD-3 revisions. | `docs/design/DESIGN_DIRECTION.md`, `docs/design/REFERENCE_BOARD.md`, `docs/design/tokens.draft.json`, `frontend/tooling/design-tokens.test.ts`, `PRODUCT.md`, ADR-0009, ADR-0010 |
 | 03 | Product scope written from the code: 11 screens and 12 flows with purpose, data source, permissions and states; R1 versus later; an initial acceptance checklist. API contract for all 31 routes with resource shapes and an error catalogue, kept in sync by a test. Found API-1…API-6 and BF-2. | `docs/product/USER_FLOWS.md`, `docs/api/API_CONTRACT.md`, `backend/tests/test_api_contract.py` |
 | 02 | Architecture documented (queues, storage abstraction, deployment assumptions, module map). Licensing decided (MIT plus a full third-party inventory). Risk register created. Browser licence notices and a copyleft build gate added. The pip-audit failure handled by a self-expiring exception. | `ARCHITECTURE.md`, `docs/licensing.md`, `docs/adr/0008-licensing-and-distribution.md`, `docs/RISK_REGISTER.md`, `LICENSE`, `frontend/tooling/third-party-licenses.ts`, `backend/tools/pip_audit_gate.py` |
 
@@ -54,16 +61,24 @@ the starting point is recorded in [docs/audits/BASELINE_AUDIT.md](docs/audits/BA
 
 ## In progress
 
-Nothing. Day 03 is closed; Day 04 has not started.
+Nothing. Day 04 is closed; Day 05 has not started.
 
 ## Blocked / decisions needed from the owner
 
 * Q1 (distribution intent) and Q2 (BF-1) were answered on 2026-12-23. The answers are recorded in
   ADR-0008 and R-03.
 * **Q3, publishing:** each day's commits are pushed to a `roadmap/…` branch and opened as a pull request,
-  so CI runs on GitHub. Merging into `main` waits for the owner's go-ahead.
+  so CI runs on GitHub. Merging into `main` waits for the owner's go-ahead. On 2026-12-26 `api.github.com`
+  refused connections from the development machine, so the pull requests for `roadmap/day-03` and
+  `roadmap/day-04` could not be opened from here (github.com itself works). They can be opened in the
+  browser from the branch pages.
+* **Q4, brand mark (by Day 10):** draft A (reticle over a board fragment) or draft B (reticle around one
+  square; recommended). See `docs/design/board/05-mark-draft.png`.
+* **To confirm (not blocking):** do coaches present on a projector or shared screen? Should share pages
+  open in the Paper theme? (`DESIGN_DIRECTION.md` §14.)
 * **Legal review (not blocking development):** LR-1…LR-5 in `docs/licensing.md`. The most visible is
-  LR-2: which licence applies to the cburnett pieces, and what it means for exported videos.
+  LR-2: which licence applies to the cburnett pieces, and what it means for exported videos. Day 04 found
+  a clean source: the author's own 2007 revisions on Commons, under BSD-3-Clause (R-02).
 
 ## Bugs and known issues
 
@@ -82,7 +97,7 @@ Nothing. Day 03 is closed; Day 04 has not started.
 | — | No live LLM call has been made (no API key in this environment); providers are tested with mocked clients | Day 37 / 38 |
 | — | python-chess's engine thread is non-daemon. Scripts using the engine must call `shutdown_engine()`; Celery does this on worker shutdown, and pytest uses a session fixture. | — |
 
-## Test status (2026-12-26, Day 03 working tree)
+## Test status (2026-12-26, Day 04 working tree)
 
 * **Backend:**
   * 151/151 pytest (real PostgreSQL, Stockfish 17.1 and FFmpeg). The suite includes:
@@ -92,11 +107,12 @@ Nothing. Day 03 is closed; Day 04 has not started.
   * ruff and mypy (strict, 84 files) clean, migrations up to date, bandit (`apps config tools`) clean;
   * the dependency audit gate passes, with one accepted finding (R-03).
 * **Frontend:**
-  * 52/52 vitest, including 5 for the licence-notice tooling;
+  * 60/60 vitest, including 5 for the licence-notice tooling and 8 for the design tokens (colour maths,
+    alias resolution, all 57 stored checks, a mutation that must fail, the mint-versus-lime margin);
   * typecheck, lint and build clean;
   * `npm audit` (production, high) clean;
   * the build writes `third-party-licenses.txt` (35 packages, all permissive).
-* **E2E:** last run on Day 02. Day 03 changed no runtime code, and Docker was not available on
+* **E2E:** last run on Day 02. Days 03 and 04 changed no runtime code, and Docker was not available on
   2026-12-26 (see Environment). On Day 02 the full journey passed against the rebuilt Docker stack in
   22.7 s, and the stack served
   `/third-party-licenses.txt` and the piece licence files. The journey:
@@ -135,12 +151,14 @@ Nothing. Day 03 is closed; Day 04 has not started.
 
 ## Next task
 
-**Day 04 — Design research and visual direction.** The goal is to turn "The Chess Observatory" into a
-specific, documented direction.
-* Research a small number of chess, editorial data-viz and professional SaaS references. Extract
-  patterns; copy no layouts.
-* Define colour roles, typography (licence and Latin/Cyrillic coverage), grid, spacing, density, board
-  palette, piece style, icons, chart language and motion.
-* Resolve the gaps from the audit: amber versus the roadmap's lime/mint accent; Fraunces has no Cyrillic;
-  the piece set (R-02, LR-2).
-* Deliverables: `docs/design/DESIGN_DIRECTION.md`, a reference board, and a first draft of the tokens.
+**Day 05 — Wireframes and high-fidelity design gate.** The goal is to validate the four most important
+screens before building them.
+* Desktop, tablet and mobile layouts for the landing page, the dashboard, the Analysis Studio and the
+  mistake investigation, using `docs/design/DESIGN_DIRECTION.md` (§5 layout, §6 reticle) and the tokens
+  draft.
+* Prototype a game-replay state and a critical-blunder state; review keyboard use and reduced motion.
+* Draw the Russian variants as well (ADR-0009), since Russian labels are longer.
+* Deliverables: `docs/design/SCREEN_MAP.md`, approved reference screenshots or prototypes,
+  `docs/design/INTERACTION_SPEC.md`.
+* Acceptance: the board is the Studio's visual anchor; no generic grid of oversized cards; mobile
+  navigation and panel collapse are defined.

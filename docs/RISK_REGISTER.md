@@ -18,14 +18,14 @@ product cannot ship).
 | ID | Risk | L | I | Status | Owner day |
 |---|---|---|---|---|---|
 | R-01 | GPL obligations triggered by distributing binaries or images | Low | High | Mitigated | 02, 53 |
-| R-02 | Provenance of the cburnett piece artwork, and its effect on exported videos | Medium | Medium | Open (LR-2) | 04, 27, 44 |
+| R-02 | Provenance of the cburnett piece artwork, and its effect on exported videos | Medium | Medium | Open (LR-2); BSD-3 source verified on Day 04 | 27, 44 |
 | R-03 | Pillow advisory CVE-2026-137940 without a fixed release (BF-1) | Low | Medium | Accepted (self-expiring) | 02 → each dependency update |
 | R-04 | Engine version drift between local (17.1), CI (16) and Docker (15.1) | High | Medium | Open | 18, 26 |
 | R-05 | The live LLM providers have never been exercised against a real API | Medium | Medium | Open | 37, 38 |
 | R-06 | Single-host deployment: no redundancy, backups undocumented | Medium | High | Open | 53 |
 | R-07 | Video storage depends on a local filesystem path (`default_storage.path()`) | Medium | Medium | Open | 47, 48 |
 | R-08 | No per-user cap on concurrent analysis runs | Medium | Medium | Open | 25 |
-| R-09 | Visual-direction rework touches every screen (accent, fonts, pieces) | High | Medium | Open | 04, 05, 10 |
+| R-09 | Visual-direction rework touches every screen (accent, fonts, pieces) | Medium | Medium | Open (direction decided on Day 04) | 05, 10, 27 |
 | R-10 | Layout overflow at tablet width on every signed-in page (UI-1) | High | Medium | Open | 11, 34, 49 |
 | R-11 | A public share link exposes a game beyond its owner's intent | Low | High | Mitigated | 42, 51 |
 | R-12 | Engine I/O thread keeps a process alive at exit | Low | Low | Mitigated | 19 |
@@ -34,6 +34,7 @@ product cannot ship).
 | R-15 | Browser bundle shipped without third-party notices | — | — | Closed 2026-12-23 | 02 |
 | R-16 | Queued (not yet running) jobs are lost if Redis restarts | Medium | Medium | Open | 24 |
 | R-17 | Engine probes are effectively unthrottled (`GET` enqueues work; the throttle covers only `POST`) | Medium | Medium | Open | 25 |
+| R-18 | Two interface languages (EN, RU) in release 1 widen the scope of many days (ADR-0009) | Medium | Medium | Open | 09, 11, 38, 39, 44, 49, 52 |
 
 ## Details
 
@@ -61,6 +62,14 @@ product cannot ship).
   * Legal-review item LR-2.
 * **Resolution plan:** re-source the originals from Wikimedia Commons, or design an original ChessLens
   piece set as part of the visual direction (Days 04 and 27). Then confirm the video credit line (Day 44).
+* **Progress (Day 04, 2026-12-26):**
+  * All 12 Commons file pages carry the author's `{{self|GFDL|migration=relicense|BSD|GPL}}`, and
+    `Template:BSD` defaults to BSD-3-Clause.
+  * The current revisions on Commons include edits by other contributors (2010–2022). The author's own
+    last revisions are dated 2007-01-03. The design plates use those, pinned by SHA-1, under BSD-3-Clause
+    with a notice (`docs/design/board/NOTICE.md`).
+  * Day 27 applies the same source to the product's piece files, or ships an original set. LR-2 stays
+    open until then.
 
 ### R-03 — Pillow CVE-2026-137940 (BF-1)
 * **Risk:** pillow 13.0.0 has advisory GHSA-rr9w-vmjp-9cg9: `ImageMath` crashes on INT32_MIN / -1.
@@ -123,6 +132,20 @@ product cannot ship).
 * **Mitigation:**
   * The direction and tokens are decided before any screen work (Days 04, 05, 10).
   * Colours shared by the UI and the renderer get a single source (DUP-1).
+* **Progress (Day 04, 2026-12-26):** the direction is decided (`docs/design/DESIGN_DIRECTION.md`,
+  ADR-0010). The tokens draft stores its own contrast and colour-vision checks, and the frontend test run
+  enforces them, so Day 10 substitutes values that are already verified. Likelihood lowered from High to
+  Medium; the rework itself (every screen, Day 10) remains.
+
+### R-18 — Two interface languages in release 1
+* **Risk:** ADR-0009 adds Russian to every screen, the coach, the fallback templates and the videos.
+  The extra work is spread over Days 09, 11, 38–39, 44, 49 and 52. Russian text is longer than English
+  and can break layouts, and unreviewed translations can misstate what the analysis shows.
+* **Mitigation:**
+  * typed message keys, so a missing translation fails the typecheck;
+  * the visual audit and the journey E2E run in both languages;
+  * a fluent reviewer for Russian copy before release (by default the owner);
+  * statistical terms keep their meaning in translation (`docs/analytics-methodology.md`).
 
 ### R-10 — Tablet overflow (UI-1)
 * **Risk:** at 768 px every signed-in page overflows horizontally by 254 px, caused by the AppShell

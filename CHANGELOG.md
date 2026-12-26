@@ -6,6 +6,13 @@ No version has been released or tagged yet.
 ## [Unreleased]
 
 ### Documentation
+- Day 04: the visual direction, "The Chess Observatory" (`docs/design/DESIGN_DIRECTION.md`): a signal-mint
+  accent, Graphite and Paper themes, Geologica, Literata and JetBrains Mono with full Cyrillic, the lens
+  reticle, and rules for the board, icons, charts and motion. A reference board with five plates
+  rendered from a real analysis (`docs/design/REFERENCE_BOARD.md`). The product context (`PRODUCT.md`).
+  ADR-0009 (English and Russian in release 1) and ADR-0010 (visual direction).
+- Day 04: a first design-tokens draft (`docs/design/tokens.draft.json`) that stores its own contrast and
+  colour-vision checks. The frontend test run enforces them.
 - Day 03: product scope and user flows (`docs/product/USER_FLOWS.md`): every screen's purpose, data
   source, access rule and states; release-1 scope; an acceptance checklist.
 - Day 03: an API contract (`docs/api/API_CONTRACT.md`) for all 31 routes, with resource shapes, status
