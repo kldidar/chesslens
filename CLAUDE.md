@@ -43,3 +43,7 @@ cd frontend && E2E_BASE_URL=http://127.0.0.1:8000 npm run e2e
   `docs/product/USER_FLOWS.md`.
 * API credentials come only from environment variables. Owner-scoped querysets everywhere: other users'
   objects return 404.
+* Design work follows `PRODUCT.md` and `docs/design/DESIGN_DIRECTION.md`. Colour and type values come from
+  `docs/design/tokens.draft.json`, whose contrast and colour-vision checks run in `npm test`
+  (`tooling/design-tokens.test.ts`). Change a threshold only with a recorded reason. Release 1 ships in
+  English and Russian (ADR-0009): no hard-coded UI strings in new code from Day 09 on.
