@@ -1,8 +1,7 @@
 # ChessLens — Project State
 
-_Last updated: 2026-12-26 · after **Day 04** of the 54-day roadmap · `main` on GitHub at `9597f12` (Days 01–02
-merged, PR #5); Days 03 and 04 are on the branches `roadmap/day-03` and `roadmap/day-04`, waiting for pull
-requests_
+_Last updated: 2026-12-27 · after **Day 04** of the 54-day roadmap · Days 01–02 merged on GitHub (PR #5,
+`9597f12`); Days 03–04 approved by the owner for merging into `main` on 2026-12-27 (see Q3)_
 
 This is the single current status source. The plan and per-day status are in
 [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md), the daily history is in [DAY_LOG.md](DAY_LOG.md), and
@@ -70,12 +69,13 @@ Nothing. Day 04 is closed; Day 05 has not started.
 * **Q3, publishing:** each day's commits are pushed to a `roadmap/…` branch and opened as a pull request,
   so CI runs on GitHub. Merging into `main` waits for the owner's go-ahead. On 2026-12-26 `api.github.com`
   refused connections from the development machine, so the pull requests for `roadmap/day-03` and
-  `roadmap/day-04` could not be opened from here (github.com itself works). They can be opened in the
-  browser from the branch pages.
-* **Q4, brand mark (by Day 10):** draft A (reticle over a board fragment) or draft B (reticle around one
-  square; recommended). See `docs/design/board/05-mark-draft.png`.
-* **To confirm (not blocking):** do coaches present on a projector or shared screen? Should share pages
-  open in the Paper theme? (`DESIGN_DIRECTION.md` §14.)
+  `roadmap/day-04` could not be opened from here. On 2026-12-27 the owner asked the agent to do the merge
+  itself. With no API access there is no pull request: `main` is fast-forwarded to the reviewed Day 03–04
+  commits once github.com is reachable again (on 2026-12-27 it refused connections too), and CI runs on
+  that push. The next day's entry records the CI result.
+* **Q4 and the design questions were decided on 2026-12-27** (the owner delegated them): mark B; the
+  projector or shared screen is a supported setting, with a Paper pass at 1280×720 in the Day 49 audit;
+  share pages follow the viewer's system theme. Reasons in `DESIGN_DIRECTION.md` §14.
 * **Legal review (not blocking development):** LR-1…LR-5 in `docs/licensing.md`. The most visible is
   LR-2: which licence applies to the cburnett pieces, and what it means for exported videos. Day 04 found
   a clean source: the author's own 2007 revisions on Commons, under BSD-3-Clause (R-02).

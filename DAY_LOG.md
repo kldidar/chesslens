@@ -92,7 +92,7 @@ dashboard, with semantic roles for colour and type, before any screen is rebuilt
 
 ### Remaining / handed on
 * **Day 05:** screen map and interaction spec, using the direction and drawing the Russian variants.
-* **Day 10:** implement the tokens; the owner picks mark A or B.
+* **Day 10:** implement the tokens and make mark B (chosen on 2026-12-27, `DESIGN_DIRECTION.md` §14).
 * **Day 27:** the pieces (LR-2).
 
 ---

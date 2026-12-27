@@ -47,5 +47,5 @@ The full specification is `docs/design/DESIGN_DIRECTION.md`. In short:
   changed with a reason recorded in the tokens file.
 * The plates in `docs/design/board/` are regenerated from the tokens with
   `node docs/design/tools/render-board.mjs`, so the documentation cannot silently drift from the values.
-* The brand mark has two drafts. The recommended one (a reticle around a single square) is confirmed by
-  the owner by Day 10.
+* The brand mark had two drafts. Draft B, a reticle around a single square, was chosen on 2026-12-27
+  (the owner delegated the choice); Day 10 makes the final mark and favicon.

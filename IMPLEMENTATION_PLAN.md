@@ -33,7 +33,7 @@ the existing code already covers. It is a starting point, not a verdict:
 | 07 | User identity and authentication | TODO | P | No password reset; CSRF failure on login/register returns HTML, not the JSON envelope (API-4) |
 | 08 | Core database schema | TODO | E | No schema diagram; deleting a game orphans its MP4 files (BF-2) |
 | 09 | Frontend foundation | TODO | E | No formatter config enforced. **i18n foundation (ADR-0009):** typed EN/RU catalogue, `Intl` formatting, error-code mapping |
-| 10 | Design system implementation | TODO | P | Primitives exist; no `DESIGN_SYSTEM.md` or gallery; colours duplicated in the video renderer (DUP-1). Implement `docs/design/tokens.draft.json` (both themes, Appearance setting); Geologica and Literata replace Inter and Fraunces; remove `.eyebrow` and the ★ ✓ glyph icons; final mark and favicon (the owner picks draft A or B) |
+| 10 | Design system implementation | TODO | P | Primitives exist; no `DESIGN_SYSTEM.md` or gallery; colours duplicated in the video renderer (DUP-1). Implement `docs/design/tokens.draft.json` (both themes, Appearance setting); Geologica and Literata replace Inter and Fraunces; remove `.eyebrow` and the ★ ✓ glyph icons; final mark and favicon from draft B (chosen 2026-12-27) |
 | 11 | Application shell and navigation | TODO | P | Header overflows 254 px at 768 px (UI-1). Language switch (ADR-0009) |
 | 12 | Local infrastructure and CI | TODO | E | CI will fail on BF-1; worker containers have no health checks; test warnings (T-1) |
 | 13 | PGN parser service | TODO | E | |
@@ -72,7 +72,7 @@ the existing code already covers. It is a starting point, not a verdict:
 | 46 | Timeline, evaluation and explanations in video | TODO | E | |
 | 47 | Background video rendering jobs | TODO | E | |
 | 48 | Export presets and downloads | TODO | E | Narration not implemented (optional) |
-| 49 | Full visual and responsive audit | TODO | G | Both themes and both languages |
+| 49 | Full visual and responsive audit | TODO | G | Both themes and both languages; a Paper pass at 1280×720 for projection (`DESIGN_DIRECTION.md` §14) |
 | 50 | Frontend and backend performance audit | TODO | G | Entry chunk 383.8 kB (121.1 kB gzip); no Web Vitals measured |
 | 51 | Security and privacy review | TODO | P | Audits run in CI; no review document; BF-1 |
 | 52 | Complete user-journey E2E | TODO | P | Journey E2E covers most of it; no QA report. Run the journey in English and Russian |

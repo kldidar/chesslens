@@ -41,7 +41,7 @@ What it is not:
 From `PRODUCT.md`:
 * **Players** review their games at a desk, often in the evening, for 20 to 60 minutes at a time.
 * **Coaches** work in daylight and sometimes show a game to a student on a shared screen or a projector.
-  The projector setting is inferred and still needs the owner's confirmation.
+  This setting was inferred on Day 04 and adopted as a design requirement on 2026-12-27 (§14).
 * The owner named one failure above all: **an interface too dim or low-contrast for long sessions.**
 
 That gives two themes, built from the same roles:
@@ -51,8 +51,9 @@ That gives two themes, built from the same roles:
 | **Graphite** (default) | `#1b1e23` (OKLCH L 0.234) | Evening review, long sessions | Lifted from today's near-black `#0c0e13`. Primary text is at least 11.8:1 on every surface |
 | **Paper** | `#f6f3ed` | Daylight, coaching, projection, printed-looking share pages | Warm paper, not white. The board gets a 1 px frame here, because the light squares are only 1.16:1 against the canvas |
 
-The setting is *Appearance: Graphite / Paper / System*. Whether the public share page opens in Paper
-is an open question (§14).
+The setting is *Appearance: Graphite / Paper / System*. The public share page has no account setting to
+read, so it follows the viewer's system preference (`prefers-color-scheme`) and offers the same switch
+(§14).
 
 ## 3. Colour
 
@@ -334,8 +335,8 @@ The current magnifier logo is replaced (the owner's decision, 2026-12-26).
   whole story at 64 px and above, but at 16 px it turns to noise.
 * **B: the reticle around a single mint square.** It stays clear at 16 px.
 
-**Recommendation: B, as both the mark and the favicon.** The owner decides by Day 10, when the final
-mark, the wordmark spacing and the favicon set are made. The wordmark is "ChessLens" in Geologica at
+**Decision: B, as both the mark and the favicon** (2026-12-27; the owner delegated the choice). Day 10
+makes the final mark, the wordmark spacing and the favicon set. The wordmark is "ChessLens" in Geologica at
 weight 620 with −0.015 em tracking.
 
 ## 12. What ChessLens refuses
@@ -364,15 +365,18 @@ weight 620 with −0.015 em tracking.
 | 44 | The video renderer: tokens, pieces, and fonts with Cyrillic |
 | 49 | The visual audit covers both themes and both languages |
 
-## 14. Open questions
+## 14. Questions and decisions
 
-| Question | Default until answered |
-|---|---|
-| Do coaches present on a projector or a shared screen? (Inferred; needs confirmation) | Paper is designed to work there |
-| Should public share pages open in Paper? | They follow the viewer's system setting |
-| Mark A or B? | B (§11) |
-| Coaches with several students in one account | Not in R1 (`PRODUCT.md`) |
-| Figurine notation (♘f3) as an option | Later; English SAN in R1 |
+On 2026-12-27 the owner delegated the first three questions; the decisions below are the agent's, recorded
+with their reasons.
+
+| Question | Decision | Reason |
+|---|---|---|
+| Do coaches present on a projector or a shared screen? | **Yes, it is a supported setting.** Paper is the theme for it, and the Day 49 visual audit adds a Paper pass at 1280×720 | Projectors wash out contrast and run at low resolution. Paper already meets the thresholds in §3, so the cost is one more audit pass |
+| Should public share pages open in Paper? | **No. They follow the viewer's system setting** and offer the Appearance switch | The viewer, not the coach, reads the page, often on a phone at night. Forcing Paper would bring back the glare the dark theme avoids |
+| Mark A or B? | **B** (§11) | Only B stays legible at 16 px, the favicon size |
+| Coaches with several students in one account | Not in R1 (`PRODUCT.md`) | |
+| Figurine notation (♘f3) as an option | Later; English SAN in R1 | |
 
 ## 15. How this is checked
 

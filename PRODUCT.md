@@ -37,8 +37,8 @@ seconds, and trust every number and explanation they see.
 * Players review games on a laptop or desktop after they play, often in long sessions. A light theme helps
   in daylight. On a phone they mostly look up a game, replay it or share it.
 * Coaches review a game and then explain it to a student: on a shared screen, through a share link, or
-  through an exported video. *(The shared-screen and projector setting is inferred from the coach
-  audience and needs confirmation.)*
+  through an exported video. *(The shared-screen and projector setting was inferred from the coach
+  audience; on 2026-12-27 it became a supported setting, `docs/design/DESIGN_DIRECTION.md` §14.)*
 * Games arrive as PGN from any site (Lichess, Chess.com, over-the-board records).
 
 ## Capabilities and Constraints
