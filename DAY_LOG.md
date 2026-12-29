@@ -6,6 +6,93 @@ A commit cannot contain its own hash, so each day's hash is recorded at the top 
 
 ---
 
+## Day 05 — Wireframes and high-fidelity design gate
+
+* **Date:** 2026-12-30
+* **Status:** DONE
+* **Previous day's commits:** Day 04 = `ebc3139`, `ee691e8`, and `a1062d4` (the three design questions,
+  decided 2026-12-27 under the owner's delegation). Days 03–04 went to GitHub as PR #6 on 2026-12-29:
+  backend, frontend and docker passed, and it was merged as `5fb7eb5` on the owner's instruction ("сделай
+  сам все это").
+* **Commits:**
+  * `day-05: build(design): render screen prototypes from tokens and real analyses`;
+  * `day-05: docs(design): approve core ChessLens screen layouts`.
+
+### Objective
+Validate the four most important screens (landing, game library, Analysis Studio, mistake
+investigation) at desktop, tablet and phone widths, in English and Russian, before any of them is
+built; define panel behaviour, mobile navigation, keyboard use and reduced motion.
+
+### Tasks
+- [x] Layouts for the four screens at 1440, 834 and 390 px, in English and Russian (Russian at 1440 and
+  390 px), plus the Studio in Paper at 1280 × 720 for projectors.
+- [x] Exact hierarchy and panel behaviour per breakpoint (`SCREEN_MAP.md` §4–7, `INTERACTION_SPEC.md` §7).
+- [x] A game-replay state (Opera Game, 14. Rd1) and a critical-blunder state (Evergreen Game, 19…Qxf3??).
+- [x] Keyboard and reduced-motion review against today's code (`INTERACTION_SPEC.md` §2, §10, §14).
+- [x] Mobile navigation (bottom tab bar, studio bar) and panel collapse (tabbed rail, bottom sheet).
+- [x] ADR-0011 for the navigation model and the three-column Studio.
+
+### What changed
+* New: `docs/design/SCREEN_MAP.md`, `docs/design/INTERACTION_SPEC.md`, `docs/adr/0011-core-screen-layouts.md`;
+  `docs/design/prototypes/` (21 PNG captures, `NOTICE.md`, `data/classic-games.pgn`,
+  `data/analyses.json`); `docs/design/tools/render-screens.mjs`, `export_analysis.py` and `lib.mjs`.
+* `render-board.mjs` now imports its helpers from `lib.mjs`. All five Day 04 plates re-rendered
+  byte-identical (SHA-1 compared).
+* Updated: `DESIGN_DIRECTION.md` (§5 the Studio layout, §9 the timeline on Paper and its phase band,
+  §13); `REFERENCE_BOARD.md`; `docs/licensing.md` (a row for the prototypes); `IMPLEMENTATION_PLAN.md`
+  (Day 05 DONE; hand-off notes on Days 09, 10, 11, 16, 28, 31, 34, 36); `docs/RISK_REGISTER.md` (R-09,
+  R-10, R-18 progress); `PROJECT_STATE.md` (also PR #6 and the new UI-3); `README.md`, `CLAUDE.md`,
+  `CHANGELOG.md`, this log.
+* No application code changed.
+
+### How claims were verified
+* **Prototypes are CSS, not pictures.** Each screen is one HTML document built from the tokens; the same
+  document is captured at every width. The renderer also loads each document at 320, 639, 640, 767,
+  768, 1023, 1024, 1279, 1280 and 1536 px and exits non-zero on sideways scrolling.
+* **Real data.** `export_analysis.py` ran ChessLens's PGN parser and analysis executor (Stockfish 17.1,
+  preset `standard`) on five public-domain games inside a transaction that is always rolled back: 73 s,
+  nothing stored. It also stored the deterministic coach text for each mistake and blunder. The PGNs were
+  first validated with python-chess (legal, each ends in mate).
+* **Measurements, not estimates:** board sizes (648, 468, 556 and 350 px), column widths (396 px) and
+  the width of 18 English and Russian labels in Geologica were read from the rendered pages.
+* **The captures were inspected** after each render. Defects found and fixed in the prototypes: phase
+  labels drawn on the fill and clipped at the edge; the mobile sheet covering the board (a CSS variable
+  defined in the wrong scope); the mobile timeline pushed under the sheet (grid rows stretching); the
+  hero card hiding pieces and, in Russian, text; the library's tablet column rule losing to a more
+  specific selector; `−M0` for a finished mate; the language switch hidden on the mobile landing.
+
+### Checks run (results)
+| Check | Result |
+|---|---|
+| `render-screens.mjs` (21 captures, overflow guard at 10 edge widths) | pass, no overflow |
+| `render-board.mjs` on the shared helpers | 5 plates byte-identical |
+| `export_analysis.py` ruff / mypy | pass / pass |
+| Relative links in the changed documents | 0 broken |
+| Frontend typecheck / lint / vitest / build | pass / pass / **60 passed** / pass |
+| `npm audit --omit=dev --audit-level=high` | 0 vulnerabilities |
+| Backend ruff / mypy (strict) / bandit / dependency audit gate | pass / pass (84 files) / pass / pass (1 accepted finding, R-03) |
+| Backend pytest | **151 passed** |
+| E2E | not run: no runtime code changed |
+
+### Findings during the day
+* **F-05-1:** on Paper the timeline's fill and plot were 1.06:1 apart, so the chart disappeared on the
+  projector capture. Black's side now takes the dark-square colour (2.64:1). DESIGN_DIRECTION §9.
+* **F-05-2 / UI-3:** today's F shortcut tests `event.key`; with a Russian layout the key gives "а" and
+  nothing happens. Letter shortcuts must test `event.code` (Day 28).
+* **F-05-3 … F-05-9:** number formatting by language, "#" for mate on the board, a `type.lead` token, no
+  overlays on squares, wrapping player names, labels for critical best moves, and the Studio width
+  tokens. Details in SCREEN_MAP §8.
+* GitHub from this machine is unreliable: connections are refused for hours, or TLS is reset mid-call.
+  Pushes and API calls are retried, and a pull request is created only after checking that none exists.
+
+### Remaining / handed on
+* **Day 06:** the backend foundation (API-2, API-3, API-5, API-6).
+* **Day 09:** number and date formatting by language (F-05-3). **Day 10:** `type.lead`, the Studio width
+  tokens. **Day 11:** the shell from SCREEN_MAP §2. **Day 28:** `event.code` shortcuts and the live region.
+  **Days 31, 34, 36:** the timeline, the responsive Studio and the moment, to SCREEN_MAP §6–7.
+
+---
+
 ## Day 04 — Design research and visual direction
 
 * **Date:** 2026-12-26

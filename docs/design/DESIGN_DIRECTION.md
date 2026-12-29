@@ -228,9 +228,13 @@ font CDN. The video renderer needs static TTF files with Cyrillic for the same t
   Spacing follows meaning: tight inside a group, wider between groups.
 * **Grid:** 4 columns on mobile, 8 on tablet, 12 on desktop. Breakpoints at 640, 768, 1024, 1280 and
   1536 px. Content is at most 1440 px wide; reading text at most 68 characters.
-* **The Analysis Studio**, the anchor screen (Day 05 draws it):
-  * at 1280 px and wider: the board is sized from the viewport height (288 to 880 px), with a 380 px
-    rail on the right for moves, engine lines and the coach;
+* **The Analysis Studio**, the anchor screen (drawn on Day 05; [SCREEN_MAP.md](SCREEN_MAP.md) §6–7 and
+  ADR-0011):
+  * at 1280 px and wider: the board is sized from the viewport height
+    (`clamp(288px, 100vh − 252px, 880px)`, 648 px at 1440 × 900), then a 280 px move list and a context
+    column, with the timeline across those two. Day 04 planned one 380 px rail; the prototypes showed
+    that this left a third of a 1440 px screen empty;
+  * from 1024 to 1279 px: the board and one tabbed rail;
   * on tablets: the board on top, the rail below as tabs;
   * on mobile: a full-width board, a sticky 56 px control bar, and panels as bottom sheets.
 * **Density:** rows of 32 px (compact, with 28 px move rows), 36 px (regular) and 44 px (comfortable,
@@ -295,11 +299,16 @@ The evaluation timeline is the product's main chart, and it is drawn as an instr
 * **One series, one axis.** White's winning chances from 0 to 100 %, filled from the bottom in the light
   square's colour so that the chart reads like the board. A 1.5 px line in `text.secondary`. The only
   gridline is a dashed 50 % baseline.
-* **Marks only where a move lost something:** 8 px dots in the severity colours, with a 2 px ring in
-  the surface colour so they stay visible on the line. Best moves get no mark on the chart.
+* **Black's side of the plot depends on the theme** (Day 05, finding F-05-1). On Graphite it is
+  `bg.sunken`. On Paper, `bg.sunken` (`#ede9e1`) is only 1.06:1 from the light-square fill, and the
+  chart vanished on a projector; there Black's side takes `square.dark` (2.64:1, the board's own square
+  contrast), the baseline takes `text.secondary` and the marks get a white ring.
+* **Marks only where a move lost something:** 10 px dots in the severity colours (as on plate 04), with
+  a 2 px ring in the plot's colour so they stay visible on the line. Best moves get no mark on the chart.
 * **The cursor** is a mint line with the reticle, and follows the selected move.
-* **A mono ply ruler** runs below, with move numbers. Phase boundaries are hairlines with sentence-case
-  labels ("middlegame", "endgame").
+* **A mono ply ruler** runs below, with move numbers. Phase boundaries are hairlines; their
+  sentence-case labels ("middlegame", "endgame") sit in a band above the plot, never on the fill, and a
+  label near the right edge hangs to the left of its line.
 * **Interaction:** hovering shows a neutral tooltip with the move, evaluation and classification. Arrow
   keys move the cursor. "Show as table" gives the same data as rows.
 
@@ -355,7 +364,7 @@ weight 620 with −0.015 em tracking.
 
 | Day | What changes |
 |---|---|
-| 05 | The wireframes and the interaction spec use these roles, the Studio layout (§5) and the reticle (§6) |
+| 05 | Done: [SCREEN_MAP.md](SCREEN_MAP.md), [INTERACTION_SPEC.md](INTERACTION_SPEC.md) and ADR-0011, with 21 prototype captures built from these tokens |
 | 09 | The i18n foundation (ADR-0009) |
 | 10 | Tokens implemented from `tokens.draft.json`: CSS custom properties for both themes and the Appearance setting. Geologica and Literata replace Inter and Fraunces. `.eyebrow` and the ★ ✓ glyph icons go. The final mark and favicon. The video renderer starts reading the same tokens (DUP-1) |
 | 11 | The shell, with a language switch |

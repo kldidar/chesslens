@@ -60,3 +60,7 @@ cd .. && node docs/design/tools/render-board.mjs
 * Text rendering can differ slightly between machines, so the PNGs are not compared byte for byte.
   The values they show come from the tokens, which the tokens test checks.
 * Licences of what appears on the plates: [`board/NOTICE.md`](board/NOTICE.md).
+* Since Day 05 the tokens, fonts, pinned pieces and board drawing live in `docs/design/tools/lib.mjs`,
+  shared with the screen prototypes' renderer (`render-screens.mjs`). The move left all five plates
+  byte-identical on the development machine. The screen prototypes and their rules are in
+  [SCREEN_MAP.md](SCREEN_MAP.md).

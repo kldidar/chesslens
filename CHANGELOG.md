@@ -6,6 +6,12 @@ No version has been released or tagged yet.
 ## [Unreleased]
 
 ### Documentation
+- Day 05: the screen map (`docs/design/SCREEN_MAP.md`), the interaction specification
+  (`docs/design/INTERACTION_SPEC.md`) and ADR-0011 (navigation and the three-column Analysis Studio).
+  The landing page, game library, Studio replay and a critical blunder are prototyped as CSS from the
+  design tokens with real Stockfish analyses of five public-domain games, and captured in English and
+  Russian at desktop, tablet and phone widths, plus Paper on a projector (`docs/design/prototypes/`).
+  The renderer fails if any screen scrolls sideways at a breakpoint edge.
 - Day 04: the visual direction, "The Chess Observatory" (`docs/design/DESIGN_DIRECTION.md`): a signal-mint
   accent, Graphite and Paper themes, Geologica, Literata and JetBrains Mono with full Cyrillic, the lens
   reticle, and rules for the board, icons, charts and motion. A reference board with five plates
