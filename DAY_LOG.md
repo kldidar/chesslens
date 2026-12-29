@@ -6,6 +6,182 @@ A commit cannot contain its own hash, so each day's hash is recorded at the top 
 
 ---
 
+## Day 04 — Design research and visual direction
+
+* **Date:** 2026-12-26
+* **Status:** DONE
+* **Previous day's commits:** Day 03 = `7563afa`, `5776c31`, pushed to `roadmap/day-03`. The pull request
+  could not be opened from this machine: `api.github.com` refused connections, while github.com worked.
+* **Commits:**
+  * `day-04: docs(design): establish ChessLens visual direction`;
+  * `day-04: test(design): check token contrast and colour-vision separation`.
+
+### Objective
+Turn "The Chess Observatory" into a direction specific enough to tell ChessLens apart from a generic
+dashboard, with semantic roles for colour and type, before any screen is rebuilt.
+
+### Owner decisions (asked at the start of the day)
+* Coaches are a primary audience, next to players.
+* Release 1 ships in English and Russian (ADR-0009).
+* The current magnifier logo is replaced.
+* The failure to avoid above all: an interface too dim or low-contrast for long sessions.
+
+### Tasks
+- [x] `PRODUCT.md`: users, purpose, operating context, constraints, principles, accessibility.
+- [x] References studied for patterns: Lichess and chessground, annotation symbols and printed diagrams,
+  TCEC, FT Visual Vocabulary, Datawrapper, Our World in Data, Linear, Observable, Frame.io.
+- [x] Colour roles for two themes (Graphite default, Paper), the board palette, and the accent decision.
+- [x] Typography: 15 faces checked for licence, Cyrillic coverage and tabular figures; three chosen.
+- [x] Grid, spacing, density, radii, depth; the Studio layout at three widths.
+- [x] Board, pieces, icons, charts, motion; the lens reticle as the signature and the new mark.
+- [x] Tokens draft with stored checks, and a test that enforces them.
+- [x] Reference board with five plates rendered from a real analysis.
+- [x] ADR-0009 (interface languages) and ADR-0010 (visual direction).
+
+### What changed
+* New: `PRODUCT.md`; `docs/design/DESIGN_DIRECTION.md`, `REFERENCE_BOARD.md`, `tokens.draft.json`;
+  `docs/design/board/` (5 PNG plates, `sample-analysis.json`, `NOTICE.md`);
+  `docs/design/tools/render-board.mjs`; `frontend/tooling/design-tokens.ts` and its test; ADR-0009 and
+  ADR-0010.
+* Updated: `docs/product/USER_FLOWS.md` (the coach persona); `IMPLEMENTATION_PLAN.md` (Day 04 DONE;
+  hand-off notes on Days 05, 09, 10, 11, 27, 31, 38, 39, 41, 44, 49, 52); `docs/RISK_REGISTER.md` (R-02
+  progress, R-09 lowered, new R-18); `docs/licensing.md` (the plates, LR-2 evidence, the font plan);
+  `README.md`, `CLAUDE.md`, this log, `CHANGELOG.md`, `PROJECT_STATE.md`.
+* No application code changed. The design takes effect on Day 10.
+
+### How claims were verified
+* **Colour.** Every contrast and colour-vision number comes from code, not from a palette tool's
+  screenshot: WCAG contrast, Machado 2009 simulation in linear RGB, OKLab ΔE ×100. The 57 checks are
+  stored in the tokens file and enforced by `design-tokens.test.ts`; a deliberate mutation (muted text
+  set to `#3a3e44`) makes the suite fail.
+* **A correction during the day.** An early comparison put a muted lime 7.8 from the warning amber
+  under deuteranopia. That figure was measured against an intermediate amber. Against the final warning
+  colour the limes score 3.3 to 10.6 and mint 14.2. The test was written around the margin (mint at
+  least 3 better than every lime tested, and at least 12), not around one lime that happens to fail.
+* **Fonts.** Licences and subsets from the Fontsource API; coverage and features read from the
+  `@fontsource-variable/*` 6.0.0 package files with fontTools: every Russian letter including Ёё, the
+  Ukrainian and Belarusian letters, typographic punctuation, and Latin Extended letters from player
+  names. Wix Madefor Text was rejected for lacking `tnum`; Fraunces and Newsreader have no Cyrillic.
+* **Real data on the plates.** `sample-analysis.json` comes from running ChessLens's own analysis
+  service (preset `standard`: Stockfish 17.1, depth 16, three lines) on the Opera Game (Paris 1858,
+  public domain) through a throwaway test that was deleted afterwards. The engine classified exactly
+  one move as a mistake (15…Nxd7, allowing mate in two); the plates show that and nothing invented.
+* **The piece licence.** All 12 Commons file pages read through the MediaWiki API:
+  `{{self|GFDL|migration=relicense|BSD|GPL}}` by Cburnett. The file histories show that every current
+  revision includes later edits by other contributors (2010–2022). The renderer therefore pins the
+  author's own revisions of 2007-01-03 by SHA-1.
+* **The plates were inspected** after each render. Two problems were found and fixed: the evaluation
+  curve was drawn from mover-relative win chances (it zig-zagged; now White-relative), and the
+  first mark draft blurred at 16 px (a second draft, B, was added).
+
+### Checks run (results)
+| Check | Result |
+|---|---|
+| Frontend typecheck / lint / vitest / build | pass / pass / **60 passed** (52 + 8 token tests) / pass |
+| `npm audit --omit=dev --audit-level=high` | 0 vulnerabilities |
+| Backend ruff / mypy (strict) / bandit / dependency audit gate | pass / pass (84 files) / pass / pass (1 accepted finding, R-03) |
+| Backend pytest | **151 passed** |
+| E2E | not run: no runtime code changed |
+
+### Findings during the day
+* Today's amber accent is 3.5 ΔE from the amber warning (2.4 for protanopia): the "look here" colour and
+  the "mistake" colour are nearly the same. Fixed by the direction; implemented on Day 10.
+* Today's `font-feature-settings: "cv11", "ss01"` for Inter does nothing: the Fontsource subsets do not
+  include those features.
+* `api.github.com` is unreachable from this machine, so pull requests must be opened in the browser.
+
+### Remaining / handed on
+* **Day 05:** screen map and interaction spec, using the direction and drawing the Russian variants.
+* **Day 10:** implement the tokens and make mark B (chosen on 2026-12-27, `DESIGN_DIRECTION.md` §14).
+* **Day 27:** the pieces (LR-2).
+
+---
+
+## Day 03 — Product scope, flows and API contract
+
+* **Date:** 2026-12-26
+* **Status:** DONE
+* **Previous day's commits:** Day 02 = `7b27aa4`, `fe0ba6a`, `5521312`. Days 01–02 were merged through
+  PR #5 as `9597f12` after CI passed (backend, frontend, docker).
+* **Commits:**
+  * `day-03: docs: define product flows and API contracts`;
+  * `day-03: test(api): keep the API contract in sync with the URL routes`.
+
+### Objective
+Turn the vision into implementable workflows:
+* map every flow, with user stories, permissions, and loading, error and empty states;
+* define the core API resource shapes;
+* separate release-1 features from later enhancements;
+* make sure that every external credential is optional.
+
+### Tasks
+- [x] Flows F-01…F-12, written from the code (routes, hooks, views, serializers, services), not from
+  memory: sign-up, import, multi-game selection, library and history, analysis, replay, mistake
+  investigation, coach, analytics, sharing, video export, settings.
+- [x] A screen inventory (11 routes). Each screen has a purpose, a data source, an access rule, and
+  loading, error and empty states.
+- [x] A permissions matrix: anonymous, owner, another user, share-link holder.
+- [x] R1 versus later (product labels, kept separate from the roadmap's engineering phases), plus a list
+  of later enhancements.
+- [x] External credentials: only the AI provider keys. They are optional (`AI_PROVIDER=none` is the
+  default) and covered by an existing test. Email is not used.
+- [x] API contract:
+  * conventions, status codes, pagination and throttles;
+  * an endpoint index of all 31 routes;
+  * resource shapes;
+  * an error catalogue of every code the backend can return;
+  * known issues.
+- [x] An initial acceptance checklist, with an owner day for every item.
+
+### What changed
+* `docs/product/USER_FLOWS.md` and `docs/api/API_CONTRACT.md` (new).
+* `backend/tests/test_api_contract.py` (new). It checks:
+  * every `/api/` route and its methods against the contract's endpoint index, in both directions;
+  * every error code in the backend (`code=`, `error_body(`, `default_code`, the DRF mapping,
+    `mark_failed(`) against the error catalogue.
+* `IMPLEMENTATION_PLAN.md`: Day 03 marked DONE; the new findings added to the gap notes of Days 06, 07, 08
+  and 25.
+* `docs/RISK_REGISTER.md`: R-17.
+* Links added from `README.md`, `ARCHITECTURE.md` and `CLAUDE.md`. `CLAUDE.md` gained a new rule: an API
+  change updates the contract.
+
+### How claims were verified
+* **Routes and methods:** collected from Django's URL resolver, not from reading `urls.py`.
+* **Unauthenticated responses:** observed with the test client.
+  * DRF endpoints answer 403 `not_authenticated`; the video file view answers 401 (API-3).
+  * A CSRF failure on login returns Django's HTML 403 page (API-4).
+* **BF-2:** a throwaway test rendered a real MP4, deleted the game through the API, and listed the media
+  folder.
+  * The render rows were gone (0), but the MP4 file was still there.
+  * The test was deleted afterwards and is not committed.
+* **The contract test was checked against four deliberate mutations of the contract**, and each one made
+  it fail: a missing route, wrong methods, a missing error code, an invented route. The document was then
+  restored byte for byte.
+* **A flaky case was found and fixed before commit.** In the full suite DRF had added `head` to the
+  ViewSet's shared `actions` dict during earlier requests, so the result depended on test order. HEAD and
+  OPTIONS are now ignored, since GET implies them.
+
+### Checks run (results)
+| Check | Result |
+|---|---|
+| Backend ruff / mypy (strict) / bandit / dependency audit gate | pass / pass (84 files) / pass / pass (1 accepted finding, R-03) |
+| Backend pytest | **151 passed** (148 + 3 contract tests) |
+| Frontend typecheck / lint / vitest | pass / pass / **52 passed** (no frontend code changed) |
+| E2E | not run: no runtime code changed, and Docker's WSL integration was off on this date |
+
+### Findings during the day
+* **BF-2:** deleting a game orphans its MP4 files. This is a privacy and data-retention bug. Owner: Day 08,
+  unless the owner asks for it sooner.
+* **API-1 / R-17:** GET probes enqueue engine work outside the probe throttle. Owner: Day 25.
+* **API-2…API-6:** pagination, 401 versus 403, CSRF HTML response, two `details` shapes, no API version.
+  Owners: Days 06 and 07.
+
+### Remaining / handed on
+* **Day 04:** design direction. It includes the accent colour, Cyrillic font coverage and the piece set
+  (R-02).
+
+---
+
 ## Day 02 — Architecture, risk register and licensing gate
 
 * **Date:** 2026-12-23

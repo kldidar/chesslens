@@ -1,0 +1,1445 @@
+{
+  "$description": "ChessLens design tokens - FIRST DRAFT from Day 04 (docs/design/DESIGN_DIRECTION.md). Not wired into the app yet: Day 10 generates CSS and the video renderer's palette from this file. Colours are authored in OKLCH ($extensions.chesslens.oklch) and stored as in-gamut sRGB hex. frontend/tooling/design-tokens.test.ts verifies every check in $extensions.chesslens.checks.",
+  "color": {
+    "brand": {
+      "accent": {
+        "$type": "color",
+        "$value": "#80dfcd",
+        "$description": "Signal mint. The one signature accent: active analysis and engine recommendations. Never used for warnings or decoration.",
+        "$extensions": {
+          "chesslens.oklch": "oklch(0.84 0.095 180)"
+        }
+      },
+      "accent-deep": {
+        "$type": "color",
+        "$value": "#0c7064",
+        "$description": "Deep mint for accent text and lines on paper, where the signal mint is too light.",
+        "$extensions": {
+          "chesslens.oklch": "oklch(0.49 0.085 182)"
+        }
+      }
+    },
+    "graphite": {
+      "bg": {
+        "sunken": {
+          "$type": "color",
+          "$value": "#14171c",
+          "$description": "Wells: inputs, code and PGN fields, the board mat.",
+          "$extensions": {
+            "chesslens.oklch": "oklch(0.205 0.01 255)"
+          }
+        },
+        "canvas": {
+          "$type": "color",
+          "$value": "#1b1e23",
+          "$description": "Page background.",
+          "$extensions": {
+            "chesslens.oklch": "oklch(0.235 0.01 255)"
+          }
+        },
+        "surface": {
+          "$type": "color",
+          "$value": "#22262a",
+          "$description": "Panels and rails (move list, engine, coach).",
+          "$extensions": {
+            "chesslens.oklch": "oklch(0.265 0.01 255)"
+          }
+        },
+        "raised": {
+          "$type": "color",
+          "$value": "#2b2f35",
+          "$description": "Menus, popovers, hovered rows.",
+          "$extensions": {
+            "chesslens.oklch": "oklch(0.305 0.011 255)"
+          }
+        }
+      },
+      "line": {
+        "subtle": {
+          "$type": "color",
+          "$value": "#3a3d42",
+          "$description": "Decorative 1px separators between regions. No contrast requirement.",
+          "$extensions": {
+            "chesslens.oklch": "oklch(0.36 0.01 255)"
+          }
+        },
+        "control": {
+          "$type": "color",
+          "$value": "#75797f",
+          "$description": "Borders that identify a control (inputs, segmented controls, the board frame). >= 3:1 (WCAG 1.4.11).",
+          "$extensions": {
+            "chesslens.oklch": "oklch(0.575 0.01 255)"
+          }
+        }
+      },
+      "text": {
+        "primary": {
+          "$type": "color",
+          "$value": "#f2f0ec",
+          "$description": "Body text, SAN moves, values. Target >= 11:1 so long sessions stay comfortable.",
+          "$extensions": {
+            "chesslens.oklch": "oklch(0.955 0.006 85)"
+          }
+        },
+        "secondary": {
+          "$type": "color",
+          "$value": "#cbc9c3",
+          "$description": "Supporting text and labels. >= 7:1.",
+          "$extensions": {
+            "chesslens.oklch": "oklch(0.835 0.008 85)"
+          }
+        },
+        "muted": {
+          "$type": "color",
+          "$value": "#a5a39d",
+          "$description": "Metadata, coordinates, axis labels, placeholders. >= 4.5:1.",
+          "$extensions": {
+            "chesslens.oklch": "oklch(0.715 0.008 85)"
+          }
+        },
+        "on-accent": {
+          "$type": "color",
+          "$value": "{color.graphite.bg.canvas}",
+          "$description": "Text on an accent fill (primary button, active chip)."
+        }
+      },
+      "accent": {
+        "fill": {
+          "$type": "color",
+          "$value": "{color.brand.accent}",
+          "$description": "Primary action fill, active analysis state, selected tab indicator."
+        },
+        "text": {
+          "$type": "color",
+          "$value": "{color.brand.accent}",
+          "$description": "Accent used as text or a thin line (links, the timeline cursor, focus ring)."
+        }
+      },
+      "focus": {
+        "$type": "color",
+        "$value": "{color.brand.accent}",
+        "$description": "Keyboard focus ring, 2px with a 2px offset."
+      },
+      "quality": {
+        "best": {
+          "$type": "color",
+          "$value": "{color.brand.accent}",
+          "$description": "Mark for the engine's best move. Shares the accent: 'what the engine recommends'."
+        },
+        "excellent": {
+          "$type": "color",
+          "$value": "#9bc9bf",
+          "$description": "Mark for an excellent move: the accent, quieter.",
+          "$extensions": {
+            "chesslens.oklch": "oklch(0.8 0.05 180)"
+          }
+        },
+        "good": {
+          "$type": "color",
+          "$value": "{color.graphite.text.secondary}",
+          "$description": "Good moves are not highlighted: neutral ink."
+        },
+        "forced": {
+          "$type": "color",
+          "$value": "{color.graphite.text.muted}",
+          "$description": "Forced moves are not highlighted: muted ink."
+        },
+        "inaccuracy": {
+          "$type": "color",
+          "$value": "#ecd58c",
+          "$description": "Mark for ?! - the light end of the warning family.",
+          "$extensions": {
+            "chesslens.oklch": "oklch(0.875 0.095 92)"
+          }
+        },
+        "mistake": {
+          "$type": "color",
+          "$value": "#f3a951",
+          "$description": "Mark for ? - amber, the warning colour.",
+          "$extensions": {
+            "chesslens.oklch": "oklch(0.79 0.135 68)"
+          }
+        },
+        "blunder": {
+          "$type": "color",
+          "$value": "#ed756a",
+          "$description": "Mark for ?? - restrained coral, the critical colour.",
+          "$extensions": {
+            "chesslens.oklch": "oklch(0.7 0.15 27)"
+          }
+        }
+      },
+      "state": {
+        "warning": {
+          "$type": "color",
+          "$value": "{color.graphite.quality.mistake}",
+          "$description": "Warnings (amber). Always with an icon and a label."
+        },
+        "critical": {
+          "$type": "color",
+          "$value": "{color.graphite.quality.blunder}",
+          "$description": "Errors and destructive actions (coral). Always with an icon and a label."
+        },
+        "success": {
+          "$type": "color",
+          "$value": "{color.brand.accent}",
+          "$description": "Completed jobs. Shares the accent; always with an icon and a label."
+        }
+      },
+      "quality-text": {
+        "best": {
+          "$type": "color",
+          "$value": "{color.graphite.quality.best}",
+          "$description": "On graphite the best mark is also legible as text."
+        },
+        "inaccuracy": {
+          "$type": "color",
+          "$value": "{color.graphite.quality.inaccuracy}",
+          "$description": "On graphite the inaccuracy mark is also legible as text."
+        },
+        "mistake": {
+          "$type": "color",
+          "$value": "{color.graphite.quality.mistake}",
+          "$description": "On graphite the mistake mark is also legible as text."
+        },
+        "blunder": {
+          "$type": "color",
+          "$value": "{color.graphite.quality.blunder}",
+          "$description": "On graphite the blunder mark is also legible as text."
+        }
+      }
+    },
+    "paper": {
+      "bg": {
+        "sunken": {
+          "$type": "color",
+          "$value": "#ede9e1",
+          "$description": "Wells: inputs, code and PGN fields, the board mat.",
+          "$extensions": {
+            "chesslens.oklch": "oklch(0.935 0.011 85)"
+          }
+        },
+        "canvas": {
+          "$type": "color",
+          "$value": "#f6f3ed",
+          "$description": "Page background.",
+          "$extensions": {
+            "chesslens.oklch": "oklch(0.965 0.009 85)"
+          }
+        },
+        "surface": {
+          "$type": "color",
+          "$value": "#fcfaf6",
+          "$description": "Panels and rails (move list, engine, coach).",
+          "$extensions": {
+            "chesslens.oklch": "oklch(0.985 0.005 85)"
+          }
+        },
+        "raised": {
+          "$type": "color",
+          "$value": "#ffffff",
+          "$description": "Menus, popovers, hovered rows.",
+          "$extensions": {
+            "chesslens.oklch": "oklch(1.0 0 0)"
+          }
+        }
+      },
+      "line": {
+        "subtle": {
+          "$type": "color",
+          "$value": "#dcd9d1",
+          "$description": "Decorative 1px separators between regions. No contrast requirement.",
+          "$extensions": {
+            "chesslens.oklch": "oklch(0.885 0.011 85)"
+          }
+        },
+        "control": {
+          "$type": "color",
+          "$value": "#89867e",
+          "$description": "Borders that identify a control (inputs, segmented controls, the board frame). >= 3:1 (WCAG 1.4.11).",
+          "$extensions": {
+            "chesslens.oklch": "oklch(0.62 0.012 85)"
+          }
+        }
+      },
+      "text": {
+        "primary": {
+          "$type": "color",
+          "$value": "#1a1e24",
+          "$description": "Body text, SAN moves, values. Target >= 11:1 so long sessions stay comfortable.",
+          "$extensions": {
+            "chesslens.oklch": "oklch(0.235 0.012 255)"
+          }
+        },
+        "secondary": {
+          "$type": "color",
+          "$value": "#454950",
+          "$description": "Supporting text and labels. >= 7:1.",
+          "$extensions": {
+            "chesslens.oklch": "oklch(0.405 0.012 255)"
+          }
+        },
+        "muted": {
+          "$type": "color",
+          "$value": "#5f6469",
+          "$description": "Metadata, coordinates, axis labels, placeholders. >= 4.5:1.",
+          "$extensions": {
+            "chesslens.oklch": "oklch(0.5 0.01 255)"
+          }
+        },
+        "on-accent": {
+          "$type": "color",
+          "$value": "{color.paper.text.primary}",
+          "$description": "Text on an accent fill (primary button, active chip)."
+        }
+      },
+      "accent": {
+        "fill": {
+          "$type": "color",
+          "$value": "{color.brand.accent}",
+          "$description": "Primary action fill, active analysis state, selected tab indicator."
+        },
+        "text": {
+          "$type": "color",
+          "$value": "{color.brand.accent-deep}",
+          "$description": "Accent used as text or a thin line (links, the timeline cursor, focus ring)."
+        }
+      },
+      "focus": {
+        "$type": "color",
+        "$value": "{color.brand.accent-deep}",
+        "$description": "Keyboard focus ring, 2px with a 2px offset."
+      },
+      "quality": {
+        "best": {
+          "$type": "color",
+          "$value": "{color.brand.accent-deep}",
+          "$description": "Mark for the engine's best move. Shares the accent: 'what the engine recommends'."
+        },
+        "excellent": {
+          "$type": "color",
+          "$value": "#54857d",
+          "$description": "Mark for an excellent move: the accent, quieter.",
+          "$extensions": {
+            "chesslens.oklch": "oklch(0.58 0.055 182)"
+          }
+        },
+        "good": {
+          "$type": "color",
+          "$value": "{color.paper.text.secondary}",
+          "$description": "Good moves are not highlighted: neutral ink."
+        },
+        "forced": {
+          "$type": "color",
+          "$value": "{color.paper.text.muted}",
+          "$description": "Forced moves are not highlighted: muted ink."
+        },
+        "inaccuracy": {
+          "$type": "color",
+          "$value": "#a48118",
+          "$description": "Mark for ?! - the light end of the warning family.",
+          "$extensions": {
+            "chesslens.oklch": "oklch(0.62 0.12 88)"
+          }
+        },
+        "mistake": {
+          "$type": "color",
+          "$value": "#a94e00",
+          "$description": "Mark for ? - amber, the warning colour.",
+          "$extensions": {
+            "chesslens.oklch": "oklch(0.53 0.15 50)"
+          }
+        },
+        "blunder": {
+          "$type": "color",
+          "$value": "#9c1b1b",
+          "$description": "Mark for ?? - restrained coral, the critical colour.",
+          "$extensions": {
+            "chesslens.oklch": "oklch(0.45 0.165 27)"
+          }
+        }
+      },
+      "state": {
+        "warning": {
+          "$type": "color",
+          "$value": "{color.paper.quality.mistake}",
+          "$description": "Warnings (amber). Always with an icon and a label."
+        },
+        "critical": {
+          "$type": "color",
+          "$value": "{color.paper.quality.blunder}",
+          "$description": "Errors and destructive actions (coral). Always with an icon and a label."
+        },
+        "success": {
+          "$type": "color",
+          "$value": "{color.brand.accent-deep}",
+          "$description": "Completed jobs. Shares the accent; always with an icon and a label."
+        }
+      },
+      "quality-text": {
+        "best": {
+          "$type": "color",
+          "$value": "#0c7064",
+          "$description": "Annotation symbol text for best moves on paper (>= 4.5:1).",
+          "$extensions": {
+            "chesslens.oklch": "oklch(0.49 0.085 182)"
+          }
+        },
+        "inaccuracy": {
+          "$type": "color",
+          "$value": "#795b0e",
+          "$description": "Symbol text ?! on paper (>= 4.5:1). The mark colour is too light for text.",
+          "$extensions": {
+            "chesslens.oklch": "oklch(0.49 0.095 85)"
+          }
+        },
+        "mistake": {
+          "$type": "color",
+          "$value": "#964609",
+          "$description": "Symbol text ? on paper (>= 4.5:1).",
+          "$extensions": {
+            "chesslens.oklch": "oklch(0.49 0.125 50)"
+          }
+        },
+        "blunder": {
+          "$type": "color",
+          "$value": "#aa2a27",
+          "$description": "Symbol text ?? on paper (>= 4.5:1).",
+          "$extensions": {
+            "chesslens.oklch": "oklch(0.49 0.165 27)"
+          }
+        }
+      }
+    },
+    "board": {
+      "square": {
+        "light": {
+          "$type": "color",
+          "$value": "#e6e3d7",
+          "$description": "Light squares: cool paper.",
+          "$extensions": {
+            "chesslens.oklch": "oklch(0.915 0.016 95)"
+          }
+        },
+        "dark": {
+          "$type": "color",
+          "$value": "#97897d",
+          "$description": "Dark squares: warm stone, low chroma so mint and coral overlays read on both square colours.",
+          "$extensions": {
+            "chesslens.oklch": "oklch(0.64 0.024 65)"
+          }
+        }
+      },
+      "highlight": {
+        "light": {
+          "$type": "color",
+          "$value": "#8acfc0",
+          "$description": "Last move, on a light square (solid; mint wash over paper)."
+        },
+        "dark": {
+          "$type": "color",
+          "$value": "#8bb6a7",
+          "$description": "Last move, on a dark square (solid; mint wash over stone)."
+        }
+      },
+      "check": {
+        "light": {
+          "$type": "color",
+          "$value": "#d28a81",
+          "$description": "King in check, on a light square."
+        },
+        "dark": {
+          "$type": "color",
+          "$value": "#b95048",
+          "$description": "King in check, on a dark square."
+        }
+      },
+      "arrow": {
+        "engine": {
+          "$type": "color",
+          "$value": "#01675b",
+          "$description": "Engine recommendation arrow, drawn at 0.9 opacity.",
+          "$extensions": {
+            "chesslens.oklch": "oklch(0.46 0.09 182)"
+          }
+        },
+        "refutation": {
+          "$type": "color",
+          "$value": "#b02b27",
+          "$description": "The reply that punishes the played move, drawn at 0.9 opacity.",
+          "$extensions": {
+            "chesslens.oklch": "oklch(0.5 0.17 27)"
+          }
+        },
+        "exploration": {
+          "$type": "color",
+          "$value": "#3d4958",
+          "$description": "User exploration and neutral lines, drawn at 0.9 opacity.",
+          "$extensions": {
+            "chesslens.oklch": "oklch(0.4 0.03 255)"
+          }
+        }
+      },
+      "piece": {
+        "white-fill": {
+          "$type": "color",
+          "$value": "#f9f7f1",
+          "$description": "Fill of the white pieces (warm white instead of pure #fff).",
+          "$extensions": {
+            "chesslens.oklch": "oklch(0.975 0.008 90)"
+          }
+        },
+        "black-fill": {
+          "$type": "color",
+          "$value": "#1f2329",
+          "$description": "Fill of the black pieces and the outline of all pieces (ink instead of pure #000).",
+          "$extensions": {
+            "chesslens.oklch": "oklch(0.255 0.012 255)"
+          }
+        }
+      }
+    }
+  },
+  "font": {
+    "family": {
+      "ui": {
+        "$type": "fontFamily",
+        "$value": [
+          "Geologica Variable",
+          "Geologica",
+          "ui-sans-serif",
+          "system-ui",
+          "sans-serif"
+        ],
+        "$description": "Interface text, headings and display. OFL-1.1; Latin, Latin Extended, Cyrillic, Cyrillic Extended, Greek, Vietnamese."
+      },
+      "prose": {
+        "$type": "fontFamily",
+        "$value": [
+          "Literata Variable",
+          "Literata",
+          "ui-serif",
+          "Georgia",
+          "serif"
+        ],
+        "$description": "Long-form reading only: coach explanations, the landing story, the shared-game narrative. OFL-1.1; Latin and Cyrillic."
+      },
+      "mono": {
+        "$type": "fontFamily",
+        "$value": [
+          "JetBrains Mono Variable",
+          "JetBrains Mono",
+          "ui-monospace",
+          "SFMono-Regular",
+          "monospace"
+        ],
+        "$description": "Measurement and notation only: evaluations, FEN/PGN/UCI, coordinates, ply numbers, clocks. OFL-1.1; Latin and Cyrillic."
+      }
+    },
+    "feature": {
+      "numeric": {
+        "$type": "string",
+        "$value": "\"tnum\" 1",
+        "$description": "Tabular figures for every column of numbers (evaluations, accuracy, counts)."
+      }
+    }
+  },
+  "type": {
+    "caption": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.ui}",
+        "fontSize": "12px",
+        "lineHeight": "16px",
+        "fontWeight": 450
+      },
+      "$description": "Axis labels, timestamps, legal lines."
+    },
+    "label": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.ui}",
+        "fontSize": "13px",
+        "lineHeight": "18px",
+        "fontWeight": 540
+      },
+      "$description": "Control labels, tabs, table headers. Sentence case; no tracked capitals."
+    },
+    "body-ui": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.ui}",
+        "fontSize": "14px",
+        "lineHeight": "20px",
+        "fontWeight": 420
+      },
+      "$description": "Default text in the app (Operate density)."
+    },
+    "body": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.ui}",
+        "fontSize": "16px",
+        "lineHeight": "24px",
+        "fontWeight": 400
+      },
+      "$description": "Settings descriptions, empty states, marketing body."
+    },
+    "prose": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.prose}",
+        "fontSize": "16px",
+        "lineHeight": "26px",
+        "fontWeight": 400
+      },
+      "$description": "Coach explanations. Measure 60-68ch."
+    },
+    "title-sm": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.ui}",
+        "fontSize": "16px",
+        "lineHeight": "22px",
+        "fontWeight": 600
+      },
+      "$description": "Panel titles."
+    },
+    "title": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.ui}",
+        "fontSize": "20px",
+        "lineHeight": "26px",
+        "fontWeight": 600
+      },
+      "$description": "Section titles."
+    },
+    "page-title": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.ui}",
+        "fontSize": "28px",
+        "lineHeight": "34px",
+        "fontWeight": 620,
+        "letterSpacing": "-0.01em"
+      },
+      "$description": "One per page."
+    },
+    "display": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.ui}",
+        "fontSize": "48px",
+        "lineHeight": "52px",
+        "fontWeight": 640,
+        "letterSpacing": "-0.02em"
+      },
+      "$description": "Landing and share-page headlines."
+    },
+    "display-lg": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.ui}",
+        "fontSize": "72px",
+        "lineHeight": "74px",
+        "fontWeight": 660,
+        "letterSpacing": "-0.03em"
+      },
+      "$description": "The landing headline only; at most 6rem."
+    },
+    "mono-sm": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.mono}",
+        "fontSize": "11px",
+        "lineHeight": "14px",
+        "fontWeight": 500
+      },
+      "$description": "Board coordinates and the timeline's ply ruler."
+    },
+    "mono": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.mono}",
+        "fontSize": "13px",
+        "lineHeight": "18px",
+        "fontWeight": 500
+      },
+      "$description": "Evaluations, engine lines, FEN."
+    },
+    "eval-readout": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.mono}",
+        "fontSize": "20px",
+        "lineHeight": "24px",
+        "fontWeight": 600
+      },
+      "$description": "The current evaluation beside the board."
+    }
+  },
+  "space": {
+    "0": {
+      "$type": "dimension",
+      "$value": "0px"
+    },
+    "0.5": {
+      "$type": "dimension",
+      "$value": "2px"
+    },
+    "1": {
+      "$type": "dimension",
+      "$value": "4px"
+    },
+    "1.5": {
+      "$type": "dimension",
+      "$value": "6px"
+    },
+    "2": {
+      "$type": "dimension",
+      "$value": "8px"
+    },
+    "3": {
+      "$type": "dimension",
+      "$value": "12px"
+    },
+    "4": {
+      "$type": "dimension",
+      "$value": "16px"
+    },
+    "5": {
+      "$type": "dimension",
+      "$value": "20px"
+    },
+    "6": {
+      "$type": "dimension",
+      "$value": "24px"
+    },
+    "8": {
+      "$type": "dimension",
+      "$value": "32px"
+    },
+    "10": {
+      "$type": "dimension",
+      "$value": "40px"
+    },
+    "12": {
+      "$type": "dimension",
+      "$value": "48px"
+    },
+    "16": {
+      "$type": "dimension",
+      "$value": "64px"
+    },
+    "20": {
+      "$type": "dimension",
+      "$value": "80px"
+    },
+    "24": {
+      "$type": "dimension",
+      "$value": "96px"
+    }
+  },
+  "radius": {
+    "none": {
+      "$type": "dimension",
+      "$value": "0px",
+      "$description": "The board, the timeline, tables."
+    },
+    "sm": {
+      "$type": "dimension",
+      "$value": "3px",
+      "$description": "Chips, badges, small marks."
+    },
+    "md": {
+      "$type": "dimension",
+      "$value": "6px",
+      "$description": "Buttons, inputs, menus."
+    },
+    "lg": {
+      "$type": "dimension",
+      "$value": "10px",
+      "$description": "Dialogs and bottom sheets. Nothing is rounder."
+    }
+  },
+  "border": {
+    "hairline": {
+      "$type": "dimension",
+      "$value": "1px",
+      "$description": "Separators and control borders."
+    },
+    "focus": {
+      "$type": "dimension",
+      "$value": "2px",
+      "$description": "Focus ring width; offset 2px."
+    },
+    "reticle": {
+      "$type": "dimension",
+      "$value": "2px",
+      "$description": "Stroke of the lens reticle (the signature mark)."
+    }
+  },
+  "shadow": {
+    "popover": {
+      "$type": "shadow",
+      "$value": {
+        "color": "#00000073",
+        "offsetX": "0px",
+        "offsetY": "8px",
+        "blur": "24px",
+        "spread": "-8px"
+      },
+      "$description": "Menus and popovers only. Panels use tone and hairlines, not shadows."
+    }
+  },
+  "duration": {
+    "instant": {
+      "$type": "duration",
+      "$value": "0ms",
+      "$description": "Reduced motion, and anything that follows a keypress during navigation."
+    },
+    "fast": {
+      "$type": "duration",
+      "$value": "120ms",
+      "$description": "Hover, press, toggles, the timeline cursor."
+    },
+    "base": {
+      "$type": "duration",
+      "$value": "180ms",
+      "$description": "Piece movement, tab and panel content swaps."
+    },
+    "slow": {
+      "$type": "duration",
+      "$value": "260ms",
+      "$description": "Sheets, drawers, the reticle drawing in."
+    },
+    "emphasis": {
+      "$type": "duration",
+      "$value": "520ms",
+      "$description": "The single mistake emphasis. Plays once and never loops."
+    }
+  },
+  "easing": {
+    "out": {
+      "$type": "cubicBezier",
+      "$value": [
+        0.22,
+        1,
+        0.36,
+        1
+      ],
+      "$description": "Entrances and piece moves: fast start, soft landing."
+    },
+    "in-out": {
+      "$type": "cubicBezier",
+      "$value": [
+        0.65,
+        0,
+        0.35,
+        1
+      ],
+      "$description": "Position changes of things already on screen."
+    }
+  },
+  "layout": {
+    "breakpoint": {
+      "sm": {
+        "$type": "dimension",
+        "$value": "640px"
+      },
+      "md": {
+        "$type": "dimension",
+        "$value": "768px"
+      },
+      "lg": {
+        "$type": "dimension",
+        "$value": "1024px"
+      },
+      "xl": {
+        "$type": "dimension",
+        "$value": "1280px"
+      },
+      "2xl": {
+        "$type": "dimension",
+        "$value": "1536px"
+      }
+    },
+    "content-max": {
+      "$type": "dimension",
+      "$value": "1440px",
+      "$description": "App pages."
+    },
+    "reading-max": {
+      "$type": "dimension",
+      "$value": "68ch",
+      "$description": "Prose measure (coach, landing copy, docs pages)."
+    },
+    "studio-panel": {
+      "$type": "dimension",
+      "$value": "380px",
+      "$description": "Right-hand rail of the Analysis Studio at >= 1280px (range 360-420px)."
+    },
+    "board-max": {
+      "$type": "dimension",
+      "$value": "880px",
+      "$description": "Largest board edge. The board is sized from the viewport height first."
+    },
+    "board-min": {
+      "$type": "dimension",
+      "$value": "288px",
+      "$description": "Smallest board edge (320px phones minus margins)."
+    }
+  },
+  "density": {
+    "compact": {
+      "$type": "dimension",
+      "$value": "32px",
+      "$description": "Control height in Studio rails; move-list rows are 28px."
+    },
+    "regular": {
+      "$type": "dimension",
+      "$value": "36px",
+      "$description": "Control height on app pages; table rows 40px."
+    },
+    "comfortable": {
+      "$type": "dimension",
+      "$value": "44px",
+      "$description": "Landing and auth pages, and every control under a coarse pointer."
+    }
+  },
+  "$extensions": {
+    "chesslens.checks": {
+      "contrast": [
+        {
+          "fg": "color.graphite.text.primary",
+          "on": [
+            "color.graphite.bg.sunken",
+            "color.graphite.bg.canvas",
+            "color.graphite.bg.surface",
+            "color.graphite.bg.raised"
+          ],
+          "min": 11,
+          "why": "Primary text: comfortable for long sessions (owner's main concern), well above AA."
+        },
+        {
+          "fg": "color.graphite.text.secondary",
+          "on": [
+            "color.graphite.bg.sunken",
+            "color.graphite.bg.canvas",
+            "color.graphite.bg.surface",
+            "color.graphite.bg.raised"
+          ],
+          "min": 7,
+          "why": "Secondary text: AAA for normal text."
+        },
+        {
+          "fg": "color.graphite.text.muted",
+          "on": [
+            "color.graphite.bg.sunken",
+            "color.graphite.bg.canvas",
+            "color.graphite.bg.surface",
+            "color.graphite.bg.raised"
+          ],
+          "min": 4.5,
+          "why": "Muted text is still text: AA."
+        },
+        {
+          "fg": "color.graphite.accent.text",
+          "on": [
+            "color.graphite.bg.sunken",
+            "color.graphite.bg.canvas",
+            "color.graphite.bg.surface",
+            "color.graphite.bg.raised"
+          ],
+          "min": 4.5,
+          "why": "Accent used as text."
+        },
+        {
+          "fg": "color.graphite.focus",
+          "on": [
+            "color.graphite.bg.sunken",
+            "color.graphite.bg.canvas",
+            "color.graphite.bg.surface",
+            "color.graphite.bg.raised"
+          ],
+          "min": 3,
+          "why": "Focus indicator: WCAG 2.4.13 / 1.4.11."
+        },
+        {
+          "fg": "color.graphite.line.control",
+          "on": [
+            "color.graphite.bg.sunken",
+            "color.graphite.bg.canvas",
+            "color.graphite.bg.surface",
+            "color.graphite.bg.raised"
+          ],
+          "min": 3,
+          "why": "Control boundaries: WCAG 1.4.11."
+        },
+        {
+          "fg": "color.graphite.quality.best",
+          "on": [
+            "color.graphite.bg.sunken",
+            "color.graphite.bg.canvas",
+            "color.graphite.bg.surface",
+            "color.graphite.bg.raised"
+          ],
+          "min": 3,
+          "why": "Quality marks are graphics: WCAG 1.4.11."
+        },
+        {
+          "fg": "color.graphite.quality.excellent",
+          "on": [
+            "color.graphite.bg.sunken",
+            "color.graphite.bg.canvas",
+            "color.graphite.bg.surface",
+            "color.graphite.bg.raised"
+          ],
+          "min": 3,
+          "why": "Quality marks are graphics: WCAG 1.4.11."
+        },
+        {
+          "fg": "color.graphite.quality.good",
+          "on": [
+            "color.graphite.bg.sunken",
+            "color.graphite.bg.canvas",
+            "color.graphite.bg.surface",
+            "color.graphite.bg.raised"
+          ],
+          "min": 3,
+          "why": "Quality marks are graphics: WCAG 1.4.11."
+        },
+        {
+          "fg": "color.graphite.quality.forced",
+          "on": [
+            "color.graphite.bg.sunken",
+            "color.graphite.bg.canvas",
+            "color.graphite.bg.surface",
+            "color.graphite.bg.raised"
+          ],
+          "min": 3,
+          "why": "Quality marks are graphics: WCAG 1.4.11."
+        },
+        {
+          "fg": "color.graphite.quality.inaccuracy",
+          "on": [
+            "color.graphite.bg.sunken",
+            "color.graphite.bg.canvas",
+            "color.graphite.bg.surface",
+            "color.graphite.bg.raised"
+          ],
+          "min": 3,
+          "why": "Quality marks are graphics: WCAG 1.4.11."
+        },
+        {
+          "fg": "color.graphite.quality.mistake",
+          "on": [
+            "color.graphite.bg.sunken",
+            "color.graphite.bg.canvas",
+            "color.graphite.bg.surface",
+            "color.graphite.bg.raised"
+          ],
+          "min": 3,
+          "why": "Quality marks are graphics: WCAG 1.4.11."
+        },
+        {
+          "fg": "color.graphite.quality.blunder",
+          "on": [
+            "color.graphite.bg.sunken",
+            "color.graphite.bg.canvas",
+            "color.graphite.bg.surface",
+            "color.graphite.bg.raised"
+          ],
+          "min": 3,
+          "why": "Quality marks are graphics: WCAG 1.4.11."
+        },
+        {
+          "fg": "color.graphite.quality-text.best",
+          "on": [
+            "color.graphite.bg.sunken",
+            "color.graphite.bg.canvas",
+            "color.graphite.bg.surface",
+            "color.graphite.bg.raised"
+          ],
+          "min": 4.5,
+          "why": "Annotation symbols drawn as coloured text."
+        },
+        {
+          "fg": "color.graphite.quality-text.inaccuracy",
+          "on": [
+            "color.graphite.bg.sunken",
+            "color.graphite.bg.canvas",
+            "color.graphite.bg.surface",
+            "color.graphite.bg.raised"
+          ],
+          "min": 4.5,
+          "why": "Annotation symbols drawn as coloured text."
+        },
+        {
+          "fg": "color.graphite.quality-text.mistake",
+          "on": [
+            "color.graphite.bg.sunken",
+            "color.graphite.bg.canvas",
+            "color.graphite.bg.surface",
+            "color.graphite.bg.raised"
+          ],
+          "min": 4.5,
+          "why": "Annotation symbols drawn as coloured text."
+        },
+        {
+          "fg": "color.graphite.quality-text.blunder",
+          "on": [
+            "color.graphite.bg.sunken",
+            "color.graphite.bg.canvas",
+            "color.graphite.bg.surface",
+            "color.graphite.bg.raised"
+          ],
+          "min": 4.5,
+          "why": "Annotation symbols drawn as coloured text."
+        },
+        {
+          "fg": "color.graphite.text.on-accent",
+          "on": [
+            "color.graphite.accent.fill"
+          ],
+          "min": 4.5,
+          "why": "Text on the accent fill."
+        },
+        {
+          "fg": "color.paper.text.primary",
+          "on": [
+            "color.paper.bg.sunken",
+            "color.paper.bg.canvas",
+            "color.paper.bg.surface",
+            "color.paper.bg.raised"
+          ],
+          "min": 11,
+          "why": "Primary text: comfortable for long sessions (owner's main concern), well above AA."
+        },
+        {
+          "fg": "color.paper.text.secondary",
+          "on": [
+            "color.paper.bg.sunken",
+            "color.paper.bg.canvas",
+            "color.paper.bg.surface",
+            "color.paper.bg.raised"
+          ],
+          "min": 7,
+          "why": "Secondary text: AAA for normal text."
+        },
+        {
+          "fg": "color.paper.text.muted",
+          "on": [
+            "color.paper.bg.sunken",
+            "color.paper.bg.canvas",
+            "color.paper.bg.surface",
+            "color.paper.bg.raised"
+          ],
+          "min": 4.5,
+          "why": "Muted text is still text: AA."
+        },
+        {
+          "fg": "color.paper.accent.text",
+          "on": [
+            "color.paper.bg.sunken",
+            "color.paper.bg.canvas",
+            "color.paper.bg.surface",
+            "color.paper.bg.raised"
+          ],
+          "min": 4.5,
+          "why": "Accent used as text."
+        },
+        {
+          "fg": "color.paper.focus",
+          "on": [
+            "color.paper.bg.sunken",
+            "color.paper.bg.canvas",
+            "color.paper.bg.surface",
+            "color.paper.bg.raised"
+          ],
+          "min": 3,
+          "why": "Focus indicator: WCAG 2.4.13 / 1.4.11."
+        },
+        {
+          "fg": "color.paper.line.control",
+          "on": [
+            "color.paper.bg.sunken",
+            "color.paper.bg.canvas",
+            "color.paper.bg.surface",
+            "color.paper.bg.raised"
+          ],
+          "min": 3,
+          "why": "Control boundaries: WCAG 1.4.11."
+        },
+        {
+          "fg": "color.paper.quality.best",
+          "on": [
+            "color.paper.bg.sunken",
+            "color.paper.bg.canvas",
+            "color.paper.bg.surface",
+            "color.paper.bg.raised"
+          ],
+          "min": 3,
+          "why": "Quality marks are graphics: WCAG 1.4.11."
+        },
+        {
+          "fg": "color.paper.quality.excellent",
+          "on": [
+            "color.paper.bg.sunken",
+            "color.paper.bg.canvas",
+            "color.paper.bg.surface",
+            "color.paper.bg.raised"
+          ],
+          "min": 3,
+          "why": "Quality marks are graphics: WCAG 1.4.11."
+        },
+        {
+          "fg": "color.paper.quality.good",
+          "on": [
+            "color.paper.bg.sunken",
+            "color.paper.bg.canvas",
+            "color.paper.bg.surface",
+            "color.paper.bg.raised"
+          ],
+          "min": 3,
+          "why": "Quality marks are graphics: WCAG 1.4.11."
+        },
+        {
+          "fg": "color.paper.quality.forced",
+          "on": [
+            "color.paper.bg.sunken",
+            "color.paper.bg.canvas",
+            "color.paper.bg.surface",
+            "color.paper.bg.raised"
+          ],
+          "min": 3,
+          "why": "Quality marks are graphics: WCAG 1.4.11."
+        },
+        {
+          "fg": "color.paper.quality.inaccuracy",
+          "on": [
+            "color.paper.bg.sunken",
+            "color.paper.bg.canvas",
+            "color.paper.bg.surface",
+            "color.paper.bg.raised"
+          ],
+          "min": 3,
+          "why": "Quality marks are graphics: WCAG 1.4.11."
+        },
+        {
+          "fg": "color.paper.quality.mistake",
+          "on": [
+            "color.paper.bg.sunken",
+            "color.paper.bg.canvas",
+            "color.paper.bg.surface",
+            "color.paper.bg.raised"
+          ],
+          "min": 3,
+          "why": "Quality marks are graphics: WCAG 1.4.11."
+        },
+        {
+          "fg": "color.paper.quality.blunder",
+          "on": [
+            "color.paper.bg.sunken",
+            "color.paper.bg.canvas",
+            "color.paper.bg.surface",
+            "color.paper.bg.raised"
+          ],
+          "min": 3,
+          "why": "Quality marks are graphics: WCAG 1.4.11."
+        },
+        {
+          "fg": "color.paper.quality-text.best",
+          "on": [
+            "color.paper.bg.sunken",
+            "color.paper.bg.canvas",
+            "color.paper.bg.surface",
+            "color.paper.bg.raised"
+          ],
+          "min": 4.5,
+          "why": "Annotation symbols drawn as coloured text."
+        },
+        {
+          "fg": "color.paper.quality-text.inaccuracy",
+          "on": [
+            "color.paper.bg.sunken",
+            "color.paper.bg.canvas",
+            "color.paper.bg.surface",
+            "color.paper.bg.raised"
+          ],
+          "min": 4.5,
+          "why": "Annotation symbols drawn as coloured text."
+        },
+        {
+          "fg": "color.paper.quality-text.mistake",
+          "on": [
+            "color.paper.bg.sunken",
+            "color.paper.bg.canvas",
+            "color.paper.bg.surface",
+            "color.paper.bg.raised"
+          ],
+          "min": 4.5,
+          "why": "Annotation symbols drawn as coloured text."
+        },
+        {
+          "fg": "color.paper.quality-text.blunder",
+          "on": [
+            "color.paper.bg.sunken",
+            "color.paper.bg.canvas",
+            "color.paper.bg.surface",
+            "color.paper.bg.raised"
+          ],
+          "min": 4.5,
+          "why": "Annotation symbols drawn as coloured text."
+        },
+        {
+          "fg": "color.paper.text.on-accent",
+          "on": [
+            "color.paper.accent.fill"
+          ],
+          "min": 4.5,
+          "why": "Text on the accent fill."
+        },
+        {
+          "fg": "color.board.square.dark",
+          "on": [
+            "color.board.square.light"
+          ],
+          "min": 2.2,
+          "max": 3.2,
+          "why": "Square pair: clearly two tones, but quiet enough that pieces and marks dominate."
+        }
+      ],
+      "distinct": [
+        {
+          "a": "color.graphite.quality.inaccuracy",
+          "b": "color.graphite.quality.mistake",
+          "minDeltaE": 8,
+          "why": "Adjacent severities. Symbols ?! and ? are the secondary encoding."
+        },
+        {
+          "a": "color.graphite.quality.mistake",
+          "b": "color.graphite.quality.blunder",
+          "minDeltaE": 8,
+          "why": "Adjacent severities. Symbols ? and ?? are the secondary encoding."
+        },
+        {
+          "a": "color.graphite.quality.good",
+          "b": "color.graphite.quality.inaccuracy",
+          "minDeltaE": 6,
+          "why": "Neutral vs first warning step; the ?! symbol carries the difference too."
+        },
+        {
+          "a": "color.graphite.quality.best",
+          "b": "color.graphite.state.warning",
+          "minDeltaE": 8,
+          "why": "The accent must never be confused with a warning (why the accent is mint, not amber or lime)."
+        },
+        {
+          "a": "color.graphite.state.warning",
+          "b": "color.graphite.state.critical",
+          "minDeltaE": 8,
+          "why": "Warning vs critical."
+        },
+        {
+          "a": "color.paper.quality.inaccuracy",
+          "b": "color.paper.quality.mistake",
+          "minDeltaE": 8,
+          "why": "Adjacent severities. Symbols ?! and ? are the secondary encoding."
+        },
+        {
+          "a": "color.paper.quality.mistake",
+          "b": "color.paper.quality.blunder",
+          "minDeltaE": 8,
+          "why": "Adjacent severities. Symbols ? and ?? are the secondary encoding."
+        },
+        {
+          "a": "color.paper.quality.good",
+          "b": "color.paper.quality.inaccuracy",
+          "minDeltaE": 6,
+          "why": "Neutral vs first warning step; the ?! symbol carries the difference too."
+        },
+        {
+          "a": "color.paper.quality.best",
+          "b": "color.paper.state.warning",
+          "minDeltaE": 8,
+          "why": "The accent must never be confused with a warning (why the accent is mint, not amber or lime)."
+        },
+        {
+          "a": "color.paper.state.warning",
+          "b": "color.paper.state.critical",
+          "minDeltaE": 8,
+          "why": "Warning vs critical."
+        },
+        {
+          "a": "color.board.highlight.light",
+          "b": "color.board.square.light",
+          "minDeltaE": 8,
+          "why": "Last-move highlight must read on this square for every vision type."
+        },
+        {
+          "a": "color.board.check.light",
+          "b": "color.board.square.light",
+          "minDeltaE": 8,
+          "why": "Check highlight must read on this square for every vision type."
+        },
+        {
+          "a": "color.board.arrow.engine",
+          "b": "color.board.square.light",
+          "alpha": 0.9,
+          "minDeltaE": 10,
+          "why": "Arrows drawn at 0.9 opacity must stand out from the square under them."
+        },
+        {
+          "a": "color.board.arrow.refutation",
+          "b": "color.board.square.light",
+          "alpha": 0.9,
+          "minDeltaE": 10,
+          "why": "Arrows drawn at 0.9 opacity must stand out from the square under them."
+        },
+        {
+          "a": "color.board.arrow.exploration",
+          "b": "color.board.square.light",
+          "alpha": 0.9,
+          "minDeltaE": 10,
+          "why": "Arrows drawn at 0.9 opacity must stand out from the square under them."
+        },
+        {
+          "a": "color.board.highlight.dark",
+          "b": "color.board.square.dark",
+          "minDeltaE": 8,
+          "why": "Last-move highlight must read on this square for every vision type."
+        },
+        {
+          "a": "color.board.check.dark",
+          "b": "color.board.square.dark",
+          "minDeltaE": 8,
+          "why": "Check highlight must read on this square for every vision type."
+        },
+        {
+          "a": "color.board.arrow.engine",
+          "b": "color.board.square.dark",
+          "alpha": 0.9,
+          "minDeltaE": 10,
+          "why": "Arrows drawn at 0.9 opacity must stand out from the square under them."
+        },
+        {
+          "a": "color.board.arrow.refutation",
+          "b": "color.board.square.dark",
+          "alpha": 0.9,
+          "minDeltaE": 10,
+          "why": "Arrows drawn at 0.9 opacity must stand out from the square under them."
+        },
+        {
+          "a": "color.board.arrow.exploration",
+          "b": "color.board.square.dark",
+          "alpha": 0.9,
+          "minDeltaE": 10,
+          "why": "Arrows drawn at 0.9 opacity must stand out from the square under them."
+        }
+      ],
+      "note": "minDeltaE is the smallest OKLab distance (x100) across normal vision and simulated protanopia, deuteranopia and tritanopia (Machado et al. 2009, severity 1.0). With 'alpha', the first colour is composited over the second first."
+    }
+  }
+}
