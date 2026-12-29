@@ -1,7 +1,7 @@
 # ChessLens — Project State
 
-_Last updated: 2026-12-27 · after **Day 04** of the 54-day roadmap · Days 01–02 merged on GitHub (PR #5,
-`9597f12`); Days 03–04 approved by the owner for merging into `main` on 2026-12-27 (see Q3)_
+_Last updated: 2026-12-30 · after **Day 05** of the 54-day roadmap · `main` on GitHub at `5fb7eb5`
+(Days 01–04 merged: PR #5 and PR #6); Day 05 is on the branch `roadmap/day-05`_
 
 This is the single current status source. The plan and per-day status are in
 [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md), the daily history is in [DAY_LOG.md](DAY_LOG.md), and
@@ -9,13 +9,16 @@ the starting point is recorded in [docs/audits/BASELINE_AUDIT.md](docs/audits/BA
 
 ## Current position
 
-* **Roadmap:** Days 01–04 are **DONE**. **Next: Day 05**, wireframes and the high-fidelity design gate.
+* **Roadmap:** Days 01–05 are **DONE**. **Next: Day 06**, the backend foundation (Phase 1 starts).
 * **Distribution intent (owner, 2026-12-23):** a portfolio project published as open source. ChessLens's
   own code is MIT; third-party licences and open legal questions are in `docs/licensing.md` (ADR-0008).
 * **Audience and languages (owner, 2026-12-26):** coaches are a primary audience next to players;
   release 1 ships in English and Russian (ADR-0009). Product facts for design work are in `PRODUCT.md`.
 * **Visual direction (Day 04):** `docs/design/DESIGN_DIRECTION.md` and ADR-0010. The token values in
   `docs/design/tokens.draft.json` are a tested draft until Day 10 implements them.
+* **Screen layouts and behaviour (Day 05):** `docs/design/SCREEN_MAP.md`, `docs/design/INTERACTION_SPEC.md`
+  and ADR-0011, with 21 prototype captures in `docs/design/prototypes/screens/`. Every screen built from
+  Day 10 on follows them.
 * The roadmap is executed against existing code that already implements most features. Each day verifies
   its acceptance criteria against that code and closes the gaps (see IMPLEMENTATION_PLAN.md, "Executing the
   roadmap against the existing codebase").
@@ -25,6 +28,7 @@ the starting point is recorded in [docs/audits/BASELINE_AUDIT.md](docs/audits/BA
 | Day | Result | Evidence |
 |---|---|---|
 | 01 | Baseline recorded: environment, structure, checks, UI, findings, gaps per day | `docs/audits/BASELINE_AUDIT.md`, `docs/audits/BASELINE_TEST_REPORT.md` |
+| 05 | The four core screens (landing, game library, Analysis Studio in replay, a critical blunder) prototyped as CSS from the tokens with real Stockfish analyses, captured at 1440, 834 and 390 px in English and Russian, plus Paper at 1280 × 720 for projectors. The renderer fails on sideways scrolling at every breakpoint edge. The navigation model, the three-column Studio and the bottom sheets decided. Nine findings, among them the Paper timeline contrast (1.06:1) and the F shortcut that fails with a Russian keyboard layout. | `docs/design/SCREEN_MAP.md`, `docs/design/INTERACTION_SPEC.md`, ADR-0011, `docs/design/prototypes/`, `docs/design/tools/render-screens.mjs`, `docs/design/tools/export_analysis.py` |
 | 04 | Visual direction "The Chess Observatory": signal-mint accent chosen on colour-vision margins; Graphite and Paper themes; Geologica, Literata and JetBrains Mono with Latin and Cyrillic checked in the font files; the lens reticle as the signature and the new mark; board, icon, chart and motion language. A tested tokens draft (57 stored checks). A reference board with five plates rendered from a real analysis. The piece licence traced to the author's own BSD-3 revisions. | `docs/design/DESIGN_DIRECTION.md`, `docs/design/REFERENCE_BOARD.md`, `docs/design/tokens.draft.json`, `frontend/tooling/design-tokens.test.ts`, `PRODUCT.md`, ADR-0009, ADR-0010 |
 | 03 | Product scope written from the code: 11 screens and 12 flows with purpose, data source, permissions and states; R1 versus later; an initial acceptance checklist. API contract for all 31 routes with resource shapes and an error catalogue, kept in sync by a test. Found API-1…API-6 and BF-2. | `docs/product/USER_FLOWS.md`, `docs/api/API_CONTRACT.md`, `backend/tests/test_api_contract.py` |
 | 02 | Architecture documented (queues, storage abstraction, deployment assumptions, module map). Licensing decided (MIT plus a full third-party inventory). Risk register created. Browser licence notices and a copyleft build gate added. The pip-audit failure handled by a self-expiring exception. | `ARCHITECTURE.md`, `docs/licensing.md`, `docs/adr/0008-licensing-and-distribution.md`, `docs/RISK_REGISTER.md`, `LICENSE`, `frontend/tooling/third-party-licenses.ts`, `backend/tools/pip_audit_gate.py` |
@@ -60,19 +64,17 @@ the starting point is recorded in [docs/audits/BASELINE_AUDIT.md](docs/audits/BA
 
 ## In progress
 
-Nothing. Day 04 is closed; Day 05 has not started.
+Nothing. Day 05 is closed; Day 06 has not started.
 
 ## Blocked / decisions needed from the owner
 
 * Q1 (distribution intent) and Q2 (BF-1) were answered on 2026-12-23. The answers are recorded in
   ADR-0008 and R-03.
 * **Q3, publishing:** each day's commits are pushed to a `roadmap/…` branch and opened as a pull request,
-  so CI runs on GitHub. Merging into `main` waits for the owner's go-ahead. On 2026-12-26 `api.github.com`
-  refused connections from the development machine, so the pull requests for `roadmap/day-03` and
-  `roadmap/day-04` could not be opened from here. On 2026-12-27 the owner asked the agent to do the merge
-  itself. With no API access there is no pull request: `main` is fast-forwarded to the reviewed Day 03–04
-  commits once github.com is reachable again (on 2026-12-27 it refused connections too), and CI runs on
-  that push. The next day's entry records the CI result.
+  so CI runs on GitHub. Merging into `main` waits for the owner's go-ahead. On 2026-12-27 the owner asked
+  the agent to do the GitHub steps itself. When the connection came back on 2026-12-29, the agent opened
+  PR #6 (Days 03–04); backend, frontend and docker passed, and it was merged as `5fb7eb5`. The connection
+  to GitHub from this machine is unreliable (refused or TLS resets at times), so pushes are retried.
 * **Q4 and the design questions were decided on 2026-12-27** (the owner delegated them): mark B; the
   projector or shared screen is a supported setting, with a Paper pass at 1280×720 in the Day 49 audit;
   share pages follow the viewer's system theme. Reasons in `DESIGN_DIRECTION.md` §14.
@@ -87,7 +89,8 @@ Nothing. Day 04 is closed; Day 05 has not started.
 | BF-1 | Pillow 13.0.0 CVE-2026-137940 (ImageMath; not reachable in ChessLens; no fix released). **Handled on Day 02:** CI runs `tools/pip_audit_gate.py`, which accepts only this finding and fails once a fix ships (R-03). | Closes when Pillow ships a fix |
 | UI-1 | Every signed-in page overflows by 254 px at 768 px (app header) | Day 11 |
 | UI-1b | 1 px overflow at 390 px on signed-in pages, 4 px on the landing page | Day 11 / 49 |
-| UI-2 | At 1440×900, opening a key moment scrolls the board out of view | Day 34 / 36 |
+| UI-2 | At 1440×900, opening a key moment scrolls the board out of view. The Day 05 layout (ADR-0011) removes the cause: the moment panel has its own column | Day 34 / 36 |
+| UI-3 | The F (flip) shortcut tests `event.key`, so it does nothing with a Russian keyboard layout. Found on Day 05 (F-05-2) | Day 28 |
 | D-1/D-2 | **Partly fixed on Day 02:** `ARCHITECTURE.md` corrected, `docs/licensing.md` written, and the dangling `docs/testing.md` reference removed. Still missing: a consolidated `docs/security.md`. | Day 51 / 53 |
 | BF-2 | **Privacy:** deleting a game deletes its render rows by cascade but leaves the MP4 files in storage, and the retention purge never finds them. Verified on Day 03 with a throwaway test. | Day 08, or sooner if the owner asks |
 | API-1…6 | Contract issues found on Day 03 (details in `docs/api/API_CONTRACT.md` §5): GET probes bypass the probe throttle (R-17); only the game list is paginated; 401 versus 403 for "not signed in"; CSRF failures on login and register return HTML; two shapes of validation `details`; no API version. | Days 06, 07, 25 |
@@ -97,7 +100,16 @@ Nothing. Day 04 is closed; Day 05 has not started.
 | — | No live LLM call has been made (no API key in this environment); providers are tested with mocked clients | Day 37 / 38 |
 | — | python-chess's engine thread is non-daemon. Scripts using the engine must call `shutdown_engine()`; Celery does this on worker shutdown, and pytest uses a session fixture. | — |
 
-## Test status (2026-12-26, Day 04 working tree)
+## Test status (2026-12-30, Day 05 working tree)
+
+Day 05 changed documentation and design tooling only; no runtime code. The checks that matter for it:
+* `render-screens.mjs` rendered all 21 captures and found no sideways scrolling at any of 10 breakpoint
+  edges or the captured widths, for every screen and language;
+* `render-board.mjs`, now on the shared `lib.mjs`, re-rendered the five Day 04 plates byte-identical;
+* `export_analysis.py` passed ruff and mypy and analysed five games (73 s) with nothing stored;
+* the frontend and backend suites below were re-run on this tree (results in `DAY_LOG.md`).
+
+The Day 04 figures below still describe the suites.
 
 * **Backend:**
   * 151/151 pytest (real PostgreSQL, Stockfish 17.1 and FFmpeg). The suite includes:
@@ -123,7 +135,8 @@ Nothing. Day 04 is closed; Day 05 has not started.
   5. MP4 render and download;
   6. claim a side, Insights;
   7. public share opened signed-out, then revoked.
-* **CI:** PR #5 (Days 01–02) passed backend, frontend and docker, and was merged as `9597f12`.
+* **CI:** PR #5 (Days 01–02) and PR #6 (Days 03–04) passed backend, frontend and docker, and were merged
+  as `9597f12` and `5fb7eb5`.
 
 ## Environment
 
@@ -151,14 +164,14 @@ Nothing. Day 04 is closed; Day 05 has not started.
 
 ## Next task
 
-**Day 05 — Wireframes and high-fidelity design gate.** The goal is to validate the four most important
-screens before building them.
-* Desktop, tablet and mobile layouts for the landing page, the dashboard, the Analysis Studio and the
-  mistake investigation, using `docs/design/DESIGN_DIRECTION.md` (§5 layout, §6 reticle) and the tokens
-  draft.
-* Prototype a game-replay state and a critical-blunder state; review keyboard use and reduced motion.
-* Draw the Russian variants as well (ADR-0009), since Russian labels are longer.
-* Deliverables: `docs/design/SCREEN_MAP.md`, approved reference screenshots or prototypes,
-  `docs/design/INTERACTION_SPEC.md`.
-* Acceptance: the board is the Studio's visual anchor; no generic grid of oversized cards; mobile
-  navigation and panel collapse are defined.
+**Day 06 — Backend foundation** (Phase 1 starts). Goal: a clean Django foundation, verified against the
+existing backend.
+* Settings by environment, app boundaries, API versioning, health endpoints, logging, exception
+  handling, CORS/CSRF policy, environment validation and database configuration; type hints and one
+  service-layer pattern.
+* Known gaps to close or decide (Day 03, `docs/api/API_CONTRACT.md` §5): no API version (API-6); 401
+  versus 403 for "not signed in" (API-3); only the game list is paginated (API-2); two shapes of
+  validation `details` (API-5). API-4 (HTML on CSRF failure) belongs to Day 07.
+* Deliverables: a runnable backend, a health endpoint, initial backend tests.
+* Acceptance: the backend starts from documented instructions; no hard-coded secrets; health checks
+  expose nothing sensitive.

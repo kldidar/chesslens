@@ -47,3 +47,7 @@ cd frontend && E2E_BASE_URL=http://127.0.0.1:8000 npm run e2e
   `docs/design/tokens.draft.json`, whose contrast and colour-vision checks run in `npm test`
   (`tooling/design-tokens.test.ts`). Change a threshold only with a recorded reason. Release 1 ships in
   English and Russian (ADR-0009): no hard-coded UI strings in new code from Day 09 on.
+* Screens are built to `docs/design/SCREEN_MAP.md` (layout per breakpoint) and
+  `docs/design/INTERACTION_SPEC.md` (keyboard, focus, panels, motion, states). Letter shortcuts test
+  `event.code`, not `event.key`, so they work with a Russian keyboard layout. Re-render the prototypes with
+  `node docs/design/tools/render-screens.mjs` when a layout rule changes; it fails on sideways scrolling.

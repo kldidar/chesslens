@@ -104,6 +104,8 @@ CI (GitHub Actions) runs these checks on every push and pull request:
 - [Product context](PRODUCT.md): who ChessLens is for, where it is used, what it must never do.
 - [Design direction](docs/design/DESIGN_DIRECTION.md): colour, type, board, charts and motion, with the
   [reference board](docs/design/REFERENCE_BOARD.md) and a tested [tokens draft](docs/design/tokens.draft.json).
+- [Screen map](docs/design/SCREEN_MAP.md) and [interaction specification](docs/design/INTERACTION_SPEC.md):
+  layouts at every width, keyboard, panels and motion, with prototype captures in English and Russian.
 - [User flows](docs/product/USER_FLOWS.md): every screen and flow, permissions, release-1 scope.
 - [API contract](docs/api/API_CONTRACT.md): endpoints, resource shapes, error codes (checked by a test).
 - [Licensing](docs/licensing.md): every third-party component with its licence and source, and open

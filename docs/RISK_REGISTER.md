@@ -25,8 +25,8 @@ product cannot ship).
 | R-06 | Single-host deployment: no redundancy, backups undocumented | Medium | High | Open | 53 |
 | R-07 | Video storage depends on a local filesystem path (`default_storage.path()`) | Medium | Medium | Open | 47, 48 |
 | R-08 | No per-user cap on concurrent analysis runs | Medium | Medium | Open | 25 |
-| R-09 | Visual-direction rework touches every screen (accent, fonts, pieces) | Medium | Medium | Open (direction decided on Day 04) | 05, 10, 27 |
-| R-10 | Layout overflow at tablet width on every signed-in page (UI-1) | High | Medium | Open | 11, 34, 49 |
+| R-09 | Visual-direction rework touches every screen (accent, fonts, pieces) | Medium | Medium | Open (direction decided on Day 04; layouts prototyped on Day 05) | 10, 27 |
+| R-10 | Layout overflow at tablet width on every signed-in page (UI-1) | High | Medium | Open (target layouts prototyped and overflow-checked on Day 05) | 11, 34, 49 |
 | R-11 | A public share link exposes a game beyond its owner's intent | Low | High | Mitigated | 42, 51 |
 | R-12 | Engine I/O thread keeps a process alive at exit | Low | Low | Mitigated | 19 |
 | R-13 | Backend licence inventory is checked by hand only | Medium | Medium | Open | 12, 53 |
@@ -34,7 +34,7 @@ product cannot ship).
 | R-15 | Browser bundle shipped without third-party notices | — | — | Closed 2026-12-23 | 02 |
 | R-16 | Queued (not yet running) jobs are lost if Redis restarts | Medium | Medium | Open | 24 |
 | R-17 | Engine probes are effectively unthrottled (`GET` enqueues work; the throttle covers only `POST`) | Medium | Medium | Open | 25 |
-| R-18 | Two interface languages (EN, RU) in release 1 widen the scope of many days (ADR-0009) | Medium | Medium | Open | 09, 11, 38, 39, 44, 49, 52 |
+| R-18 | Two interface languages (EN, RU) in release 1 widen the scope of many days (ADR-0009) | Medium | Medium | Open (Russian layouts measured on Day 05) | 09, 11, 28, 38, 39, 44, 49, 52 |
 
 ## Details
 
@@ -136,6 +136,9 @@ product cannot ship).
   ADR-0010). The tokens draft stores its own contrast and colour-vision checks, and the frontend test run
   enforces them, so Day 10 substitutes values that are already verified. Likelihood lowered from High to
   Medium; the rework itself (every screen, Day 10) remains.
+* **Progress (Day 05, 2026-12-30):** the four core screens exist as CSS prototypes built from the tokens
+  (`docs/design/SCREEN_MAP.md`, ADR-0011), so the layouts the rework targets are already tested at every
+  breakpoint edge. They found one token-level defect early: the Paper timeline (F-05-1).
 
 ### R-18 — Two interface languages in release 1
 * **Risk:** ADR-0009 adds Russian to every screen, the coach, the fallback templates and the videos.
@@ -146,12 +149,22 @@ product cannot ship).
   * the visual audit and the journey E2E run in both languages;
   * a fluent reviewer for Russian copy before release (by default the owner);
   * statistical terms keep their meaning in translation (`docs/analytics-methodology.md`).
+* **Progress (Day 05, 2026-12-30):** every core screen was drawn in Russian at 1440 and 390 px. Russian
+  labels measured 22 % wider in total, up to 118 % for one word ("Поделиться"); the layouts hold because
+  nothing has a fixed width (SCREEN_MAP §9). Two language defects were found before any code: the F
+  shortcut fails with a Russian keyboard layout (UI-3, Day 28), and numbers need a rule (evaluations keep
+  the point; accuracy and percentages follow the locale; Day 09).
 
 ### R-10 — Tablet overflow (UI-1)
 * **Risk:** at 768 px every signed-in page overflows horizontally by 254 px, caused by the AppShell
   header. At 1440 × 900 the board scrolls out of view when a key moment opens (UI-2).
 * **Plan:** the application shell is rebuilt on Day 11. Day 34 makes the Studio responsive. Day 49
   audits every page at 390, 768, 1024 and 1440 px.
+* **Progress (Day 05, 2026-12-30):** the target layouts are defined and prototyped (ADR-0011). The
+  prototype renderer loads every screen at 320, 639, 640, 767, 768, 1023, 1024, 1279, 1280 and 1536 px
+  and fails on sideways scrolling; it caught one case (a long player name in the library) that the
+  captures did not show. In the new Studio the moment panel has its own column, which removes UI-2's
+  cause.
 
 ### R-11 — Public sharing exposure
 * **Risk:** a share link makes a game, its analysis and its coaching visible to anyone who holds the link.
