@@ -4,7 +4,6 @@ export const en = {
   "landing.openGames": "Open your games",
   "landing.signIn": "Sign in",
   "landing.getStarted": "Get started",
-  "landing.eyebrow": "Chess game analysis",
   "landing.headline": "See beyond <accent>the moves.</accent>",
   "landing.lead":
     "ChessLens turns a PGN into an engine-verified story of your game: where it turned, what you missed, and what the strongest continuation really was.",

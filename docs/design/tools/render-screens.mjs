@@ -119,7 +119,7 @@ const timelineVars = (theme) => (theme === "paper"
   ? `--tl-bg:${B("square.dark")};--tl-ring:${T("paper")("bg.raised")};--tl-base:${T("paper")("text.secondary")}`
   : "--tl-bg:var(--bg-sunken);--tl-ring:var(--bg-sunken);--tl-base:var(--line-control)");
 const shadow = (() => { const s = JSON.parse(JSON.stringify(tokensShadow())); return `${s.offsetX} ${s.offsetY} ${s.blur} ${s.spread} ${s.color}`; })();
-function tokensShadow() { return JSON.parse(readFileSync(join(repo, "docs/design/tokens.draft.json"), "utf8")).shadow.popover.$value; }
+function tokensShadow() { return JSON.parse(readFileSync(join(repo, "docs/design/tokens.json"), "utf8")).shadow.popover.$value; }
 
 const UI = fontFamily("ui");
 const MONO = fontFamily("mono");

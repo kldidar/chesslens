@@ -14,12 +14,13 @@ ESLint and Prettier.
 | Folder | Holds |
 |---|---|
 | `src/pages/` | one component per route, each loaded lazily |
-| `src/components/` | screen parts by area (`analysis`, `board`, `insights`, `layout`, `sharing`, `ui`, `video`) |
+| `src/components/` | screen parts by area (`analysis`, `board`, `insights`, `layout`, `sharing`, `ui`, `video`); `ui/` holds the design system's primitives ([DESIGN_SYSTEM.md](../design/DESIGN_SYSTEM.md)) |
 | `src/lib/` | the API client, queries, health, chess helpers, language-neutral formatting (`format.ts`) |
 | `src/state/` | the workspace store and its keyboard shortcuts |
 | `src/i18n/` | the message catalogue, translator, formatters, error mapping, language choice |
+| `src/styles/` | `index.css` (page-wide styles) and the generated `tokens.css` and `tokens.gen.ts` |
 | `src/test/` | the shared test setup |
-| `tooling/` | build plugins and lint rules, each with its own tests |
+| `tooling/` | build plugins, lint rules and the token generator, each with its own tests |
 | `e2e/` | Playwright journeys against the real stack |
 
 ## 2. Commands
@@ -30,6 +31,7 @@ npm run typecheck      # tsc -b: the app, and the tooling and Playwright code
 npm run lint           # ESLint, including chesslens/no-ui-literals
 npm run format         # Prettier, writes
 npm run format:check   # Prettier, checks (CI)
+npm run tokens         # regenerate the CSS, JS values, icons and video palette from docs/design/tokens.json
 npm test               # Vitest
 npm run build          # production bundle + licence notices; fails on a copyleft package or an exposed secret
 npm run e2e            # Playwright against a running stack (README, "Tests")

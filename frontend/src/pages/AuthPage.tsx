@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router";
 import { AuthCard } from "../components/layout/AuthCard";
 import { Button } from "../components/ui/Button";
-import { InlineError } from "../components/ui/Feedback";
+import { InlineError, Notice } from "../components/ui/Feedback";
 import { useI18n } from "../i18n/context";
 import { ApiError } from "../lib/api";
 import { PASSWORD_RESET_NOTICE } from "../lib/auth";
@@ -52,15 +52,15 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
       lead={isRegister ? t("auth.register.lead") : t("auth.login.lead")}
     >
       {afterReset && !isRegister && (
-        <p role="status" className="mt-5 rounded-lg border border-q-best/30 bg-q-best/[0.06] px-3 py-2 text-sm">
+        <Notice tone="success" live className="mt-5">
           {t("auth.passwordChanged")}
-        </p>
+        </Notice>
       )}
       <form className="mt-6 space-y-4" onSubmit={onSubmit} noValidate>
         {isRegister && (
           <div>
-            <label htmlFor="display_name" className="mb-1.5 block text-sm font-medium">
-              {t("auth.name")} <span className="font-normal text-fog-500">{t("auth.optional")}</span>
+            <label htmlFor="display_name" className="mb-1.5 block text-body-ui font-medium">
+              {t("auth.name")} <span className="font-normal text-muted">{t("auth.optional")}</span>
             </label>
             <input
               id="display_name"
@@ -74,7 +74,7 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
           </div>
         )}
         <div>
-          <label htmlFor="email" className="mb-1.5 block text-sm font-medium">
+          <label htmlFor="email" className="mb-1.5 block text-body-ui font-medium">
             {t("auth.email")}
           </label>
           <input
@@ -92,11 +92,11 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
         </div>
         <div>
           <div className="mb-1.5 flex items-baseline justify-between gap-3">
-            <label htmlFor="password" className="block text-sm font-medium">
+            <label htmlFor="password" className="block text-body-ui font-medium">
               {t("auth.password")}
             </label>
             {!isRegister && (
-              <Link to="/forgot-password" className="text-sm text-lens-300 hover:text-lens-400">
+              <Link to="/forgot-password" className="text-body-ui text-accent-ink hover:text-accent-ink">
                 {t("auth.forgot")}
               </Link>
             )}
@@ -114,7 +114,7 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
             aria-describedby={fieldErrors.password ? "password-error" : isRegister ? "password-hint" : undefined}
           />
           {isRegister && !fieldErrors.password && (
-            <p id="password-hint" className="mt-1.5 text-xs text-fog-500">
+            <p id="password-hint" className="mt-1.5 text-caption text-muted">
               {t("auth.passwordHint")}
             </p>
           )}
@@ -125,10 +125,10 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
           {isRegister ? t("auth.createAccount") : t("auth.signIn")}
         </Button>
       </form>
-      <p className="mt-6 text-center text-sm text-fog-400">
+      <p className="mt-6 text-center text-body-ui text-muted">
         {rich(isRegister ? "auth.haveAccount" : "auth.newHere", {
           link: (chunks) => (
-            <Link to={switchTo} className="font-medium text-lens-300 hover:text-lens-400">
+            <Link to={switchTo} className="font-medium text-accent-ink hover:text-accent-ink">
               {chunks}
             </Link>
           ),

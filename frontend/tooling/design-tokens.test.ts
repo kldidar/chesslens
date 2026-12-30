@@ -12,7 +12,7 @@ import {
   worstDeltaE,
 } from "./design-tokens";
 
-const DRAFT = resolve(__dirname, "../../docs/design/tokens.draft.json");
+const DRAFT = resolve(__dirname, "../../docs/design/tokens.json");
 
 function loadDraft(): Record<string, unknown> {
   return JSON.parse(readFileSync(DRAFT, "utf8")) as Record<string, unknown>;
@@ -47,7 +47,7 @@ describe("colour maths", () => {
   });
 });
 
-describe("tokens.draft.json", () => {
+describe("tokens.json", () => {
   const tokens = loadDraft();
   const checks = readChecks(tokens);
 

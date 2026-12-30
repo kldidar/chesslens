@@ -1,10 +1,13 @@
 import { motion, useReducedMotion } from "motion/react";
 import { BrainCircuit, Clapperboard, Crosshair, LineChart, ScanSearch, ShieldCheck } from "lucide-react";
+import { ARROW } from "../components/analysis/decorations";
 import { ChessBoard } from "../components/board/ChessBoard";
 import { Logo } from "../components/layout/Logo";
+import { Badge } from "../components/ui/Badge";
 import { ButtonLink } from "../components/ui/Button";
 import { useI18n } from "../i18n/context";
 import { useMe } from "../lib/queries";
+import { BOARD, DURATION_MS } from "../styles/tokens.gen";
 
 // Final position of the Opera Game (Morphy, Paris 1858) after 17. Rd8#.
 const OPERA_FINAL_MOVE = "17. Rd8#"; // Notation reads the same in every language (ADR-0009).
@@ -36,12 +39,12 @@ export default function Landing() {
       : {
           initial: { opacity: 0, y: 16 },
           animate: { opacity: 1, y: 0 },
-          transition: { duration: 0.6, delay, ease: [0.16, 1, 0.3, 1] as const },
+          transition: { duration: DURATION_MS.slow / 1000, delay, ease: [0.16, 1, 0.3, 1] as const },
         };
 
   return (
     <div className="min-h-dvh">
-      <header className="mx-auto flex h-20 max-w-6xl items-center justify-between px-5 sm:px-8">
+      <header className="mx-auto flex h-20 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Logo />
         <nav className="flex items-center gap-2" aria-label={t("landing.account")}>
           {signedIn ? (
@@ -50,7 +53,7 @@ export default function Landing() {
             </ButtonLink>
           ) : (
             <>
-              <ButtonLink to="/login" variant="ghost">
+              <ButtonLink to="/login" variant="quiet">
                 {t("landing.signIn")}
               </ButtonLink>
               <ButtonLink to="/register" variant="primary">
@@ -62,28 +65,22 @@ export default function Landing() {
       </header>
 
       <main>
-        <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pt-10 pb-20 sm:px-8 lg:grid-cols-[1.05fr_1fr] lg:pt-16">
+        <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-10 pb-20 sm:px-6 lg:px-8 lg:grid-cols-[1.05fr_1fr] lg:pt-16">
           <div>
-            <motion.p {...rise(0)} className="eyebrow text-lens-400">
-              {t("landing.eyebrow")}
-            </motion.p>
-            <motion.h1
-              {...rise(0.05)}
-              className="mt-4 font-display text-5xl leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl"
-            >
+            <motion.h1 {...rise(0)} className="text-display text-balance lg:text-display-lg">
               {rich("landing.headline", {
                 accent: (chunks) => (
                   <>
                     <br />
-                    <span className="text-lens-400">{chunks}</span>
+                    <span className="text-accent-ink">{chunks}</span>
                   </>
                 ),
               })}
             </motion.h1>
-            <motion.p {...rise(0.12)} className="mt-6 max-w-xl text-lg leading-relaxed text-fog-300">
+            <motion.p {...rise(0.08)} className="mt-6 max-w-xl font-prose text-lead-sm text-secondary sm:text-lead">
               {t("landing.lead")}
             </motion.p>
-            <motion.div {...rise(0.18)} className="mt-8 flex flex-wrap gap-3">
+            <motion.div {...rise(0.14)} className="mt-8 flex flex-wrap gap-3">
               <ButtonLink to={signedIn ? "/import" : "/register"} variant="primary" size="lg">
                 {t("landing.analyse")}
               </ButtonLink>
@@ -93,73 +90,62 @@ export default function Landing() {
                 </ButtonLink>
               )}
             </motion.div>
-            <p className="mt-6 text-sm text-fog-500">{t("landing.privacy")}</p>
+            <p className="mt-6 text-body-ui text-muted">{t("landing.privacy")}</p>
           </div>
 
           <motion.figure
-            initial={reduce ? false : { opacity: 0, scale: 0.97 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+            initial={reduce ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: DURATION_MS.slow / 1000, ease: [0.16, 1, 0.3, 1] }}
             className="relative mx-auto w-full max-w-[520px]"
           >
-            <div
-              className="absolute -inset-6 -z-10 rounded-[2rem] bg-[radial-gradient(closest-side,rgb(226_166_59/0.18),transparent)]"
-              aria-hidden
-            />
-            <div className="card p-3 sm:p-4">
+            <div className="panel p-3 sm:p-4">
               <ChessBoard
                 id="landing"
                 fen={OPERA_FINAL}
                 orientation="white"
                 theme="walnut"
-                arrows={[{ startSquare: "d1", endSquare: "d8", color: "rgba(63, 191, 143, 0.85)" }]}
-                squareStyles={{
-                  e8: {
-                    backgroundImage:
-                      "radial-gradient(circle, rgba(239,79,86,0.9) 0%, rgba(239,79,86,0.4) 45%, transparent 75%)",
-                  },
-                }}
+                arrows={[{ startSquare: "d1", endSquare: "d8", color: ARROW.best }]}
+                squareStyles={{ e8: { background: BOARD["check-light"] } }}
               />
-              <figcaption className="mt-3 flex items-center justify-between px-1 text-sm">
-                <span className="text-fog-300">
-                  {t("landing.boardCaption")} · <span className="font-mono text-fog-100">{OPERA_FINAL_MOVE}</span>
+              <figcaption className="mt-3 flex items-center justify-between px-1 text-body-ui">
+                <span className="text-secondary">
+                  {t("landing.boardCaption")} · <span className="font-mono text-primary">{OPERA_FINAL_MOVE}</span>
                 </span>
-                <span className="rounded-full bg-q-best/10 px-2 py-0.5 text-xs font-semibold text-q-best">
-                  {t("landing.checkmate")}
-                </span>
+                <Badge tone="accent">{t("landing.checkmate")}</Badge>
               </figcaption>
             </div>
           </motion.figure>
         </section>
 
-        <section className="border-y border-white/[0.06] bg-ink-850/40">
-          <div className="mx-auto grid max-w-6xl gap-10 px-5 py-16 sm:px-8 md:grid-cols-3">
+        <section className="border-y border-hairline bg-surface">
+          <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 lg:px-8 md:grid-cols-3">
             {STEPS.map((s) => (
               <div key={s.n}>
-                <p className="font-mono text-sm text-lens-400">{s.n}</p>
-                <h2 className="mt-2 font-display text-2xl">{t(`landing.step.${s.id}.title`)}</h2>
-                <p className="mt-2 text-fog-300">{t(`landing.step.${s.id}.body`)}</p>
+                <p className="font-mono text-body-ui text-accent-ink">{s.n}</p>
+                <h2 className="mt-2 text-title">{t(`landing.step.${s.id}.title`)}</h2>
+                <p className="mt-2 text-secondary">{t(`landing.step.${s.id}.body`)}</p>
               </div>
             ))}
           </div>
         </section>
 
-        <section className="mx-auto max-w-6xl px-5 py-20 sm:px-8">
-          <h2 className="max-w-2xl font-display text-4xl leading-tight">{t("landing.features.title")}</h2>
+        <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8">
+          <h2 className="max-w-2xl text-page-title text-balance sm:text-display">{t("landing.features.title")}</h2>
           <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {FEATURES.map(({ icon: Icon, id }) => (
-              <li key={id} className="card p-6">
-                <Icon size={22} className="text-lens-400" aria-hidden />
-                <h3 className="mt-4 font-semibold">{t(`landing.feature.${id}.title`)}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-fog-300">{t(`landing.feature.${id}.body`)}</p>
+              <li key={id} className="panel p-6">
+                <Icon size={22} className="text-accent-ink" aria-hidden />
+                <h3 className="mt-4 text-title-sm">{t(`landing.feature.${id}.title`)}</h3>
+                <p className="mt-2 text-body-ui text-secondary">{t(`landing.feature.${id}.body`)}</p>
               </li>
             ))}
           </ul>
         </section>
       </main>
 
-      <footer className="border-t border-white/[0.06]">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-8 text-xs text-fog-500 sm:px-8">
+      <footer className="border-t border-hairline">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-8 text-caption text-muted sm:px-6 lg:px-8">
           <span>{t("landing.footer.tagline")}</span>
           <span>{t("landing.footer.credits")}</span>
         </div>

@@ -57,8 +57,9 @@ A signed-out visit to an owner screen redirects to `/login?next=<path>`, which r
 | `/games/:gameId/video` | Video Studio | Configure, preview and render an MP4 of the game | game, analyses, `POST …/videos/plan/`, `…/videos/` | owner | skeletons; error with retry; "Analyse the game first" when no analysis has finished | R1 |
 | `/videos` | Video library | All renders: progress, playback, download, cancel, delete | `GET /api/videos/` | owner | skeletons; error with retry; "No videos yet" | R1 |
 | `/insights` | Insights | Honest analytics across the user's analysed games | `GET /api/analytics/report/?color=&last=` | owner | skeletons; error with retry; "No analysed games yet" or "No games match these filters", linking to Import or, when sides are unknown, to Settings | R1 |
-| `/settings` | Settings | Profile, player names, coaching level, board theme, password, public links | `GET/PATCH /api/auth/me/`, `POST /api/auth/password/`, `GET /api/shares/`, `DELETE /api/shares/{id}/` | owner | skeleton for links; inline errors; "You have no public links" | R1 |
+| `/settings` | Settings | Appearance on this device, profile, player names, coaching level, board theme, password, public links | `GET/PATCH /api/auth/me/`, `POST /api/auth/password/`, `GET /api/shares/`, `DELETE /api/shares/{id}/` | owner | skeleton for links; inline errors; "You have no public links" | R1 |
 | `/s/:token` | Shared game | Read-only view of one game its owner chose to share | `GET /api/public/shares/{token}/` (+ `…/video/`) | public | page loader; error with retry; one message for every not-found case | R1 |
+| `/design` | Design system | The living reference of the components and tokens, in the active theme and language (`docs/design/DESIGN_SYSTEM.md`) | none | public | static content | R1 (reference) |
 | `*` | Not found | Recover from a wrong link | — | public | — | R1 |
 
 ## 4. Permissions
@@ -326,6 +327,8 @@ Error codes are the `error.code` values from the API contract.
 * **Story:** As a player, I want ChessLens to recognise my side and to speak at my level, and to keep my
   account safe.
 * **Steps:** `/settings` holds:
+  * the Appearance (Graphite, Paper or System), stored on this device rather than in the account, and
+    applied at once;
   * the display name;
   * the player names the user has on chess sites, up to 10. Adding a name assigns the user's side in
     games imported earlier.

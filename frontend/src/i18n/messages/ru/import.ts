@@ -3,7 +3,6 @@ import type { en } from "../import";
 
 /** Russian for messages/import.ts: same keys, the four Russian plural forms. */
 export const ru: Russian<typeof en> = {
-  "import.eyebrow": "Импорт",
   "import.title": "Добавьте партию",
   "import.lead":
     "Вставьте текст PGN или загрузите файл .pgn. В файле может быть до 50 партий — вы выберете, какие оставить.",

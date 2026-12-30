@@ -18,6 +18,7 @@ const InsightsPage = lazy(() => import("./pages/InsightsPage"));
 const PublicGame = lazy(() => import("./pages/PublicGame"));
 const ForgotPasswordPage = lazy(() => import("./pages/ForgotPasswordPage"));
 const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage"));
+const DesignSystemPage = lazy(() => import("./pages/DesignSystemPage"));
 
 function Page({ children }: { children: ReactNode }) {
   return <Suspense fallback={<PageLoader />}>{children}</Suspense>;
@@ -44,6 +45,15 @@ const router = createBrowserRouter([
         element: (
           <Page>
             <Landing />
+          </Page>
+        ),
+      },
+      // The design system's living reference (docs/design/DESIGN_SYSTEM.md): public, no data.
+      {
+        path: "/design",
+        element: (
+          <Page>
+            <DesignSystemPage />
           </Page>
         ),
       },

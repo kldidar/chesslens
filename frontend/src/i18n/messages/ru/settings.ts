@@ -3,7 +3,6 @@ import type { en } from "../settings";
 
 /** Russian for messages/settings.ts: same keys, the four Russian plural forms. */
 export const ru: Russian<typeof en> = {
-  "settings.eyebrow": "Аккаунт",
   "settings.title": "Настройки",
   "settings.signedInAs": "Вы вошли как {email}",
   "settings.profile": "Профиль",

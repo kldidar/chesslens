@@ -43,18 +43,12 @@ function GameCard({ game, checked, onToggle }: { game: PreviewGame; checked: boo
   const date = fmt.pgnDate(game.date);
   const id = `game-${game.index}`;
   return (
-    <li
-      className={cn(
-        "card p-4 transition-colors",
-        checked && "border-lens-400/40 bg-lens-400/[0.03]",
-        !game.is_valid && "opacity-80",
-      )}
-    >
+    <li className={cn("panel p-4 transition-colors", checked && "border-accent-ink", !game.is_valid && "opacity-80")}>
       <div className="flex items-start gap-3">
         <input
           id={id}
           type="checkbox"
-          className="mt-1 h-4 w-4 accent-lens-400"
+          className="mt-1 h-4 w-4"
           checked={checked}
           disabled={!game.is_valid}
           onChange={onToggle}
@@ -63,13 +57,13 @@ function GameCard({ game, checked, onToggle }: { game: PreviewGame; checked: boo
         <div className="min-w-0 flex-1">
           <label htmlFor={id} className="block cursor-pointer font-medium">
             {game.white}
-            {game.white_elo ? <span className="text-fog-500"> {game.white_elo}</span> : null}
-            <span className="text-fog-500"> {t("common.versus")} </span>
+            {game.white_elo ? <span className="text-muted"> {game.white_elo}</span> : null}
+            <span className="text-muted"> {t("common.versus")} </span>
             {game.black}
-            {game.black_elo ? <span className="text-fog-500"> {game.black_elo}</span> : null}
-            <span className="ml-2 font-mono text-sm text-fog-300">{game.result}</span>
+            {game.black_elo ? <span className="text-muted"> {game.black_elo}</span> : null}
+            <span className="ml-2 font-mono text-body-ui text-secondary">{game.result}</span>
           </label>
-          <p id={`${id}-meta`} className="mt-0.5 text-sm text-fog-400">
+          <p id={`${id}-meta`} className="mt-0.5 text-body-ui text-muted">
             {[
               game.event && game.event !== "?" ? game.event : null,
               date,
@@ -81,21 +75,21 @@ function GameCard({ game, checked, onToggle }: { game: PreviewGame; checked: boo
               .join(" · ")}
           </p>
           {game.preview_san.length > 0 && (
-            <p className="mt-2 truncate font-mono text-xs text-fog-500">
+            <p className="mt-2 truncate font-mono text-caption text-muted">
               {game.preview_san.join(" ")}
               {game.ply_count > game.preview_san.length ? " …" : ""}
             </p>
           )}
           {(errors.length > 0 || warnings.length > 0) && (
-            <ul className="mt-2 space-y-1 text-sm">
+            <ul className="mt-2 space-y-1 text-body-ui">
               {errors.map((issue, i) => (
-                <li key={`e${i}`} className="flex gap-1.5 text-q-blunder">
+                <li key={`e${i}`} className="flex gap-1.5 text-q-ink-blunder">
                   <XCircle size={15} className="mt-0.5 shrink-0" aria-hidden />
                   <span>{issue.message}</span>
                 </li>
               ))}
               {warnings.map((issue, i) => (
-                <li key={`w${i}`} className="flex gap-1.5 text-q-inaccuracy">
+                <li key={`w${i}`} className="flex gap-1.5 text-q-ink-inaccuracy">
                   <AlertTriangle size={15} className="mt-0.5 shrink-0" aria-hidden />
                   <span>{issue.message}</span>
                 </li>
@@ -104,11 +98,11 @@ function GameCard({ game, checked, onToggle }: { game: PreviewGame; checked: boo
           )}
         </div>
         {game.is_valid ? (
-          <Badge tone="good">
+          <Badge>
             <CheckCircle2 size={12} aria-hidden /> {t("import.valid")}
           </Badge>
         ) : (
-          <Badge tone="bad">{t("import.invalid")}</Badge>
+          <Badge tone="critical">{t("import.invalid")}</Badge>
         )}
       </div>
     </li>
@@ -207,10 +201,9 @@ export default function ImportPage() {
   const error = clientError ? t(clientError) : previewMutation.error ? errorText(previewMutation.error) : null;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
-      <p className="eyebrow">{t("import.eyebrow")}</p>
-      <h1 className="font-display text-4xl">{t("import.title")}</h1>
-      <p className="mt-2 text-fog-300">{t("import.lead")}</p>
+    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
+      <h1 className="text-page-title">{t("import.title")}</h1>
+      <p className="mt-2 text-secondary">{t("import.lead")}</p>
 
       {!preview && (
         <div className="mt-6">
@@ -230,7 +223,7 @@ export default function ImportPage() {
               </label>
               <textarea
                 id="pgn-text"
-                className="input min-h-[260px] resize-y font-mono text-[13px] leading-relaxed"
+                className="input min-h-[260px] resize-y font-mono text-label leading-relaxed"
                 placeholder={PGN_PLACEHOLDER}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
@@ -240,7 +233,7 @@ export default function ImportPage() {
                 <Button variant="primary" onClick={previewText} loading={previewMutation.isPending}>
                   {t("import.preview")}
                 </Button>
-                <Button variant="ghost" onClick={() => setText(SAMPLE_PGN)}>
+                <Button variant="quiet" onClick={() => setText(SAMPLE_PGN)}>
                   {t("import.sample")}
                 </Button>
               </div>
@@ -254,13 +247,13 @@ export default function ImportPage() {
               onDragLeave={() => setDragging(false)}
               onDrop={onDrop}
               className={cn(
-                "mt-4 flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed px-6 py-16 text-center transition-colors",
-                dragging ? "border-lens-400 bg-lens-400/[0.05]" : "border-white/12 bg-white/[0.02]",
+                "mt-4 flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed px-6 py-16 text-center transition-colors",
+                dragging ? "border-accent-ink bg-raised" : "border-control bg-surface",
               )}
             >
-              <FileUp size={32} className="text-lens-400" aria-hidden />
-              <p className="text-fog-200">{t("import.drop")}</p>
-              <p className="text-sm text-fog-500">{t("import.or")}</p>
+              <FileUp size={32} className="text-accent-ink" aria-hidden />
+              <p className="text-primary">{t("import.drop")}</p>
+              <p className="text-body-ui text-muted">{t("import.or")}</p>
               <Button
                 variant="secondary"
                 onClick={() => fileInput.current?.click()}
@@ -279,7 +272,7 @@ export default function ImportPage() {
                   e.target.value = "";
                 }}
               />
-              <p className="text-xs text-fog-500">{t("import.fileNote")}</p>
+              <p className="text-caption text-muted">{t("import.fileNote")}</p>
             </div>
           )}
           <InlineError>{error}</InlineError>
@@ -289,14 +282,14 @@ export default function ImportPage() {
       {preview && (
         <div className="mt-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-fog-300">
+            <p className="text-body-ui text-secondary">
               {preview.filename
                 ? t("import.foundIn", { count: preview.games.length, file: preview.filename })
                 : t("import.found", { count: preview.games.length })}{" "}
               · {t("import.importable", { count: validCount })}
             </p>
             <Button
-              variant="ghost"
+              variant="quiet"
               size="sm"
               onClick={() => {
                 setPreview(null);
@@ -308,7 +301,7 @@ export default function ImportPage() {
             </Button>
           </div>
           {preview.truncated && (
-            <p className="mb-4 flex gap-2 rounded-xl border border-q-inaccuracy/25 bg-q-inaccuracy/[0.06] p-3 text-sm text-q-inaccuracy">
+            <p className="mb-4 flex gap-2 rounded-md border border-warning bg-warning/10 p-3 text-body-ui text-q-ink-inaccuracy">
               <Info size={16} className="mt-0.5 shrink-0" aria-hidden />
               {t("import.truncated", { count: preview.max_games })}
             </p>
@@ -319,17 +312,17 @@ export default function ImportPage() {
             ))}
           </ul>
           <div className="sticky bottom-4 mt-6">
-            <div className="card flex flex-wrap items-center gap-4 p-4">
-              <label className="flex items-center gap-2 text-sm text-fog-300">
+            <div className="panel flex flex-wrap items-center gap-4 p-4">
+              <label className="flex items-center gap-2 text-body-ui text-secondary">
                 <input
                   type="checkbox"
-                  className="h-4 w-4 accent-lens-400"
+                  className="h-4 w-4"
                   checked={autoAnalyse}
                   onChange={(e) => setAutoAnalyse(e.target.checked)}
                   disabled={selected.size !== 1}
                 />
                 {t("import.autoAnalyse")}{" "}
-                {selected.size > 1 && <span className="text-fog-500">{t("import.singleOnly")}</span>}
+                {selected.size > 1 && <span className="text-muted">{t("import.singleOnly")}</span>}
               </label>
               <Button
                 variant="primary"

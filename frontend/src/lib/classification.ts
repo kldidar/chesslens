@@ -1,23 +1,57 @@
+import { Check, Star, type LucideIcon } from "lucide-react";
 import type { Classification } from "./types";
 
-/** Display data for a move class. Names live in the catalogue: classification.<class> and classification.plural.<class>. */
+/**
+ * How a move class is shown (DESIGN_DIRECTION §3.2). Names live in the catalogue: classification.<class>
+ * and classification.plural.<class>.
+ *
+ * Colour is a mark (an 8px square, a chart dot), never the move's text, and never the only signal: every
+ * class also has its notation symbol or a drawn icon, and its word.
+ */
 export interface ClassificationMeta {
-  symbol: string;
-  /** CSS custom property holding the colour (see styles/index.css). */
-  color: string;
-  /** Literal colour for SVG attributes and canvas (CSS variables do not resolve there). */
-  hex: string;
+  /** The chess annotation symbol, shown as text in the mono face; null where notation has none. */
+  symbol: string | null;
+  /** A drawn icon for the classes chess notation does not mark. */
+  icon: LucideIcon | null;
+  /** The mark colour: a CSS variable from tokens.css. */
+  mark: string;
+  /** The colour for the symbol as text, checked at ≥ 4.5:1 on every surface of both themes. */
+  ink: string;
   severity: number;
 }
 
 export const CLASSIFICATION: Record<Classification, ClassificationMeta> = {
-  best: { symbol: "★", color: "var(--color-q-best)", hex: "#3fbf8f", severity: 0 },
-  excellent: { symbol: "!", color: "var(--color-q-excellent)", hex: "#7ccaa8", severity: 0 },
-  good: { symbol: "✓", color: "var(--color-q-good)", hex: "#a7b0c0", severity: 1 },
-  forced: { symbol: "□", color: "var(--color-q-forced)", hex: "#8c94a5", severity: 0 },
-  inaccuracy: { symbol: "?!", color: "var(--color-q-inaccuracy)", hex: "#e9c252", severity: 2 },
-  mistake: { symbol: "?", color: "var(--color-q-mistake)", hex: "#f0883e", severity: 3 },
-  blunder: { symbol: "??", color: "var(--color-q-blunder)", hex: "#ef4f56", severity: 4 },
+  best: { symbol: null, icon: Star, mark: "var(--color-q-best)", ink: "var(--color-q-ink-best)", severity: 0 },
+  excellent: {
+    symbol: "!",
+    icon: null,
+    mark: "var(--color-q-excellent)",
+    ink: "var(--color-secondary)",
+    severity: 0,
+  },
+  good: { symbol: null, icon: Check, mark: "var(--color-q-good)", ink: "var(--color-secondary)", severity: 1 },
+  forced: { symbol: "□", icon: null, mark: "var(--color-q-forced)", ink: "var(--color-secondary)", severity: 0 },
+  inaccuracy: {
+    symbol: "?!",
+    icon: null,
+    mark: "var(--color-q-inaccuracy)",
+    ink: "var(--color-q-ink-inaccuracy)",
+    severity: 2,
+  },
+  mistake: {
+    symbol: "?",
+    icon: null,
+    mark: "var(--color-q-mistake)",
+    ink: "var(--color-q-ink-mistake)",
+    severity: 3,
+  },
+  blunder: {
+    symbol: "??",
+    icon: null,
+    mark: "var(--color-q-blunder)",
+    ink: "var(--color-q-ink-blunder)",
+    severity: 4,
+  },
 };
 
 export const ERROR_CLASSES: Classification[] = ["inaccuracy", "mistake", "blunder"];

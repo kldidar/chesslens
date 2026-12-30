@@ -3,7 +3,10 @@ import { describeEval, formatEval, whiteWinPercent } from "../../lib/eval";
 import { cn } from "../../lib/format";
 import type { Eval, Side } from "../../lib/types";
 
-/** Vertical evaluation bar; the white share is White's expected score (same scale as the graph). */
+/**
+ * Vertical evaluation bar; the white share is White's expected score (same scale as the graph). It uses the
+ * chart fills, square-edged and framed like the board it stands beside.
+ */
 export function EvalBar({
   evaluation,
   orientation,
@@ -24,7 +27,7 @@ export function EvalBar({
   return (
     <div
       className={cn(
-        "relative h-full w-7 shrink-0 overflow-hidden rounded-lg bg-ink-700 ring-1 ring-black/50 sm:w-8",
+        "relative h-full w-7 shrink-0 overflow-hidden bg-chart-black-fill outline-1 outline-control sm:w-8",
         pending && "opacity-60",
       )}
       role="img"
@@ -32,18 +35,18 @@ export function EvalBar({
     >
       <div
         className={cn(
-          "absolute inset-x-0 bg-gradient-to-b from-fog-100 to-fog-200 transition-[height] duration-500 ease-out",
+          "absolute inset-x-0 bg-chart-white-fill transition-[height] duration-(--duration-base) ease-out",
           whiteAtBottom ? "bottom-0" : "top-0",
         )}
         style={{ height: `${white}%` }}
       />
-      <div className="absolute inset-x-0 top-1/2 h-px bg-lens-400/50" aria-hidden />
+      <div className="absolute inset-x-0 top-1/2 h-px bg-chart-baseline" aria-hidden />
       {evaluation && (
         <span
           className={cn(
-            "absolute inset-x-0 text-center font-mono text-[10px] font-semibold tabular sm:text-[11px]",
+            "absolute inset-x-0 text-center font-mono text-mono-sm font-semibold",
             labelAtBottom ? "bottom-1.5" : "top-1.5",
-            whiteAhead ? "text-ink-900" : "text-fog-100",
+            whiteAhead ? "text-on-accent" : "text-primary",
           )}
           aria-hidden
         >

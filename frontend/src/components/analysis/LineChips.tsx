@@ -15,15 +15,15 @@ export function LineChips({
 }) {
   const items = numberedLine(fen, sans.slice(0, max));
   return (
-    <span className={cn("font-mono text-[13px] leading-relaxed text-fog-200", className)}>
+    <span className={cn("font-mono text-label leading-relaxed text-primary", className)}>
       {items.map((item, i) => (
         <span key={i}>
-          {item.label && <span className="text-fog-500">{item.label} </span>}
-          <span className={i === 0 ? "font-semibold text-fog-100" : undefined}>{item.san}</span>
+          {item.label && <span className="text-muted">{item.label} </span>}
+          <span className={i === 0 ? "font-semibold text-primary" : undefined}>{item.san}</span>
           {i < items.length - 1 ? " " : ""}
         </span>
       ))}
-      {sans.length > max && <span className="text-fog-500"> …</span>}
+      {sans.length > max && <span className="text-muted"> …</span>}
     </span>
   );
 }

@@ -9,7 +9,7 @@ import { categoryText, evidenceSummary, trendSummary } from "../components/insig
 import { EmptyState, ErrorState, Skeleton } from "../components/ui/Feedback";
 import { Segmented } from "../components/ui/Segmented";
 import { useI18n, type I18n } from "../i18n/context";
-import { CLASSIFICATION } from "../lib/classification";
+import { QualityMark } from "../components/ui/Badge";
 import { cn } from "../lib/format";
 import { useInsights } from "../lib/queries";
 import type { InsightCategory, InsightsLast, PlayerReport, Side } from "../lib/types";
@@ -33,10 +33,10 @@ function Section({
   const id = `insights-${name}`;
   return (
     <section aria-labelledby={id} className={className}>
-      <h2 id={id} className="font-display text-xl">
+      <h2 id={id} className="text-title">
         {title}
       </h2>
-      {description && <p className="mt-1 text-sm text-fog-400">{description}</p>}
+      {description && <p className="mt-1 text-body-ui text-muted">{description}</p>}
       <div className="mt-3">{children}</div>
     </section>
   );
@@ -54,10 +54,10 @@ function summaryOf(
 
 function Stat({ label, value, detail }: { label: string; value: ReactNode; detail?: ReactNode }) {
   return (
-    <div className="card p-4">
-      <p className="text-xs text-fog-500">{label}</p>
-      <p className="mt-1 text-3xl font-semibold leading-none text-fog-100">{value}</p>
-      {detail && <div className="mt-2 text-xs text-fog-400">{detail}</div>}
+    <div className="panel p-4">
+      <p className="text-caption text-muted">{label}</p>
+      <p className="mt-1 text-page-title font-semibold leading-none text-primary">{value}</p>
+      {detail && <div className="mt-2 text-caption text-muted">{detail}</div>}
     </div>
   );
 }
@@ -70,10 +70,10 @@ function SampleNotice({ report }: { report: PlayerReport }) {
   const { sample } = report;
   const { side_unknown: sideUnknown, not_analysed: notAnalysed } = sample.excluded;
   return (
-    <div className="card flex gap-3 p-4 text-sm" role="note" data-testid="insights-sample">
-      <Info size={18} className="mt-0.5 shrink-0 text-lens-300" aria-hidden />
-      <div className="space-y-1.5 text-fog-300">
-        <p className="text-fog-100">
+    <div className="panel flex gap-3 p-4 text-body-ui" role="note" data-testid="insights-sample">
+      <Info size={18} className="mt-0.5 shrink-0 text-accent-ink" aria-hidden />
+      <div className="space-y-1.5 text-secondary">
+        <p className="text-primary">
           {rich("insights.basedOn", { b: bold }, { count: sample.games, moves: sample.moves })}
         </p>
         {!sample.enough_for_patterns && (
@@ -85,7 +85,7 @@ function SampleNotice({ report }: { report: PlayerReport }) {
               "insights.sideUnknown",
               {
                 link: (chunks) => (
-                  <Link to="/settings" className="text-lens-300 hover:text-lens-200">
+                  <Link to="/settings" className="text-accent-ink hover:underline">
                     {chunks}
                   </Link>
                 ),
@@ -103,8 +103,8 @@ function SampleNotice({ report }: { report: PlayerReport }) {
 function Methodology({ report }: { report: PlayerReport }) {
   const { t, rich } = useI18n();
   return (
-    <details className="card p-4 text-sm text-fog-300">
-      <summary className="cursor-pointer font-medium text-fog-100">{t("insights.method.title")}</summary>
+    <details className="panel p-4 text-body-ui text-secondary">
+      <summary className="cursor-pointer font-medium text-primary">{t("insights.method.title")}</summary>
       <ul className="mt-3 list-disc space-y-1.5 pl-5">
         <li>{t("insights.method.data")}</li>
         <li>{t("insights.method.accuracy")}</li>
@@ -146,7 +146,7 @@ function Report({ report }: { report: PlayerReport }) {
         <Stat
           label={t("insights.results")}
           value={
-            <span className="tabular">
+            <span>
               {results.win}–{results.draw}–{results.loss}
             </span>
           }
@@ -157,16 +157,16 @@ function Report({ report }: { report: PlayerReport }) {
           }
         />
         <Stat label={t("insights.serious")} value={decimal(seriousPer100)} detail={t("insights.per100")} />
-        <div className="card p-4">
-          <p className="text-xs text-fog-500">{t("insights.errorsTotal")}</p>
-          <ul className="mt-2 space-y-1 text-sm" aria-label={t("insights.errorsByType")}>
+        <div className="panel p-4">
+          <p className="text-caption text-muted">{t("insights.errorsTotal")}</p>
+          <ul className="mt-2 space-y-1 text-body-ui" aria-label={t("insights.errorsByType")}>
             {(["inaccuracy", "mistake", "blunder"] as const).map((c) => (
               <li key={c} className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-2 text-fog-300">
-                  <span className="h-2 w-2 rounded-full" style={{ background: CLASSIFICATION[c].hex }} aria-hidden />
+                <span className="flex items-center gap-2 text-secondary">
+                  <QualityMark value={c} />
                   {t(`classification.plural.${c}`)}
                 </span>
-                <span className="tabular text-fog-100">{errors.counts[c]}</span>
+                <span className="text-primary">{errors.counts[c]}</span>
               </li>
             ))}
           </ul>
@@ -175,22 +175,22 @@ function Report({ report }: { report: PlayerReport }) {
 
       <Section id="focus" title={t("insights.focus")} description={t("insights.focusLead")}>
         {report.priorities.length === 0 ? (
-          <p className="card p-4 text-sm text-fog-300">{t("insights.nothingToFocus")}</p>
+          <p className="panel p-4 text-body-ui text-secondary">{t("insights.nothingToFocus")}</p>
         ) : (
           <ol className="grid grid-cols-1 gap-4 lg:grid-cols-3">
             {report.priorities.map((p, i) => (
-              <li key={p.key} className="card flex flex-col p-4" data-testid="insight-priority">
+              <li key={p.key} className="panel flex flex-col p-4" data-testid="insight-priority">
                 <div className="flex items-start justify-between gap-3">
-                  <h3 className="font-medium text-fog-100">
-                    <span className="mr-2 text-fog-500">{i + 1}.</span>
+                  <h3 className="font-medium text-primary">
+                    <span className="mr-2 text-muted">{i + 1}.</span>
                     {categoryText(p.key, "label", p.label, t)}
                   </h3>
                   <EvidenceBadge evidence={p.evidence} />
                 </div>
-                <p className="mt-2 text-sm text-fog-400">
+                <p className="mt-2 text-body-ui text-muted">
                   {summaryOf(categoryByKey.get(p.key), p.summary, patternMin, i18n)}
                 </p>
-                <p className="mt-2 text-sm text-fog-200">{categoryText(p.key, "advice", p.advice, t)}</p>
+                <p className="mt-2 text-body-ui text-primary">{categoryText(p.key, "advice", p.advice, t)}</p>
                 <ExampleLinks examples={p.examples} />
               </li>
             ))}
@@ -200,12 +200,12 @@ function Report({ report }: { report: PlayerReport }) {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Section id="timeline" title={t("insights.timeline")} description={trendSummary(report.trend, i18n)}>
-          <div className="card p-4">
+          <div className="panel p-4">
             <AccuracyTimeline timeline={report.timeline} trend={report.trend} mean={report.accuracy.mean} />
           </div>
         </Section>
         <Section id="phases" title={t("insights.phases")} description={t("insights.phasesLead")}>
-          <div className="card p-4">
+          <div className="panel p-4">
             <PhaseBreakdown phases={report.phases} />
           </div>
         </Section>
@@ -224,9 +224,9 @@ function Report({ report }: { report: PlayerReport }) {
 
       {report.openings.length > 0 && (
         <Section id="openings" title={t("insights.openings")} description={t("insights.openingsLead")}>
-          <div className="card overflow-x-auto">
-            <table className="w-full min-w-[36rem] text-left text-sm whitespace-nowrap">
-              <thead className="text-xs text-fog-500">
+          <div className="panel overflow-x-auto">
+            <table className="w-full min-w-[36rem] text-left text-body-ui whitespace-nowrap">
+              <thead className="text-caption text-muted">
                 <tr>
                   <th scope="col" className="px-4 py-2.5 font-medium">
                     {t("insights.col.opening")}
@@ -250,20 +250,20 @@ function Report({ report }: { report: PlayerReport }) {
               </thead>
               <tbody>
                 {report.openings.map((o) => (
-                  <tr key={`${o.opening}-${o.color}`} className="border-t border-white/[0.05]">
+                  <tr key={`${o.opening}-${o.color}`} className="border-t border-hairline">
                     <td className="px-4 py-2.5">
-                      <span className="text-fog-100">{o.opening}</span>
+                      <span className="text-primary">{o.opening}</span>
                       {o.eco && !o.opening.startsWith("ECO") && (
-                        <span className="ml-2 font-mono text-xs text-fog-500">{o.eco}</span>
+                        <span className="ml-2 font-mono text-caption text-muted">{o.eco}</span>
                       )}
                     </td>
-                    <td className="px-4 py-2.5 text-fog-300">{t(`common.${o.color}`)}</td>
-                    <td className="px-4 py-2.5 text-right tabular">{o.games}</td>
-                    <td className="px-4 py-2.5 text-right tabular text-fog-300">
+                    <td className="px-4 py-2.5 text-secondary">{t(`common.${o.color}`)}</td>
+                    <td className="px-4 py-2.5 text-right">{o.games}</td>
+                    <td className="px-4 py-2.5 text-right text-secondary">
                       {o.results.win}–{o.results.draw}–{o.results.loss}
                     </td>
-                    <td className="px-4 py-2.5 text-right tabular">{decimal(o.opening_accuracy)}</td>
-                    <td className="px-4 py-2.5 text-right tabular">{o.opening_serious_errors}</td>
+                    <td className="px-4 py-2.5 text-right">{decimal(o.opening_accuracy)}</td>
+                    <td className="px-4 py-2.5 text-right">{o.opening_serious_errors}</td>
                   </tr>
                 ))}
               </tbody>
@@ -288,11 +288,11 @@ export default function InsightsPage() {
   const sideUnknown = report?.sample.excluded.side_unknown ?? 0;
 
   return (
-    <div className="mx-auto max-w-[1280px] px-4 py-5 sm:px-6">
+    <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl">{t("insights.title")}</h1>
-          <p className="mt-1 text-sm text-fog-400">{t("insights.lead")}</p>
+          <h1 className="text-title sm:text-page-title">{t("insights.title")}</h1>
+          <p className="mt-1 text-body-ui text-muted">{t("insights.lead")}</p>
         </div>
         <div className={cn("flex flex-wrap gap-3", insights.isFetching && "opacity-70")}>
           <Segmented<ColorChoice>
@@ -340,7 +340,7 @@ export default function InsightsPage() {
             icon={<ChartLine size={28} aria-hidden />}
             title={filtered ? t("insights.noMatch") : t("insights.empty")}
             action={
-              <Link to={sideUnknown > 0 ? "/settings" : "/import"} className="text-lens-300 hover:text-lens-200">
+              <Link to={sideUnknown > 0 ? "/settings" : "/import"} className="text-accent-ink hover:underline">
                 {sideUnknown > 0 ? t("insights.addNames") : t("insights.importGames")}
               </Link>
             }

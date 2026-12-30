@@ -1,7 +1,13 @@
-import { AlertTriangle, RotateCcw } from "lucide-react";
+import { AlertCircle, AlertTriangle, CircleCheck, Info, OctagonAlert, RotateCcw } from "lucide-react";
 import type { ReactNode } from "react";
 import { useI18n } from "../../i18n/context";
 import { cn } from "../../lib/format";
+
+/**
+ * Loading, empty, error and status feedback (docs/design/DESIGN_SYSTEM.md §8). Nothing here pretends to
+ * measure work it does not measure: the spinner says "busy", and only ProgressBar shows a fraction, fed by
+ * real numbers from the server.
+ */
 
 export function Spinner({ size = 20, className }: { size?: number; className?: string }) {
   return (
@@ -13,8 +19,8 @@ export function Spinner({ size = 20, className }: { size?: number; className?: s
       className={cn("animate-spin text-current", className)}
       fill="none"
     >
-      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.2" strokeWidth="3" />
-      <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2.5" />
+      <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
     </svg>
   );
 }
@@ -22,7 +28,7 @@ export function Spinner({ size = 20, className }: { size?: number; className?: s
 export function PageLoader({ label }: { label?: string }) {
   const { t } = useI18n();
   return (
-    <div className="flex min-h-[40vh] items-center justify-center gap-3 text-fog-300" role="status">
+    <div className="flex min-h-[40vh] items-center justify-center gap-3 text-secondary" role="status">
       <Spinner />
       <span>{label ?? t("common.loading")}</span>
     </div>
@@ -34,25 +40,32 @@ export function ErrorState({
   title,
   onRetry,
   className,
+  level = 2,
+  live = true,
 }: {
   error: unknown;
   title?: string;
   onRetry?: () => void;
   className?: string;
+  /** The heading level, so the state fits the outline of the page it is on. */
+  level?: 2 | 3;
+  /** Announce it as an alert when it appears (off for a specimen that is there from the start). */
+  live?: boolean;
 }) {
   const { t, errorText } = useI18n();
+  const Heading = level === 2 ? "h2" : "h3";
   return (
-    <div role="alert" className={cn("card flex flex-col items-start gap-3 p-6", className)}>
-      <div className="flex items-center gap-2 text-q-blunder">
-        <AlertTriangle size={18} aria-hidden />
-        <h2 className="font-semibold">{title ?? t("common.somethingWrong")}</h2>
+    <div role={live ? "alert" : undefined} className={cn("panel flex flex-col items-start gap-2 p-5", className)}>
+      <div className="flex items-center gap-2">
+        <AlertTriangle size={18} aria-hidden className="text-q-ink-blunder" />
+        <Heading className="text-title-sm">{title ?? t("common.somethingWrong")}</Heading>
       </div>
-      <p className="text-sm text-fog-300">{errorText(error)}</p>
+      <p className="text-secondary">{errorText(error)}</p>
       {onRetry && (
         <button
           type="button"
           onClick={onRetry}
-          className="inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm text-fog-100 hover:bg-white/5"
+          className="-ml-2 mt-1 inline-flex h-8 items-center gap-2 rounded-md px-2 text-label font-medium text-primary hover:bg-raised"
         >
           <RotateCcw size={14} aria-hidden /> {t("common.tryAgain")}
         </button>
@@ -61,11 +74,13 @@ export function ErrorState({
   );
 }
 
+/** A field's error: an icon and text, so colour is never the only signal. */
 export function InlineError({ children, id }: { children: ReactNode; id?: string }) {
   if (!children) return null;
   return (
-    <p id={id} role="alert" className="mt-1.5 text-sm text-q-blunder">
-      {children}
+    <p id={id} role="alert" className="mt-1.5 flex items-start gap-1.5 text-label text-q-ink-blunder">
+      <AlertCircle size={14} aria-hidden className="mt-0.5 shrink-0" />
+      <span>{children}</span>
     </p>
   );
 }
@@ -75,20 +90,65 @@ export function EmptyState({
   title,
   children,
   action,
+  level = 2,
 }: {
   icon?: ReactNode;
   title: string;
   children?: ReactNode;
   action?: ReactNode;
+  level?: 2 | 3;
 }) {
+  const Heading = level === 2 ? "h2" : "h3";
   return (
-    <div className="card flex flex-col items-center gap-4 px-6 py-14 text-center">
-      {icon && <div className="grid h-14 w-14 place-items-center rounded-2xl bg-lens-400/10 text-lens-300">{icon}</div>}
-      <div className="max-w-md">
-        <h2 className="font-display text-2xl">{title}</h2>
-        {children && <div className="mt-2 text-fog-300">{children}</div>}
+    <div className="flex flex-col items-center gap-3 rounded-md border border-dashed border-control px-6 py-12 text-center">
+      {icon && <div className="text-muted [&_svg]:size-6">{icon}</div>}
+      <Heading className="text-title">{title}</Heading>
+      {children && <div className="max-w-reading text-body text-secondary">{children}</div>}
+      {action && <div className="mt-2">{action}</div>}
+    </div>
+  );
+}
+
+export type NoticeTone = "info" | "success" | "warning" | "critical";
+
+const NOTICE: Record<NoticeTone, { icon: typeof Info; border: string; ink: string }> = {
+  info: { icon: Info, border: "border-control", ink: "text-secondary" },
+  success: { icon: CircleCheck, border: "border-accent-ink", ink: "text-accent-ink" },
+  warning: { icon: AlertTriangle, border: "border-warning", ink: "text-q-ink-mistake" },
+  critical: { icon: OctagonAlert, border: "border-critical", ink: "text-q-ink-blunder" },
+};
+
+/**
+ * A message about the state of something: a service, a job, a setting. The icon and the words carry the
+ * meaning; the coloured border only repeats it. `live` makes a screen reader announce it when it appears.
+ */
+export function Notice({
+  tone = "info",
+  title,
+  children,
+  action,
+  live = false,
+  className,
+}: {
+  tone?: NoticeTone;
+  title?: ReactNode;
+  children?: ReactNode;
+  action?: ReactNode;
+  live?: boolean;
+  className?: string;
+}) {
+  const { icon: Icon, border, ink } = NOTICE[tone];
+  return (
+    <div
+      role={live ? (tone === "critical" ? "alert" : "status") : undefined}
+      className={cn("flex items-start gap-3 rounded-md border bg-surface px-4 py-3", border, className)}
+    >
+      <Icon size={18} aria-hidden className={cn("mt-px shrink-0", ink)} />
+      <div className="min-w-0 flex-1">
+        {title && <p className="font-medium text-primary">{title}</p>}
+        {children && <div className="text-secondary">{children}</div>}
       </div>
-      {action}
+      {action && <div className="shrink-0">{action}</div>}
     </div>
   );
 }
@@ -103,16 +163,20 @@ export function ProgressBar({ value, label }: { value: number; label: string }) 
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={pct}
-      className="h-2 w-full overflow-hidden rounded-full bg-white/[0.06]"
+      className="h-1.5 w-full overflow-hidden rounded-sm bg-sunken ring-1 ring-hairline ring-inset"
     >
       <div
-        className="h-full rounded-full bg-gradient-to-r from-lens-500 to-lens-300 transition-[width] duration-500 ease-out"
+        className="h-full bg-accent-ink transition-[width] duration-(--duration-base) ease-out"
         style={{ width: `${pct}%` }}
       />
     </div>
   );
 }
 
+/**
+ * Where content will appear. Static on purpose: a pulsing block would be motion that measures nothing.
+ * Pair it with a status message for screen readers.
+ */
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("animate-pulse rounded-lg bg-white/[0.05]", className)} aria-hidden />;
+  return <div className={cn("rounded-sm bg-hairline/70", className)} aria-hidden />;
 }

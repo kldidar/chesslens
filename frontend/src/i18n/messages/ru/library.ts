@@ -3,7 +3,6 @@ import type { en } from "../library";
 
 /** Russian for messages/library.ts: same keys, the four Russian plural forms. */
 export const ru: Russian<typeof en> = {
-  "library.eyebrow": "Библиотека",
   "library.title": "Ваши партии",
   "library.import": "Импорт PGN",
   "library.search": "Поиск партий",

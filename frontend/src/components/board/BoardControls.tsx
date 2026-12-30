@@ -24,7 +24,7 @@ function Control({
       aria-label={label}
       aria-keyshortcuts={shortcut}
       title={`${label} (${shortcut})`}
-      className="grid h-10 flex-1 place-items-center rounded-lg text-fog-300 transition-colors hover:bg-white/[0.07] hover:text-fog-100 disabled:opacity-30 disabled:hover:bg-transparent"
+      className="grid h-10 flex-1 place-items-center rounded-md text-secondary transition-colors hover:bg-raised hover:text-primary disabled:opacity-30 disabled:hover:bg-transparent"
     >
       {children}
     </button>
@@ -37,7 +37,7 @@ export function BoardControls() {
   const atStart = ply === 0 && !exploration;
   const atEnd = ply >= maxPly || Boolean(exploration);
   return (
-    <div className="card flex items-center gap-1 p-1" role="toolbar" aria-label={t("controls.label")}>
+    <div className="panel flex items-center gap-1 p-1" role="toolbar" aria-label={t("controls.label")}>
       <Control label={t("controls.first")} shortcut="Home" onClick={first} disabled={atStart}>
         <ChevronsLeft size={20} aria-hidden />
       </Control>
@@ -63,7 +63,7 @@ export function BoardControls() {
       <Control label={t("controls.last")} shortcut="End" onClick={last} disabled={ply >= maxPly && !exploration}>
         <ChevronsRight size={20} aria-hidden />
       </Control>
-      <div className="mx-1 h-6 w-px bg-white/10" aria-hidden />
+      <div className="mx-1 h-6 w-px bg-raised" aria-hidden />
       <Control label={t("controls.flip")} shortcut="F" onClick={flip}>
         <ArrowUpDown size={18} aria-hidden />
       </Control>

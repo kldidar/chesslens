@@ -26,7 +26,7 @@ Also checked: [the Wikimedia Commons category of SVG chess pieces](https://commo
 
 ## Plates
 
-Rendered from `tokens.draft.json` and a real ChessLens analysis. They show the direction applied, not
+Rendered from `tokens.json` and a real ChessLens analysis. They show the direction applied, not
 finished screens; Day 05 draws the screens.
 
 | Plate | Shows |

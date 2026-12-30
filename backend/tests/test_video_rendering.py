@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import hashlib
 import io
+import json
+import re
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
@@ -30,10 +32,11 @@ from apps.chess_analysis.services import AnalysisExecutor, AnalysisService
 from apps.common.models import JobStatus
 from apps.games.pgn import parse_pgn
 from apps.games.services import create_game_from_parsed
-from apps.video_rendering import services
+from apps.video_rendering import render, services
 from apps.video_rendering.config import VideoConfig
 from apps.video_rendering.encoder import Mp4Encoder
 from apps.video_rendering.models import VideoRender
+from apps.video_rendering.palette import PALETTE_FILE, PaletteError, hex_rgb, load_palette, parse_palette
 from apps.video_rendering.render import FrameRenderer, move_anim
 from apps.video_rendering.scenes import (
     LineDemo,
@@ -170,6 +173,59 @@ def test_frames_have_the_requested_size(aspect: str) -> None:
     assert len(frames) == plan.total_frames
     assert {f.size for f in frames} == {config.size}
     assert len({f.tobytes() for f in frames[:: max(1, len(frames) // 8)]}) > 3  # it actually changes
+
+
+# -- colours: the design tokens (DUP-1, ADR-0016) -----------------------------------------------------
+def test_renderer_has_no_colours_of_its_own() -> None:
+    source = Path(render.__file__).read_text(encoding="utf-8")
+    assert not re.findall(r"#[0-9a-fA-F]{3,8}\b", source)
+    assert not re.findall(r"\b(?:INK|FOG|LENS)_\d+\b", source)
+    assert "hex_rgb(" not in source
+
+
+def test_renderer_colours_are_the_graphite_tokens() -> None:
+    data = json.loads(PALETTE_FILE.read_text(encoding="utf-8"))
+    assert data["theme"] == "graphite"
+    roles = {name: hex_rgb(value) for name, value in data["roles"].items()}
+    assert roles["primary"] == render.PRIMARY
+    assert roles["sunken"] == render.SUNKEN
+    assert roles["accent"] == render.ACCENT
+    assert render.CLASS_COLORS["blunder"] == roles["q-blunder"]
+    assert roles["chart-white-fill"] == render.CHART_WHITE_FILL
+    assert hex_rgb(data["board"]["arrow-refutation"]) == render.REPLY_ARROW_COLOR
+    assert render.THEMES["walnut"] == (
+        hex_rgb(data["board_themes"]["walnut"]["light"]),
+        hex_rgb(data["board_themes"]["walnut"]["dark"]),
+    )
+
+
+def test_frames_are_painted_in_token_colours() -> None:
+    data = synthetic_input()
+    config = VideoConfig(aspect="landscape")
+    plan = plan_video(data, config, 4, 240)
+    renderer = FrameRenderer(data, plan, config)
+    frame = list(renderer.frames())[plan.total_frames // 2]
+    bx, by, _ = renderer.layout.board
+    assert frame.getpixel((bx - 2, by - 2)) == render.CONTROL  # the board's frame
+    width, height = frame.size
+    for xy in ((0, 0), (width - 1, 0), (0, height - 1), (width - 1, height - 1)):
+        # The background shades from canvas behind the board to sunken at the edges.
+        pixel = frame.getpixel(xy)
+        assert isinstance(pixel, tuple)
+        assert all(min(a, b) <= c <= max(a, b) for a, b, c in zip(render.SUNKEN, render.CANVAS, pixel, strict=True))
+
+
+def test_palette_rejects_a_missing_or_malformed_colour() -> None:
+    good = json.loads(PALETTE_FILE.read_text(encoding="utf-8"))
+    assert load_palette().roles["primary"] == hex_rgb(good["roles"]["primary"])
+    missing = json.loads(json.dumps(good))
+    del missing["roles"]["accent"]
+    with pytest.raises(PaletteError, match="accent"):
+        parse_palette(missing)
+    malformed = json.loads(json.dumps(good))
+    malformed["board_themes"]["slate"]["dark"] = "slate"
+    with pytest.raises(PaletteError, match="#rrggbb"):
+        parse_palette(malformed)
 
 
 def test_real_mp4_is_deterministic(tmp_path: Path) -> None:

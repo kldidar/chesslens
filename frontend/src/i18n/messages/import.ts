@@ -1,6 +1,5 @@
 /** Importing PGN: paste or upload, preview, choose, commit. */
 export const en = {
-  "import.eyebrow": "Import",
   "import.title": "Bring in a game",
   "import.lead": "Paste PGN text or upload a .pgn file. Files can hold up to 50 games; you choose which ones to keep.",
   "import.method": "Import method",

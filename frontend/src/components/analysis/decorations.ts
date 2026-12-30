@@ -4,9 +4,10 @@
  */
 import type { CSSProperties } from "react";
 import type { Translator } from "../../i18n/translate";
-import { CLASSIFICATION, isError } from "../../lib/classification";
+import { isError } from "../../lib/classification";
 import { checkedKingSquare, uciSquares } from "../../lib/chess";
 import type { GameDetail, MoveReport, PositionReport } from "../../lib/types";
+import { BOARD } from "../../styles/tokens.gen";
 import type { BoardView, Exploration } from "../../state/workspace";
 import { explorationFen } from "../../state/workspace";
 
@@ -24,15 +25,29 @@ export interface BoardDecorations {
   caption: string;
 }
 
+/** rgba() of a board token, for arrows and overlays the board library draws over the squares. */
+function withAlpha(hex: string, alpha: number): string {
+  const n = Number.parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+}
+
+/** Board arrows (DESIGN_DIRECTION §3.5): engine mint, refutation coral, exploration ink, drawn at 90 %. */
 export const ARROW = {
-  best: "rgba(63, 191, 143, 0.88)",
-  refutation: "rgba(239, 79, 86, 0.85)",
-  neutral: "rgba(122, 162, 255, 0.8)",
-  probe: "rgba(63, 191, 143, 0.75)",
+  best: withAlpha(BOARD["arrow-engine"], 0.9),
+  refutation: withAlpha(BOARD["arrow-refutation"], 0.9),
+  neutral: withAlpha(BOARD["arrow-exploration"], 0.85),
+  probe: withAlpha(BOARD["arrow-engine"], 0.75),
+  threat: withAlpha(BOARD["arrow-refutation"], 0.6),
 } as const;
 
-const LAST_MOVE = "rgba(232, 197, 108, 0.38)";
-const CHECK = "radial-gradient(circle, rgba(239,79,86,0.9) 0%, rgba(239,79,86,0.45) 45%, transparent 75%)";
+/** a1 is dark: a square is light when its file index and rank add up to an even number. */
+function isLightSquare(square: string): boolean {
+  return (square.charCodeAt(0) - 97 + Number(square[1])) % 2 === 0;
+}
+
+/** The last move and the check are solid colours per square tone, not one translucent overlay. */
+const lastMove = (square: string) => BOARD[isLightSquare(square) ? "highlight-light" : "highlight-dark"];
+const checked = (square: string) => BOARD[isLightSquare(square) ? "check-light" : "check-dark"];
 
 /** The parts of a game the board needs (a full game or the public, shared one). */
 export type BoardGame = Pick<GameDetail, "initial_fen" | "moves">;
@@ -48,13 +63,19 @@ function arrowFromUci(uci: string | null | undefined, color: string): BoardArrow
   return from === to ? null : { startSquare: from, endSquare: to, color };
 }
 
-function highlight(styles: Record<string, CSSProperties>, squares: string[], background: string) {
-  for (const sq of squares) styles[sq] = { ...styles[sq], background };
+function highlight(
+  styles: Record<string, CSSProperties>,
+  squares: string[],
+  background: string | ((square: string) => string),
+) {
+  for (const sq of squares) {
+    styles[sq] = { ...styles[sq], background: typeof background === "string" ? background : background(sq) };
+  }
 }
 
 function withCheck(fen: string, styles: Record<string, CSSProperties>) {
   const king = checkedKingSquare(fen);
-  if (king) styles[king] = { ...styles[king], backgroundImage: CHECK };
+  if (king) styles[king] = { ...styles[king], background: checked(king) };
 }
 
 export interface DecorationInput {
@@ -78,7 +99,7 @@ export function boardDecorations(input: DecorationInput): BoardDecorations {
   const exploreFen = explorationFen(exploration);
   if (exploration && exploreFen) {
     const last = exploration.moves.at(-1);
-    if (last) highlight(styles, uciSquares(last.uci), LAST_MOVE);
+    if (last) highlight(styles, uciSquares(last.uci), lastMove);
     withCheck(exploreFen, styles);
     const arrows: BoardArrow[] = [];
     const probe = showBestArrow ? arrowFromUci(input.probeBestUci, ARROW.probe) : null;
@@ -98,13 +119,13 @@ export function boardDecorations(input: DecorationInput): BoardDecorations {
     // Position before the move: what was played vs what the engine preferred.
     const fen = fenAtPly(game, ply - 1);
     const arrows: BoardArrow[] = [];
-    const playedColor = isError(move.classification) ? CLASSIFICATION[move.classification].hex : ARROW.neutral;
+    const playedColor = isError(move.classification) ? ARROW.refutation : ARROW.neutral;
     const best = move.best && move.best.uci !== move.played.uci ? arrowFromUci(move.best.uci, ARROW.best) : null;
     if (best) arrows.push(best);
     const played = arrowFromUci(move.played.uci, playedColor);
     if (played) arrows.push(played);
     for (const a of move.annotations.filter((x) => x.line === "best")) {
-      highlight(styles, a.squares, "rgba(63, 191, 143, 0.22)");
+      highlight(styles, a.squares, lastMove);
     }
     withCheck(fen, styles);
     const caption = best
@@ -114,7 +135,7 @@ export function boardDecorations(input: DecorationInput): BoardDecorations {
   }
 
   const fen = fenAtPly(game, ply);
-  if (gameMove) highlight(styles, uciSquares(gameMove.uci), LAST_MOVE);
+  if (gameMove) highlight(styles, uciSquares(gameMove.uci), lastMove);
   withCheck(fen, styles);
   const arrows: BoardArrow[] = [];
 
@@ -123,10 +144,10 @@ export function boardDecorations(input: DecorationInput): BoardDecorations {
     const refutation = arrowFromUci(reply, ARROW.refutation);
     if (refutation) arrows.push(refutation);
     for (const a of move.annotations.filter((x) => x.line === "played")) {
-      highlight(styles, a.squares, "rgba(239, 79, 86, 0.22)");
+      highlight(styles, a.squares, withAlpha(BOARD["arrow-refutation"], 0.28));
       for (const [from, to] of a.arrows) {
         if (!arrows.some((x) => x.startSquare === from && x.endSquare === to)) {
-          arrows.push({ startSquare: from, endSquare: to, color: "rgba(240, 136, 62, 0.7)" });
+          arrows.push({ startSquare: from, endSquare: to, color: ARROW.threat });
         }
       }
     }

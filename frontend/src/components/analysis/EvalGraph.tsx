@@ -5,6 +5,7 @@ import { useI18n } from "../../i18n/context";
 import { moveNumberLabel } from "../../lib/chess";
 import { CLASSIFICATION, isError } from "../../lib/classification";
 import { formatEval, mateSide, whiteWinPercent } from "../../lib/eval";
+import { cn } from "../../lib/format";
 import type { MoveReport, PositionReport } from "../../lib/types";
 import { useElementWidth } from "../../lib/useElementWidth";
 
@@ -23,8 +24,8 @@ export interface EvalGraphProps {
 
 /**
  * White's expected score per position (0–100, the same logistic the classifier uses), so a +2 and
- * a +20 position are both readable. Errors are marked in their classification colour; positions
- * with a forced mate are marked with a diamond on the winning edge.
+ * a +20 position are both readable. Errors are marked in their quality colour, ringed in the chart
+ * ring so they stay apart from the fills; positions with a forced mate get a diamond on the winning edge.
  */
 export function EvalGraph({ positions, moves, sans, initialFen, ply, onSeek }: EvalGraphProps) {
   const { t } = useI18n();
@@ -94,7 +95,7 @@ export function EvalGraph({ positions, moves, sans, initialFen, ply, onSeek }: E
   return (
     <div
       ref={ref}
-      className="relative w-full touch-none select-none rounded-xl focus-visible:outline-2"
+      className="relative w-full touch-none select-none rounded-md focus-visible:outline-2"
       role="slider"
       tabIndex={0}
       aria-label={t("graph.label")}
@@ -105,17 +106,12 @@ export function EvalGraph({ positions, moves, sans, initialFen, ply, onSeek }: E
       onKeyDown={onKeyDown}
     >
       {width > 0 && (
-        <svg width={width} height={HEIGHT} className="block" aria-hidden>
-          <defs>
-            <linearGradient id="eg-white" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#f1eee8" stopOpacity="0.92" />
-              <stop offset="1" stopColor="#dcd8d0" stopOpacity="0.85" />
-            </linearGradient>
-          </defs>
-          <rect x={0} y={0} width={width} height={HEIGHT} rx={12} fill="#1e232d" />
-          <path d={paths.area} fill="url(#eg-white)" clipPath="inset(0 round 12px)" />
-          <line x1={0} x2={width} y1={y(50)} y2={y(50)} stroke="#e2a63b" strokeOpacity={0.35} strokeDasharray="3 4" />
-          <path d={paths.line} fill="none" stroke="#b98224" strokeWidth={1.25} strokeOpacity={0.7} />
+        <svg width={width} height={HEIGHT} className="block overflow-hidden rounded-sm" aria-hidden>
+          {/* Black's share is the field; White's share rises from the bottom (chart tokens, DESIGN_SYSTEM §6). */}
+          <rect x={0} y={0} width={width} height={HEIGHT} className="fill-chart-black-fill" />
+          <path d={paths.area} className="fill-chart-white-fill" />
+          <line x1={0} x2={width} y1={y(50)} y2={y(50)} className="stroke-chart-baseline" strokeDasharray="3 3" />
+          <path d={paths.line} fill="none" className="stroke-chart-line" strokeWidth={1.25} />
 
           {mates.map((d) => {
             const side = mateSide(d.pos.eval);
@@ -125,17 +121,19 @@ export function EvalGraph({ positions, moves, sans, initialFen, ply, onSeek }: E
               <path
                 key={`m${d.ply}`}
                 d={`M${cx} ${cy - 4} L${cx + 4} ${cy} L${cx} ${cy + 4} L${cx - 4} ${cy} Z`}
-                fill={side === "white" ? "#0c0e13" : "#f1eee8"}
-                stroke="#e2a63b"
+                className={cn(
+                  "stroke-chart-baseline",
+                  side === "white" ? "fill-chart-black-fill" : "fill-chart-white-fill",
+                )}
                 strokeWidth={1}
               />
             );
           })}
 
-          <line x1={x(ply)} x2={x(ply)} y1={0} y2={HEIGHT} stroke="#efc062" strokeWidth={1.5} />
           {hover !== null && hover !== ply && (
-            <line x1={x(hover)} x2={x(hover)} y1={0} y2={HEIGHT} stroke="#9a9890" strokeOpacity={0.6} />
+            <line x1={x(hover)} x2={x(hover)} y1={0} y2={HEIGHT} className="stroke-chart-baseline" />
           )}
+          <line x1={x(ply)} x2={x(ply)} y1={0} y2={HEIGHT} className="stroke-chart-cursor" strokeWidth={1.5} />
 
           {markers.map((m) => {
             const d = data[m.ply];
@@ -146,14 +144,20 @@ export function EvalGraph({ positions, moves, sans, initialFen, ply, onSeek }: E
                 cx={x(m.ply)}
                 cy={y(d.win)}
                 r={m.classification === "inaccuracy" ? 3.5 : 4.5}
-                fill={CLASSIFICATION[m.classification].hex}
-                stroke="#0c0e13"
-                strokeWidth={1.5}
+                style={{ fill: CLASSIFICATION[m.classification].mark }}
+                className="stroke-chart-ring"
+                strokeWidth={2}
               />
             );
           })}
           {data[ply] && (
-            <circle cx={x(ply)} cy={y(data[ply].win)} r={5} fill="#efc062" stroke="#0c0e13" strokeWidth={2} />
+            <circle
+              cx={x(ply)}
+              cy={y(data[ply].win)}
+              r={5}
+              className="fill-chart-cursor stroke-chart-ring"
+              strokeWidth={2}
+            />
           )}
 
           <rect
@@ -178,12 +182,12 @@ export function EvalGraph({ positions, moves, sans, initialFen, ply, onSeek }: E
       )}
       {hover !== null && data[hover] && (
         <div
-          className="pointer-events-none absolute top-2 rounded-lg border border-white/10 bg-ink-950/90 px-2.5 py-1.5 text-xs shadow-lg backdrop-blur"
+          className="pointer-events-none absolute top-2 rounded-sm border border-hairline bg-raised px-2.5 py-1.5 text-caption shadow-popover"
           style={{ left: Math.min(Math.max(8, x(hover) - 60), Math.max(8, width - 128)) }}
           aria-hidden
         >
-          <div className="font-medium text-fog-100">{label(hover)}</div>
-          <div className="font-mono text-fog-300 tabular">{formatEval(data[hover].pos.eval)}</div>
+          <div className="font-medium text-primary">{label(hover)}</div>
+          <div className="font-mono text-secondary">{formatEval(data[hover].pos.eval)}</div>
         </div>
       )}
       <span className="sr-only" aria-live="polite">

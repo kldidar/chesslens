@@ -7,7 +7,6 @@ export const ru: Russian<typeof en> = {
   "landing.openGames": "Открыть мои партии",
   "landing.signIn": "Войти",
   "landing.getStarted": "Начать",
-  "landing.eyebrow": "Анализ шахматных партий",
   "landing.headline": "Смотрите дальше <accent>ходов.</accent>",
   "landing.lead":
     "ChessLens превращает PGN в проверенную движком историю вашей партии: где она переломилась, что вы упустили и каким было сильнейшее продолжение на самом деле.",

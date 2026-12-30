@@ -8,7 +8,10 @@ export interface SegmentOption<T extends string> {
   disabled?: boolean;
 }
 
-/** Accessible single-choice segmented control (WAI-ARIA radio group with roving focus). */
+/**
+ * A single choice among two to four short options (WAI-ARIA radio group with roving focus). The chosen
+ * segment is raised and outlined in the control colour, so the state does not rest on a tint alone.
+ */
 export function Segmented<T extends string>({
   value,
   onChange,
@@ -50,7 +53,7 @@ export function Segmented<T extends string>({
       role="radiogroup"
       aria-label={label}
       onKeyDown={onKeyDown}
-      className={cn("inline-flex rounded-xl border border-white/10 bg-ink-950/60 p-1", className)}
+      className={cn("inline-flex gap-0.5 rounded-md border border-control p-0.5", className)}
     >
       {options.map((option, i) => {
         const checked = option.value === value;
@@ -69,11 +72,11 @@ export function Segmented<T extends string>({
             title={option.description}
             onClick={() => onChange(option.value)}
             className={cn(
-              "flex-1 rounded-lg font-medium whitespace-nowrap transition-colors duration-150 disabled:opacity-40",
-              size === "sm" ? "px-2.5 py-1 text-xs" : "px-3.5 py-1.5 text-sm",
+              "inline-flex flex-1 items-center justify-center gap-1.5 rounded-sm font-medium whitespace-nowrap transition-colors disabled:opacity-40",
+              size === "sm" ? "h-6 px-2 text-caption" : "h-7 px-2.5 text-label",
               checked
-                ? "bg-white/[0.1] text-fog-100 shadow-[0_1px_0_0_rgb(255_255_255/0.08)_inset]"
-                : "text-fog-400 hover:text-fog-200",
+                ? "bg-raised text-primary ring-1 ring-control ring-inset"
+                : "text-secondary hover:bg-raised hover:text-primary",
             )}
           >
             {option.label}

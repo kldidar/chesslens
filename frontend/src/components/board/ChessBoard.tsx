@@ -4,7 +4,11 @@ import { Chessboard, type PieceRenderObject } from "react-chessboard";
 import { tryMove, type LegalMoveResult } from "../../lib/chess";
 import { BOARD_THEMES } from "../../lib/theme";
 import type { BoardTheme, Side } from "../../lib/types";
+import { BOARD } from "../../styles/tokens.gen";
 import type { BoardArrow } from "../analysis/decorations";
+
+/** The square picked for a click-move: an inset ring in the engine mint, visible on both square tones. */
+const SELECTED_RING = `inset 0 0 0 3px ${BOARD["arrow-engine"]}`;
 
 const PIECE_CODES = ["wP", "wN", "wB", "wR", "wQ", "wK", "bP", "bN", "bB", "bR", "bQ", "bK"] as const;
 
@@ -60,7 +64,7 @@ export function ChessBoard({
     if (!selected) return squareStyles;
     return {
       ...squareStyles,
-      [selected]: { ...squareStyles[selected], boxShadow: "inset 0 0 0 3px rgba(239,192,98,0.9)" },
+      [selected]: { ...squareStyles[selected], boxShadow: SELECTED_RING },
     };
   }, [selected, squareStyles]);
 
@@ -74,7 +78,9 @@ export function ChessBoard({
 
   return (
     <figure className="m-0 w-full">
-      <div className="aspect-square w-full overflow-hidden rounded-xl shadow-[0_30px_60px_-30px_rgb(0_0_0/0.8)] ring-1 ring-black/40">
+      {/* Radius 0 and a 1 px frame in the control colour (DESIGN_DIRECTION §2, §5): the light squares are
+          only 1.16:1 against the Paper canvas, so the frame is what draws the board's edge there. */}
+      <div className="aspect-square w-full overflow-hidden outline-1 outline-control">
         <Chessboard
           options={{
             id,
@@ -87,7 +93,7 @@ export function ChessBoard({
             darkSquareStyle: { backgroundColor: colours.dark },
             lightSquareNotationStyle: { color: colours.dark, fontWeight: 600, fontSize: "11px" },
             darkSquareNotationStyle: { color: colours.light, fontWeight: 600, fontSize: "11px" },
-            dropSquareStyle: { boxShadow: "inset 0 0 0 3px rgba(239,192,98,0.75)" },
+            dropSquareStyle: { boxShadow: SELECTED_RING },
             animationDurationInMs: reduced ? 0 : 180,
             showAnimations: !reduced,
             allowDragging: Boolean(onMove),

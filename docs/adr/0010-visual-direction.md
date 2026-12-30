@@ -39,6 +39,8 @@ The full specification is `docs/design/DESIGN_DIRECTION.md`. In short:
 7. **`docs/design/tokens.draft.json` is the single source of values.** It stores its own contrast and
    colour-vision checks, and `frontend/tooling/design-tokens.test.ts` enforces them in the frontend
    test run. Day 10 generates the CSS from it, and the video renderer reads the same values (DUP-1).
+   _Day 10 renamed it `docs/design/tokens.json` and generates the CSS, the icons and the renderer's palette
+   from it (ADR-0016)._
 
 ## Consequences
 * Day 10 changes every screen's colours and fonts at once. Because the tokens are tested before any

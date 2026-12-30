@@ -16,7 +16,7 @@ export const cache = join(tmpdir(), "chesslens-design-board");
 const require = createRequire(join(repo, "frontend/package.json"));
 export const { chromium } = require("playwright");
 
-export const tokens = JSON.parse(readFileSync(join(repo, "docs/design/tokens.draft.json"), "utf8"));
+export const tokens = JSON.parse(readFileSync(join(repo, "docs/design/tokens.json"), "utf8"));
 
 // ---------- fonts ----------
 function fontPackage(name, version) {

@@ -1,7 +1,7 @@
 # ChessLens — Project State
 
-_Last updated: 2026-12-30 · after **Day 09** of the 54-day roadmap · `main` on GitHub at `ab57f34`
-(Days 01–08 merged: PR #5 to #10); Day 09 is on the branch `roadmap/day-09`_
+_Last updated: 2026-12-30 · after **Day 10** of the 54-day roadmap · `main` on GitHub at `91dbeef`
+(Days 01–09 merged: PR #5 to #11); Day 10 is on the branch `roadmap/day-10`_
 
 This is the single current status source. The plan and per-day status are in
 [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md), the daily history is in [DAY_LOG.md](DAY_LOG.md), and
@@ -9,7 +9,7 @@ the starting point is recorded in [docs/audits/BASELINE_AUDIT.md](docs/audits/BA
 
 ## Current position
 
-* **Roadmap:** Days 01–09 are **DONE**. **Next: Day 10**, design system implementation.
+* **Roadmap:** Days 01–10 are **DONE**. **Next: Day 11**, the application shell and navigation.
 * **Distribution intent (owner, 2026-12-23):** a portfolio project published as open source. ChessLens's
   own code is MIT; third-party licences and open legal questions are in `docs/licensing.md` (ADR-0008).
 * **Audience and languages (owner, 2026-12-26):** coaches are a primary audience next to players;
@@ -17,8 +17,11 @@ the starting point is recorded in [docs/audits/BASELINE_AUDIT.md](docs/audits/BA
 * **Interface languages (Day 09):** the whole interface is in English and Russian (ADR-0015). The language
   follows the browser; `?lang=ru` or `?lang=en` in the address picks one and remembers it on the device until
   Day 11 adds the switch and the account setting. How to add a string: `docs/frontend/FOUNDATION.md` §7.
-* **Visual direction (Day 04):** `docs/design/DESIGN_DIRECTION.md` and ADR-0010. The token values in
-  `docs/design/tokens.draft.json` are a tested draft until Day 10 implements them.
+* **Visual direction (Day 04):** `docs/design/DESIGN_DIRECTION.md` and ADR-0010.
+* **Design system (Day 10):** `docs/design/DESIGN_SYSTEM.md` and ADR-0016. Every value comes from
+  `docs/design/tokens.json`; `npm run tokens` in `frontend/` regenerates the CSS, the TypeScript values, the
+  favicon set and the video renderer's palette. Graphite and Paper themes with an Appearance setting
+  (Graphite, Paper, System) stored on the device. The living reference is `/design` in the app.
 * **Screen layouts and behaviour (Day 05):** `docs/design/SCREEN_MAP.md`, `docs/design/INTERACTION_SPEC.md`
   and ADR-0011, with 21 prototype captures in `docs/design/prototypes/screens/`. Every screen built from
   Day 10 on follows them.
@@ -31,12 +34,13 @@ the starting point is recorded in [docs/audits/BASELINE_AUDIT.md](docs/audits/BA
 | Day | Result | Evidence |
 |---|---|---|
 | 01 | Baseline recorded: environment, structure, checks, UI, findings, gaps per day | `docs/audits/BASELINE_AUDIT.md`, `docs/audits/BASELINE_TEST_REPORT.md` |
+| 10 | The design system built from the tokens. A generator of our own writes Tailwind 4 theme variables for Graphite, Paper and System, the values JavaScript needs, the favicon set from one drawing of mark B, and the video renderer's palette; a test fails when a committed output drifts. Tailwind's default palette, type scale, radii and shadows are removed, and a guard test fails on any default or pre-Day-10 class, gradient, looping animation, eyebrow or hard-coded colour. Appearance (Graphite, Paper, System) per device, applied before the first paint; share pages follow the system. Geologica and Literata replace Inter and Fraunces. New primitives: fields, menu, tooltip, tabs, dialog, panel, layout, reticle, appearance switch, board theme preview; badge tones with fixed meanings. Every screen migrated; board decorations and charts drawn from board and chart roles (F-10-1: the Paper chart baseline was 2.67:1 on the dark fill, now 4.93:1). The video renderer reads the same palette (DUP-1). Header overflow at 768–1024 px removed (UI-1) and at 320–390 px on signed-in pages (UI-1b). Gallery at `/design` in both languages. Frontend tests 1,543 → 1,800; backend 325 → 329; E2E passed. | ADR-0016, `docs/design/DESIGN_SYSTEM.md`, `docs/design/tokens.json`, `frontend/tooling/tokens.ts`, `frontend/tooling/design-system.test.ts`, `frontend/src/components/ui/`, `frontend/src/lib/appearance.ts`, `frontend/src/pages/DesignSystemPage.tsx`, `backend/apps/video_rendering/palette.py` |
 | 09 | The frontend foundation verified (Vite 8, strict TypeScript, lazy routes, route error element, API client, TanStack Query rules, one zustand store) and its gaps closed. Prettier formats the code and CI checks it. A typed message catalogue of our own (664 messages, no new dependency): a misspelt key, a missing value or a missing Russian plural form fails the typecheck, and `chesslens/no-ui-literals` fails a hard-coded string. Every screen moved to it, so the app works fully in Russian; Russian loads as its own 16.8 kB (gzip) chunk before the first paint. Numbers and dates through `Intl` in the reader's locale, evaluations keep the point. API errors are shown by code, never the server's English. Insights sentences are rebuilt from the numbers in the reader's language. The shell shows what part of the server is down, from `/api/health/ready/`. The build fails on an exposed `VITE_*` variable or a secret value in the bundle. Frontend tests 76 → 1,543 (1,329 per-message catalogue checks); the E2E journey passed. | ADR-0015, `docs/frontend/FOUNDATION.md`, `frontend/src/i18n/`, `frontend/tooling/eslint-plugin-chesslens.js`, `frontend/tooling/client-env-guard.ts`, `frontend/src/components/layout/ServiceStatus.tsx`, `frontend/.prettierrc.json` |
 | 08 | The schema documented and tightened. `docs/database/SCHEMA.md` has a diagram generated from the models (a test fails on drift), ownership, deletion and retention, constraints, indexes, copied values with their reasons, measured sizes and the migration rules. BF-2 fixed: a video file is removed when its row goes, by any cascade, once the delete commits; the hourly purge removes older orphans. 25 check constraints, among them the evaluation invariants and "engine-checked only on finished text", which found a real bug on its first run: a re-queued explanation kept presenting its old text as checked. Indexes 63 → 45, tested so every foreign key leads an index and none repeats another. Seven cross-table ownership rules, with `manage.py check_ownership`. Migrations round-tripped in a throwaway database. PGN imports stored at 31% of their size. 39 new backend tests; E2E passed. | ADR-0014, `docs/database/SCHEMA.md`, `backend/tests/test_schema.py`, `backend/tools/schema_diagram.py`, `backend/apps/video_rendering/signals.py`, `backend/apps/common/integrity.py` |
 | 07 | User access made real and tested. Password reset by email, optional (`EMAIL_URL`; 503 without it): a link valid once for one hour, token in the URL fragment, the same answer for every address, at most 3 emails an hour per address, plain-text EN/RU. Password change in Settings; a reset or change ends the other sessions. Rate limits no longer trust a client-chosen `X-Forwarded-For` (R-19), and 10 failures pause sign-in for an address for 15 minutes (R-20). A CSRF failure is JSON `csrf_failed` everywhere (API-4) and the SPA retries once with a fresh token. `__Host-sessionid` with Secure cookies; lower-case email as a DB constraint; a concurrent duplicate sign-up is a 400, not a 500. Every view fetches private objects with `owned_or_404`, and an access matrix checks every route in the contract: anonymous → 401, another user's identifiers → 404 with nothing changed. 117 new backend and 14 frontend tests; the recovery E2E passed against a real worker. | ADR-0013, `backend/apps/users/services.py`, `backend/apps/common/permissions.py`, `backend/tests/test_auth.py`, `backend/tests/test_access_control.py`, `frontend/src/pages/ForgotPasswordPage.tsx`, `frontend/src/pages/ResetPasswordPage.tsx`, `frontend/e2e/account.spec.ts` |
 | 06 | The backend foundation verified (settings from the environment, health probes, error envelope, request-ID logging with secret redaction, CSRF/CORS, owner-scoped views) and its gaps closed: 401 with a challenge for "not signed in" everywhere (API-3), one shape for validation `details` (API-5), every list paginated with the SPA following pages (API-2), no API version in release 1 by decision (API-6). Production settings now refuse to load without `DJANGO_ALLOWED_HOSTS`. 18 new backend tests and 2 frontend tests; the E2E journey passed against a local stack. | ADR-0012, `backend/apps/common/authentication.py`, `backend/apps/common/api.py`, `backend/tests/test_api_conventions.py`, `backend/tests/test_settings_validation.py`, `frontend/src/lib/api.ts`, `docs/api/API_CONTRACT.md` |
 | 05 | The four core screens (landing, game library, Analysis Studio in replay, a critical blunder) prototyped as CSS from the tokens with real Stockfish analyses, captured at 1440, 834 and 390 px in English and Russian, plus Paper at 1280 × 720 for projectors. The renderer fails on sideways scrolling at every breakpoint edge. The navigation model, the three-column Studio and the bottom sheets decided. Nine findings, among them the Paper timeline contrast (1.06:1) and the F shortcut that fails with a Russian keyboard layout. | `docs/design/SCREEN_MAP.md`, `docs/design/INTERACTION_SPEC.md`, ADR-0011, `docs/design/prototypes/`, `docs/design/tools/render-screens.mjs`, `docs/design/tools/export_analysis.py` |
-| 04 | Visual direction "The Chess Observatory": signal-mint accent chosen on colour-vision margins; Graphite and Paper themes; Geologica, Literata and JetBrains Mono with Latin and Cyrillic checked in the font files; the lens reticle as the signature and the new mark; board, icon, chart and motion language. A tested tokens draft (57 stored checks). A reference board with five plates rendered from a real analysis. The piece licence traced to the author's own BSD-3 revisions. | `docs/design/DESIGN_DIRECTION.md`, `docs/design/REFERENCE_BOARD.md`, `docs/design/tokens.draft.json`, `frontend/tooling/design-tokens.test.ts`, `PRODUCT.md`, ADR-0009, ADR-0010 |
+| 04 | Visual direction "The Chess Observatory": signal-mint accent chosen on colour-vision margins; Graphite and Paper themes; Geologica, Literata and JetBrains Mono with Latin and Cyrillic checked in the font files; the lens reticle as the signature and the new mark; board, icon, chart and motion language. A tested tokens draft (57 stored checks). A reference board with five plates rendered from a real analysis. The piece licence traced to the author's own BSD-3 revisions. | `docs/design/DESIGN_DIRECTION.md`, `docs/design/REFERENCE_BOARD.md`, `docs/design/tokens.json` (then `tokens.draft.json`), `frontend/tooling/design-tokens.test.ts`, `PRODUCT.md`, ADR-0009, ADR-0010 |
 | 03 | Product scope written from the code: 11 screens and 12 flows with purpose, data source, permissions and states; R1 versus later; an initial acceptance checklist. API contract for all 31 routes with resource shapes and an error catalogue, kept in sync by a test. Found API-1…API-6 and BF-2. | `docs/product/USER_FLOWS.md`, `docs/api/API_CONTRACT.md`, `backend/tests/test_api_contract.py` |
 | 02 | Architecture documented (queues, storage abstraction, deployment assumptions, module map). Licensing decided (MIT plus a full third-party inventory). Risk register created. Browser licence notices and a copyleft build gate added. The pip-audit failure handled by a self-expiring exception. | `ARCHITECTURE.md`, `docs/licensing.md`, `docs/adr/0008-licensing-and-distribution.md`, `docs/RISK_REGISTER.md`, `LICENSE`, `frontend/tooling/third-party-licenses.ts`, `backend/tools/pip_audit_gate.py` |
 
@@ -71,7 +75,7 @@ the starting point is recorded in [docs/audits/BASELINE_AUDIT.md](docs/audits/BA
 
 ## In progress
 
-Nothing. Day 09 is closed; Day 10 has not started.
+Nothing. Day 10 is closed; Day 11 has not started.
 
 ## Blocked / decisions needed from the owner
 
@@ -81,8 +85,8 @@ Nothing. Day 09 is closed; Day 10 has not started.
   so CI runs on GitHub. **Standing approval (owner, 2026-12-30):** once every CI check of a day's pull
   request is green, it is merged without asking again (a merge commit; the branch is kept). A red check is
   fixed first; nothing is merged red. PR #6 (Days 03–04), PR #7 (Day 05), PR #8 (Day 06), PR #9
-  (Day 07) and PR #10 (Day 08) were merged this way, as `5fb7eb5`, `1fcf19b`, `79c7409`, `9960201` and
-  `ab57f34`. The connection to GitHub from this machine is unreliable (refused or TLS resets
+  (Day 07), PR #10 (Day 08) and PR #11 (Day 09) were merged this way, as `5fb7eb5`, `1fcf19b`, `79c7409`,
+  `9960201`, `ab57f34` and `91dbeef`. The connection to GitHub from this machine is unreliable (refused or TLS resets
   at times), so pushes and API calls are retried.
 * **Q4 and the design questions were decided on 2026-12-27** (the owner delegated them): mark B; the
   projector or shared screen is a supported setting, with a Paper pass at 1280×720 in the Day 49 audit;
@@ -96,12 +100,13 @@ Nothing. Day 09 is closed; Day 10 has not started.
 | ID | Issue | Planned |
 |---|---|---|
 | BF-1 | Pillow 13.0.0 CVE-2026-137940 (ImageMath; not reachable in ChessLens; no fix released). **Handled on Day 02:** CI runs `tools/pip_audit_gate.py`, which accepts only this finding and fails once a fix ships (R-03). | Closes when Pillow ships a fix |
-| UI-1 | Every signed-in page overflows by 254 px at 768 px (app header) | Day 11 |
-| UI-1b | 1 px overflow at 390 px on signed-in pages, 4 px on the landing page | Day 11 / 49 |
+| UI-1 | **Fixed on Day 10:** the app header overflowed by 268, 202 and 20 px at 768, 834 and 1024 px; now 0 on every signed-in page at 320, 390, 768, 1024 and 1440 px. The shell itself is rebuilt on Day 11 (bottom tab bar on phones). | Day 11 |
+| UI-1b | **Mostly fixed on Day 10:** 0 at 390 px everywhere. Left: the English landing header overflows by 5 px at 320 px (0 from 360 px, and 0 in Russian). | Day 11 / 49 |
 | UI-2 | At 1440×900, opening a key moment scrolls the board out of view. The Day 05 layout (ADR-0011) removes the cause: the moment panel has its own column | Day 34 / 36 |
 | UI-3 | The F (flip) shortcut tests `event.key`, so it does nothing with a Russian keyboard layout. Found on Day 05 (F-05-2) | Day 28 |
 | D-1/D-2 | **Partly fixed on Day 02:** `ARCHITECTURE.md` corrected, `docs/licensing.md` written, and the dangling `docs/testing.md` reference removed. Still missing: a consolidated `docs/security.md`. | Day 51 / 53 |
 | BF-2 | **Fixed on Day 08 (ADR-0014).** Deleting a game used to leave its MP4 files in storage. Files now follow their rows on every cascade, and the hourly purge removes files orphaned before the fix (the local database had one, from 2026-12-16). | — |
+| DUP-1 | **Colours resolved on Day 10:** the video renderer reads `palette.json`, generated from the tokens. Still different in videos: the fonts (Inter and Fraunces, no Cyrillic), the old ring mark in the frame, and the composition. | Day 44 |
 | I18N-1 | Text written by the server is still English in a Russian interface: DRF field validation messages such as the password rules, coach explanations and their difficulty reason, motif descriptions in a moment, featured-moment kinds in the video studio and the text inside a rendered video (ADR-0015). | Day 11 / 38–39 / 44 |
 | R-21 | The shared engine cache (`PositionEvaluation`) never expires; about 730 bytes per distinct position (Day 08). | Day 25 |
 | API-1 | Contract issue found on Day 03 (details in `docs/api/API_CONTRACT.md` §5): GET probes bypass the probe throttle (R-17). API-2, 3, 5 and 6 were resolved on Day 06 (ADR-0012), API-4 on Day 07 (ADR-0013). | Day 25 |
@@ -111,11 +116,12 @@ Nothing. Day 09 is closed; Day 10 has not started.
 | — | No live LLM call has been made (no API key in this environment); providers are tested with mocked clients | Day 37 / 38 |
 | — | python-chess's engine thread is non-daemon. Scripts using the engine must call `shutdown_engine()`; Celery does this on worker shutdown, and pytest uses a session fixture. | — |
 
-## Test status (2026-12-30, Day 09 working tree)
+## Test status (2026-12-30, Day 10 working tree)
 
 * **Backend:**
-  * 325/325 pytest on Day 08 (real PostgreSQL, Stockfish 17.1 and FFmpeg); Day 09 changed no backend
-    code, and CI runs the suite on the pull request. The suite includes:
+  * 329/329 pytest (real PostgreSQL, Stockfish 17.1 and FFmpeg). The suite includes:
+    * 4 tests for the video palette (Day 10): `render.py` has no colour values, its colours are the
+      Graphite tokens, a rendered frame uses them, and a missing or malformed colour is refused;
     * a render-twice SHA-256 determinism check of a real MP4;
     * 7 tests for the pip-audit gate;
     * 3 API-contract tests, checked against deliberate mutations of the contract;
@@ -131,20 +137,25 @@ Nothing. Day 09 is closed; Day 10 has not started.
       the seven ownership rules; PGN compression; the diagram against the models. Checked against
       breakage: without the file-cleanup receiver 3 fail; an added repeated index and a dropped
       foreign-key index are each caught;
-  * ruff and mypy (strict, 97 files) clean, migrations up to date, bandit (`apps config tools`) clean;
+  * ruff and mypy (strict, 98 files) clean, migrations up to date, bandit (`apps config tools`) clean;
   * the dependency audit gate passes, with one accepted finding (R-03).
 * **Frontend:**
-  * 1,543/1,543 vitest in 28 files. 1,329 are per-message catalogue checks (same keys, placeholders and
-    tags in both languages, `{count}` in every Russian plural form, nothing left untranslated). The rest
-    include 5 for the licence-notice tooling, 8 for the design tokens, 2 for `api.getAll` (Day 06), 14 for
+  * 1,800/1,800 vitest in 33 files. 1,527 are per-message catalogue checks (same keys, placeholders and
+    tags in both languages, `{count}` in every Russian plural form, nothing left untranslated). From
+    Day 10: 10 for the token generator's outputs and icons, 17 for the design-system guard, 13 for the
+    Appearance setting and its boot script, 15 for the keyboard and ARIA behaviour of the primitives, 4 for
+    the gallery. The rest include 5 for the licence-notice tooling, 8 for the design tokens' contrast
+    rules, 2 for `api.getAll` (Day 06), 14 for
     the CSRF retry, the reset-link parsing and the account screens (Day 07), and from Day 09: the
     translator, formatters, error mapping, language choice and provider, 21 for the lint rule, 8 for the
     client environment guard (three of them real builds), 10 for the health check and banner, and Russian
     renderings of the workspace captions, evaluations and Insights;
   * typecheck, lint, `format:check` and build clean;
   * `npm audit` (production, high) clean;
-  * the build writes `third-party-licenses.txt` (35 packages, all permissive).
-* **E2E:** on Day 09 the journey passed (22.9 s) and `account.spec.ts` was skipped (no `E2E_MAIL_DIR`).
+  * the build writes `third-party-licenses.txt` (35 packages, all permissive). Entry chunk 444.3 kB
+    (141.0 kB gzip), CSS 57.6 kB (13.9 kB gzip), Russian 75.8 kB, the gallery 27.3 kB.
+* **E2E:** on Day 10 the journey passed (19.8 s) and `account.spec.ts` was skipped (no `E2E_MAIL_DIR`);
+  a 53 s MP4 rendered through the API used the new palette. On Day 09 the journey passed in 22.9 s.
   Both specs passed on Day 08 (27.8 s; on Day 07 in 32.1 s) against a local stack: Django, both Celery workers and the
   Vite dev server, because Docker's WSL integration was off. `account.spec.ts` (Day 07) reads the reset
   email the real worker wrote to a folder (`E2E_MAIL_DIR`), and is skipped, saying why, without one. On Day 02 it also passed against the Docker stack,
@@ -187,19 +198,19 @@ Nothing. Day 09 is closed; Day 10 has not started.
    In debug, reset emails are printed to the first worker's log. For the account E2E, start that worker
    with `EMAIL_URL=filemail:////absolute/folder` and run Playwright with `E2E_MAIL_DIR=/absolute/folder`.
 4. In `frontend/`, run `npx vite`. Open http://127.0.0.1:5173/?lang=ru for the Russian interface
-   (`?lang=en` switches back).
+   (`?lang=en` switches back). The design system's gallery is at http://127.0.0.1:5173/design.
+5. After changing `docs/design/tokens.json`, run `npm run tokens` in `frontend/` and commit the generated
+   files.
 
 ## Next task
 
-**Day 10 — Design system implementation.** Goal: turn the visual direction into reusable UI foundations.
-* Tokens, typography, buttons, fields, menus, tooltips, tabs, panels, dialogs, badges, skeletons, empty and
-  error states, responsive layout primitives; a board theme preview and chart styling; focus states and a
-  reduced-motion policy.
-* Known gaps: primitives exist, but there is no `DESIGN_SYSTEM.md` or gallery, and the video renderer
-  repeats the colours (DUP-1). Implement `docs/design/tokens.draft.json` (both themes, an Appearance
-  setting); Geologica and Literata replace Inter and Fraunces; remove `.eyebrow` and the ★ ✓ glyph icons;
-  the final mark and favicon from draft B. Add `type.lead` (F-05-5) and `layout.studio-moves`;
-  `layout.studio-panel` becomes a minimum (F-05-9). New strings go in the catalogue in both languages.
-* Deliverables: `DESIGN_SYSTEM.md` and a component gallery page.
-* Acceptance: components use shared tokens; keyboard focus and contrast are checked; the system looks
-  cohesive at all three viewport sizes.
+**Day 11 — Application shell and navigation.** Goal: build the usable product frame.
+* Responsive navigation, an account menu, the top-bar strategy, page containers, breadcrumbs where they
+  help, global notifications and route-level loading states, without an admin-template look.
+* Known gaps and inputs: build the shell from SCREEN_MAP §2 (ADR-0011): the top bar from 768 px, a bottom
+  tab bar below it, a studio bar below 640 px. The language switch and the account language (ADR-0009);
+  the Appearance switch joins it in the shell. Use the Day 10 primitives (`Menu`, `Container`,
+  `PageHeader`, `Notice`) and keep UI-1 at 0 px; the English landing header still overflows by 5 px at
+  320 px (UI-1b).
+* Deliverables: the shell for the dashboard, analysis, video and settings routes.
+* Acceptance: navigation works with keyboard and touch; the layout does not jump or overflow on mobile.

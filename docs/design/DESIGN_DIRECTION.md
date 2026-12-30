@@ -1,14 +1,15 @@
 # ChessLens design direction: The Chess Observatory
 
-_Roadmap Day 04 · 2026-12-26. This direction feeds the Day 05 wireframes. The token values are a draft
-until Day 10 implements them. It expands the brief in `IMPLEMENTATION_PLAN.md` §2 and replaces the
+_Roadmap Day 04 · 2026-12-26. This direction feeds the Day 05 wireframes. Day 10 (2026-12-30) implemented
+the tokens; how they are built and used in code is in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md). It expands the brief in `IMPLEMENTATION_PLAN.md` §2 and replaces the
 direction that until now existed only in `frontend/src/styles/index.css`._
 
 | Source | What it holds |
 |---|---|
 | [`PRODUCT.md`](../../PRODUCT.md) | Who ChessLens is for, where they use it, what it must never do |
 | This file | How ChessLens looks and behaves, and why |
-| [`tokens.draft.json`](tokens.draft.json) | Every value: colours, type, space, radii, motion, layout. DTCG-style, with aliases |
+| [`tokens.json`](tokens.json) | Every value: colours, type, space, radii, motion, layout. DTCG-style, with aliases |
+| [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) | How the tokens become code: the generator, the themes, the components, the rules, and the `/design` gallery |
 | [`frontend/tooling/design-tokens.test.ts`](../../frontend/tooling/design-tokens.test.ts) | The contrast and colour-vision checks stored in the tokens file. They fail the frontend test run if a value drifts |
 | [`REFERENCE_BOARD.md`](REFERENCE_BOARD.md) | The references studied, what was taken from each, and the rendered plates in [`board/`](board/) |
 | [ADR-0010](../adr/0010-visual-direction.md), [ADR-0009](../adr/0009-interface-languages.md) | The decisions in short form: visual direction; English and Russian |
@@ -83,7 +84,7 @@ shadows.
 | `quality.mistake` | `#f3a951` | `#a94e00` | Also `state.warning` |
 | `quality.blunder` | `#ed756a` | `#9c1b1b` | Also `state.critical` |
 
-Exact values, aliases and their OKLCH sources are in `tokens.draft.json`.
+Exact values, aliases and their OKLCH sources are in `tokens.json`.
 [Plate 01](board/01-colour-roles.png) shows them side by side.
 
 ### 3.2 Rules
@@ -121,7 +122,7 @@ under deuteranopia. Mint's worst case is 3.6 better than the best lime's. The te
 
 ### 3.4 Verified thresholds
 
-Each check below is stored in `tokens.draft.json` under `$extensions["chesslens.checks"]` (37 contrast
+Each check below is stored in `tokens.json` under `$extensions["chesslens.checks"]` (37 contrast
 checks and 20 distinctness checks) and enforced by the tokens test. A mutation test makes sure the checks
 can fail. "Worst" is the lowest value across the four surfaces of the theme.
 
@@ -177,7 +178,7 @@ clean, and the rail shares its tick style with the evaluation timeline's ply rul
 | Measurement and notation | **JetBrains Mono Variable** | Evaluations, engine lines, FEN, PGN, UCI, coordinates, ply numbers, clocks | Never used as decoration or to look technical |
 
 Text is sentence case everywhere. There are no tracked capitals and no small "eyebrow" labels above
-headings; today's `.eyebrow` class is removed on Day 10.
+headings; the old `.eyebrow` class was removed on Day 10.
 
 Moves are shown in English SAN in both interface languages (ADR-0009). Engine lines and FEN use the mono
 face, because they are read in columns. Moves in the move list use Geologica with tabular figures,
@@ -193,16 +194,16 @@ letters common in player names (ł, ő, ș, ğ, ž and others).
 | Face | Licence | Cyrillic | `tnum` | Verdict |
 |---|---|---|---|---|
 | **Geologica** | OFL-1.1 | Full | Yes | **Chosen for the UI.** Slightly squared, technical forms that suit an instrument; clear at 13–14 px; strong at display sizes. Weight axis 100–900 |
-| Inter (current) | OFL-1.1 | Full | Yes | Replaced. Excellent, but it is the default face of the generic dashboard look this direction avoids. Its `cv11` and `ss01` settings in today's CSS do nothing: the Fontsource subsets do not include those features |
+| Inter (until Day 10) | OFL-1.1 | Full | Yes | Replaced. Excellent, but it is the default face of the generic dashboard look this direction avoids. Its `cv11` and `ss01` settings in today's CSS do nothing: the Fontsource subsets do not include those features |
 | Onest | OFL-1.1 | Full | Yes | Runner-up. Friendlier, less precise |
 | Golos Text | OFL-1.1 | Full | Yes (and `lnum`) | Good Cyrillic, but the weight axis starts at 400, so there is no light weight for large display text |
 | Commissioner, Manrope | OFL-1.1 | Full | Yes | Capable, but without a distinct character at UI sizes |
 | Wix Madefor Text | OFL-1.1 | Full | **No** | Rejected: no tabular figures |
 | **Literata** | OFL-1.1 | Full | Yes (and `lnum`) | **Chosen for prose.** Designed for long reading on screens, with first-class Cyrillic |
 | Source Serif 4, Piazzolla, Brygada 1918 | OFL-1.1 | Full | Yes | Good alternatives. Literata reads best at 16 px on both themes |
-| Fraunces (current) | OFL-1.1 | **None** | — | Dropped: Russian text would fall back to another face |
+| Fraunces (until Day 10) | OFL-1.1 | **None** | — | Dropped: Russian text would fall back to another face |
 | Newsreader | OFL-1.1 | **None** | — | Rejected for the same reason |
-| **JetBrains Mono** (current) | OFL-1.1 | Full | n/a (monospaced) | **Kept** for measurement and notation |
+| **JetBrains Mono** | OFL-1.1 | Full | n/a (monospaced) | **Kept** for measurement and notation |
 | Martian Mono | OFL-1.1 | Full | n/a | Rejected: too wide for engine lines in a 380 px panel |
 
 Fonts are self-hosted from the `@fontsource-variable/*` packages, so the app makes no requests to a
@@ -302,7 +303,9 @@ The evaluation timeline is the product's main chart, and it is drawn as an instr
 * **Black's side of the plot depends on the theme** (Day 05, finding F-05-1). On Graphite it is
   `bg.sunken`. On Paper, `bg.sunken` (`#ede9e1`) is only 1.06:1 from the light-square fill, and the
   chart vanished on a projector; there Black's side takes `square.dark` (2.64:1, the board's own square
-  contrast), the baseline takes `text.secondary` and the marks get a white ring.
+  contrast), the baseline takes `text.secondary` and the marks get a white ring. Day 10 measured that
+  baseline at 2.67:1 on the dark fill and moved it to `text.primary` (finding F-10-1). The plot's colours
+  are the `chart.*` tokens of each theme (DESIGN_SYSTEM.md §6).
 * **Marks only where a move lost something:** 10 px dots in the severity colours (as on plate 04), with
   a 2 px ring in the plot's colour so they stay visible on the line. Best moves get no mark on the chart.
 * **The cursor** is a mint line with the reticle, and follows the selected move.
@@ -344,9 +347,10 @@ The current magnifier logo is replaced (the owner's decision, 2026-12-26).
   whole story at 64 px and above, but at 16 px it turns to noise.
 * **B: the reticle around a single mint square.** It stays clear at 16 px.
 
-**Decision: B, as both the mark and the favicon** (2026-12-27; the owner delegated the choice). Day 10
-makes the final mark, the wordmark spacing and the favicon set. The wordmark is "ChessLens" in Geologica at
-weight 620 with −0.015 em tracking.
+**Decision: B, as both the mark and the favicon** (2026-12-27; the owner delegated the choice). The
+wordmark is "ChessLens" in Geologica at weight 620 with −0.015 em tracking (`type.wordmark`). Day 10 drew
+the final mark from one set of rectangles (`frontend/src/lib/mark.ts`), with a hinted drawing below 40 px,
+and generated the favicon set from it (DESIGN_SYSTEM.md §10).
 
 ## 12. What ChessLens refuses
 
@@ -366,7 +370,7 @@ weight 620 with −0.015 em tracking.
 |---|---|
 | 05 | Done: [SCREEN_MAP.md](SCREEN_MAP.md), [INTERACTION_SPEC.md](INTERACTION_SPEC.md) and ADR-0011, with 21 prototype captures built from these tokens |
 | 09 | The i18n foundation (ADR-0009) |
-| 10 | Tokens implemented from `tokens.draft.json`: CSS custom properties for both themes and the Appearance setting. Geologica and Literata replace Inter and Fraunces. `.eyebrow` and the ★ ✓ glyph icons go. The final mark and favicon. The video renderer starts reading the same tokens (DUP-1) |
+| 10 | Done: tokens generated from `tokens.json` (renamed from `tokens.draft.json`) for both themes, with the Appearance setting; Geologica and Literata replace Inter and Fraunces; `.eyebrow` and the glyph icons removed; the final mark and favicon set; the video renderer reads the same colours (DUP-1). See [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) and ADR-0016 |
 | 11 | The shell, with a language switch |
 | 27 | The board: the author's piece revisions or an original set (LR-2), coordinate rails, the highlight and arrow tokens, the reticle |
 | 31 | The evaluation timeline as specified in §9 |
@@ -390,7 +394,7 @@ with their reasons.
 ## 15. How this is checked
 
 * `npm test` in `frontend/` runs `tooling/design-tokens.test.ts`. It resolves every alias, checks all
-  57 stored contrast and distinctness rules, confirms that a deliberate mutation fails, and checks the
-  mint-versus-lime margin.
+  61 stored contrast and distinctness rules (57 on Day 04; Day 10 added four chart checks), confirms
+  that a deliberate mutation fails, and checks the mint-versus-lime margin.
 * `node docs/design/tools/render-board.mjs` re-renders the five plates from the tokens and a real
   analysis (see `REFERENCE_BOARD.md`). The plates are evidence for this document, not UI code.

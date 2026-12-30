@@ -41,7 +41,7 @@ function PresetPicker({ value, onChange }: { value: string; onChange: (v: string
   return (
     <div>
       <Segmented label={t("analysis.depth")} value={value} onChange={onChange} options={options} className="w-full" />
-      {selected && <p className="mt-1.5 text-xs text-fog-500">{presetDescription(selected, t)}</p>}
+      {selected && <p className="mt-1.5 text-caption text-muted">{presetDescription(selected, t)}</p>}
     </div>
   );
 }
@@ -67,15 +67,15 @@ export function AnalysisLauncher({
   if (active) {
     const queued = active.status === "queued";
     return (
-      <section className="card p-4" aria-live="polite">
+      <section className="panel p-4" aria-live="polite">
         <div className="mb-2 flex items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-sm font-semibold">
-            <Gauge size={15} className="text-lens-400" aria-hidden />
+          <h2 className="flex items-center gap-2 text-body-ui font-semibold">
+            <Gauge size={15} className="text-accent-ink" aria-hidden />
             {queued ? t("analysis.waiting") : t("analysis.running")}
           </h2>
           <Button
             size="sm"
-            variant="ghost"
+            variant="quiet"
             icon={<X size={14} aria-hidden />}
             loading={cancel.isPending}
             onClick={() => cancel.mutate(active.id)}
@@ -84,7 +84,7 @@ export function AnalysisLauncher({
           </Button>
         </div>
         <ProgressBar value={active.progress} label={t("analysis.progress")} />
-        <p className="mt-2 text-xs text-fog-400 tabular">
+        <p className="mt-2 text-caption text-muted">
           {active.positions_total > 0
             ? t("analysis.evaluated", { done: active.positions_done, total: active.positions_total })
             : t("analysis.preparing")}
@@ -107,17 +107,17 @@ export function AnalysisLauncher({
       preset: presetLabel(completed.preset, t),
     };
     return (
-      <section className="card flex flex-wrap items-center justify-between gap-2 p-3 px-4 text-xs text-fog-400">
+      <section className="panel flex flex-wrap items-center justify-between gap-2 p-3 px-4 text-caption text-muted">
         <span>
           {completed.finished_at
             ? t("analysis.done", { ...done, when: fmt.relative(completed.finished_at) })
             : t("analysis.doneUndated", done)}
         </span>
-        <Button size="sm" variant="ghost" icon={<RefreshCw size={13} aria-hidden />} onClick={() => setShowRerun(true)}>
+        <Button size="sm" variant="quiet" icon={<RefreshCw size={13} aria-hidden />} onClick={() => setShowRerun(true)}>
           {t("analysis.reanalyse")}
         </Button>
         {failed && (
-          <p className="w-full text-q-mistake">
+          <p className="w-full text-q-ink-mistake">
             {failed.status === "cancelled"
               ? t("analysis.latestCancelled")
               : t("analysis.latestFailed", { reason: failure })}
@@ -128,13 +128,13 @@ export function AnalysisLauncher({
   }
 
   return (
-    <section className="card p-4">
-      <h2 className="text-sm font-semibold">{completed ? t("analysis.titleRerun") : t("analysis.title")}</h2>
-      <p className="mt-1 mb-3 text-xs text-fog-400">{t("analysis.lead")}</p>
+    <section className="panel p-4">
+      <h2 className="text-body-ui font-semibold">{completed ? t("analysis.titleRerun") : t("analysis.title")}</h2>
+      <p className="mt-1 mb-3 text-caption text-muted">{t("analysis.lead")}</p>
       {failed && (
         <p
           role="alert"
-          className="mb-3 rounded-lg border border-q-blunder/25 bg-q-blunder/[0.06] p-2.5 text-xs text-q-blunder"
+          className="mb-3 rounded-md border border-critical bg-critical/10 p-2.5 text-caption text-q-ink-blunder"
         >
           {failed.status === "cancelled"
             ? t("analysis.previousCancelled")
@@ -152,7 +152,7 @@ export function AnalysisLauncher({
           {completed ? t("analysis.runAgain") : t("analysis.start")}
         </Button>
         {completed && (
-          <Button variant="ghost" onClick={() => setShowRerun(false)}>
+          <Button variant="quiet" onClick={() => setShowRerun(false)}>
             {t("common.close")}
           </Button>
         )}

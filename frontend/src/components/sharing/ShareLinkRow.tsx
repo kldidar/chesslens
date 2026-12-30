@@ -49,14 +49,11 @@ export function ShareLinkRow({
   }
 
   return (
-    <li
-      data-testid="share-link"
-      className={cn("rounded-xl border border-white/[0.07] p-3", link.expired && "opacity-60")}
-    >
+    <li data-testid="share-link" className={cn("rounded-md border border-hairline p-3", link.expired && "opacity-60")}>
       {showGame && (
         <Link
           to={`/games/${link.game_id}`}
-          className="mb-1.5 block truncate text-sm font-medium text-fog-100 hover:text-lens-300"
+          className="mb-1.5 block truncate text-body-ui font-medium text-primary hover:text-accent-ink"
         >
           {link.game_title}
         </Link>
@@ -67,7 +64,7 @@ export function ShareLinkRow({
           value={url}
           aria-label={t("share.link")}
           onFocus={(e) => e.currentTarget.select()}
-          className="h-8 min-w-0 flex-1 basis-56 rounded-lg border border-white/10 bg-ink-900/60 px-2.5 font-mono text-xs text-fog-200"
+          className="h-8 min-w-0 flex-1 basis-56 rounded-md border border-hairline bg-canvas px-2.5 font-mono text-caption text-primary"
         />
         <Button
           size="sm"
@@ -82,7 +79,7 @@ export function ShareLinkRow({
           target="_blank"
           rel="noopener noreferrer"
           aria-label={t("share.open")}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-fog-300 hover:bg-white/[0.06] hover:text-fog-100"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-secondary hover:bg-raised hover:text-primary"
         >
           <ExternalLink className="h-3.5 w-3.5" aria-hidden />
         </a>
@@ -96,7 +93,7 @@ export function ShareLinkRow({
           {t("share.turnOff")}
         </Button>
       </div>
-      <p className="mt-1.5 text-xs text-fog-500">{describe(link, i18n)}</p>
+      <p className="mt-1.5 text-caption text-muted">{describe(link, i18n)}</p>
     </li>
   );
 }
