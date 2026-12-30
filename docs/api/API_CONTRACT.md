@@ -1,7 +1,8 @@
 # ChessLens — API contract
 
-_Roadmap Day 03 · 2026-12-26 · describes the API as implemented at `9597f12`. The product flows that use
-these endpoints are in [`docs/product/USER_FLOWS.md`](../product/USER_FLOWS.md)._
+_Written on roadmap Day 03 (2026-12-26) from the code at `9597f12`; updated on Day 06 (2026-12-30) for the
+conventions in [ADR-0012](../adr/0012-api-conventions-for-release-1.md). The product flows that use these
+endpoints are in [`docs/product/USER_FLOWS.md`](../product/USER_FLOWS.md)._
 
 **Kept honest by a test.** `backend/tests/test_api_contract.py` fails when:
 * a route exists in Django but not in the [endpoint index](#2-endpoint-index), or the other way round;
@@ -13,7 +14,8 @@ Field-level shapes are described below. The TypeScript types the SPA uses are in
 
 ## 1. Conventions
 
-* **Base path:** `/api/`, on the same origin as the SPA. There is no API version yet (API-6).
+* **Base path:** `/api/`, on the same origin as the SPA. Release 1 is not versioned: the SPA ships with
+  the API, and changes stay additive. ADR-0012 says when `/api/v2/` appears.
 * **Format:** JSON in and out (`Content-Type: application/json`). The exceptions are the PGN upload
   (`multipart/form-data`) and video files (`video/mp4` streams).
 * **Authentication:** a Django session cookie (`sessionid`), valid for 14 days. It is HttpOnly and
@@ -46,8 +48,9 @@ Every error from a JSON endpoint has the same shape:
 * `message` is safe to show to the user. It never contains stack traces, file paths or internal
   exception text.
 * `details` is optional:
-  * for `validation_error` raised by a serializer, it maps each field to a list of messages;
-  * for video options and analytics filters, it is a list of `{field, message}` (API-5);
+  * for `validation_error`, it always maps a field name to a list of messages, whether a serializer or
+    a service raised it; an error that belongs to no single field is under `non_field_errors`
+    (ADR-0012);
   * for `rate_limited`, it is `{retry_after: seconds}`.
 
 ### Status codes
@@ -59,8 +62,8 @@ Every error from a JSON endpoint has the same shape:
 | 204 | Done, no body (delete, logout, revoke). |
 | 206 | Partial content: a byte range of a video. |
 | 400 | Invalid input or a broken rule; see `error.code`. |
-| 401 | Not signed in, on the video file endpoint only (API-3). |
-| 403 | Not signed in (`not_authenticated`) on every other endpoint, or a CSRF failure (API-4). |
+| 401 | Not signed in (`not_authenticated`) or an invalid session (`authentication_failed`), on every endpoint. The response carries `WWW-Authenticate: Session realm="ChessLens"` (ADR-0012). |
+| 403 | Signed in but not allowed: a CSRF failure (`permission_denied`). Login and register still answer a CSRF failure with Django's HTML page (API-4). |
 | 404 | Not found, or not yours. |
 | 405 | Method not allowed. |
 | 409 | Conflicts with the current state (`analysis_not_ready`, `too_many_active_videos`, `video_not_ready`, …). |
@@ -71,16 +74,11 @@ Every error from a JSON endpoint has the same shape:
 | 500 | `internal_error`. Details go to the server log only. |
 
 ### Pagination
-* Only `GET /api/games/` is paginated, with `?page=1&page_size=20` (`page_size` at most 100). It returns
-  `{count, next, previous, results}`.
-* The other lists return a plain array with a server-side cap (API-2):
-
-  | List | Cap |
-  |---|---|
-  | analyses of a game | 20 |
-  | videos of an analysis | 50 |
-  | video library | 100 |
-  | share links | 200 |
+* **Every list is paginated** (ADR-0012): the game list, the analyses of a game, the videos of an
+  analysis, the video library and the share links. They accept `?page=1&page_size=20` (`page_size` at
+  most 100) and return `{count, next, previous, results}`, newest first. `next` and `previous` are
+  absolute URLs or null. A page past the end is `404 not_found`.
+* Nothing is cut silently: `count` is the real total.
 
 ### Rate limits
 Defaults come from environment variables (`docs/environment.md`); counters are kept in Redis.
@@ -250,7 +248,7 @@ event and opening, ignoring case, up to 100 characters. Each GameSummary has:
     is set;
   * errors: `validation_error`, `rate_limited`. If the queue is down, the run comes back already
     `failed` with job code `queue_unavailable`.
-* `GET /api/games/{game_id}/analyses/` → AnalysisBrief[], the newest 20.
+* `GET /api/games/{game_id}/analyses/` → a page of AnalysisBrief, newest first.
 * `POST /api/analyses/{run_id}/cancel/` → AnalysisBrief.
 
 **AnalysisReport.** `GET /api/analyses/{run_id}/report/` returns `409 analysis_not_ready` until the run
@@ -350,8 +348,8 @@ When the provider is not configured, `reason` is a plain sentence; it never cont
     * `rate_limited`.
 
 **Listing and managing:**
-* `GET /api/analyses/{run_id}/videos/` → VideoRender[], up to 50.
-* `GET /api/videos/` → VideoRender[], up to 100.
+* `GET /api/analyses/{run_id}/videos/` → a page of VideoRender, newest first.
+* `GET /api/videos/` → a page of VideoRender, newest first.
 * `GET /api/videos/{video_id}/` → VideoRender.
 * `DELETE /api/videos/{video_id}/` → `204`. The file is removed too.
 * `POST /api/videos/{video_id}/cancel/` → VideoRender.
@@ -382,7 +380,7 @@ When the provider is not configured, `reason` is a plain sentence; it never cont
 * `created_at`.
 
 **Managing links:**
-* `GET /api/shares/?game=` → ShareLink[], up to 200.
+* `GET /api/shares/?game=` → a page of ShareLink, newest first.
 * `POST /api/shares/` with `{game_id, run_id?, video_id?, hide_names?: false, expires_in_days?}`:
   * `expires_in_days` is 1, 7, 30 or null;
   * returns `201` ShareLink;
@@ -435,8 +433,8 @@ fails the contract test.
 | `queue_unavailable` | 400 | probe: the task broker could not accept work (also a job code) |
 | `invalid_video_config` | 400 | video plan or start: the configuration does not fit this game, e.g. an unknown moment |
 | `corrupt_game` | 400 | video plan: a stored move is illegal (also a job code; should not happen) |
-| `not_authenticated` | 403 (401 for video files) | not signed in |
-| `authentication_failed` | 403 | invalid session |
+| `not_authenticated` | 401 | not signed in |
+| `authentication_failed` | 401 | invalid session |
 | `permission_denied` | 403 | CSRF failure on a signed-in endpoint, or another denied permission |
 | `not_found` | 404 | unknown object, or another user's object |
 | `not_generated` | 404 | the explanation was never requested |
@@ -476,9 +474,9 @@ These are recorded so the contract says what the code does today. Each has an ow
 | ID | Issue | Effect | Owner day |
 |---|---|---|---|
 | API-1 | `GET /api/engine/evaluate/` starts engine work just like `POST`, but the `engine_probe` throttle applies only to `POST`. The SPA uses `GET`. | The per-hour probe limit never applies in practice; only the general `user` limit (1200/min) does. Repeating a position is de-duplicated, but distinct positions are not limited, and a GET with side effects breaks HTTP semantics. (R-17) | 25 |
-| API-2 | Only the game list is paginated; the other lists are capped arrays. | Long histories are cut at the cap without telling the client. | 06 |
-| API-3 | A request without a session gets 403 from DRF endpoints but 401 from the video file endpoint. | Clients must branch on `error.code`, which the SPA does. | 06 |
+| API-2 | Only the game list is paginated; the other lists are capped arrays. | Long histories are cut at the cap without telling the client. | **Resolved** on Day 06 (ADR-0012) |
+| API-3 | A request without a session gets 403 from DRF endpoints but 401 from the video file endpoint. | Clients must branch on `error.code`, which the SPA does. | **Resolved** on Day 06 (ADR-0012) |
 | API-4 | A CSRF failure on login or register returns Django's HTML 403 page instead of the JSON envelope. | Users do not see it, because the SPA always fetches the CSRF cookie first; other clients would. | 07 |
-| API-5 | `validation_error.details` is a field→messages object from serializers, but a `[{field, message}]` list from video options and analytics filters. | Clients need two parsers. | 06 |
-| API-6 | The API has no version, in the path or in headers. | Breaking changes cannot be rolled out side by side. Day 06 decides whether R1 needs a version; the SPA and the API ship together. | 06 |
+| API-5 | `validation_error.details` is a field→messages object from serializers, but a `[{field, message}]` list from video options and analytics filters. | Clients need two parsers. | **Resolved** on Day 06 (ADR-0012) |
+| API-6 | The API has no version, in the path or in headers. | Breaking changes cannot be rolled out side by side. Day 06 decides whether R1 needs a version; the SPA and the API ship together. | **Resolved** on Day 06 (ADR-0012) |
 | BF-2 | Deleting a game deletes its render rows by cascade, but leaves their MP4 files in storage. The retention purge finds files only through rows, so these are never removed. Verified on 2026-12-26 with a throwaway test: 0 rows, the file still present. | A user who deletes a game keeps a private video, possibly with player names, on the server indefinitely. Nobody can reach it through the API, because nothing references it. | 08 (deletion semantics), or earlier if the owner asks |

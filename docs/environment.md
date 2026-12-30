@@ -42,7 +42,7 @@ value: Docker Compose refuses to start without one, and production must have one
 |---|---|---|
 | `DJANGO_DEBUG` | `false` | `true` only for local development: detailed errors, dev fallbacks. Ignored in Docker, which is always `false`. |
 | `DJANGO_SECRET_KEY` | (none) | **Required** when debug is off. Long and random, unique per deployment. Changing it logs everyone out. |
-| `DJANGO_ALLOWED_HOSTS` | `localhost,127.0.0.1` in debug | Comma-separated host names the site is served under, e.g. `chesslens.example.com`. |
+| `DJANGO_ALLOWED_HOSTS` | `localhost,127.0.0.1` in debug | **Required** when debug is off: the settings refuse to load without it (Day 06). Comma-separated host names the site is served under, e.g. `chesslens.example.com`. |
 | `CSRF_TRUSTED_ORIGINS` | Vite dev origins in debug | Full origins (`https://chesslens.example.com`) allowed to send forms or API writes. |
 | `SECURE_COOKIES` | `not DEBUG` | Session and CSRF cookies only over HTTPS. Set `false` for plain-HTTP local Docker; `true` in production. |
 | `SECURE_SSL_REDIRECT` | `false` | Redirect HTTP to HTTPS (production behind TLS). |

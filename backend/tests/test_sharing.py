@@ -75,7 +75,7 @@ def test_sharing_is_explicit_and_revocable(user: Any, auth_client: APIClient) ->
 
     # Private by default: analysing a game creates no public link.
     assert not ShareLink.objects.exists()
-    assert APIClient().get("/api/shares/").status_code in (401, 403)
+    assert APIClient().get("/api/shares/").status_code == 401
 
     created = share(auth_client, run)
     assert created.status_code == 201, created.content
@@ -99,7 +99,7 @@ def test_sharing_is_explicit_and_revocable(user: Any, auth_client: APIClient) ->
     assert "id" not in data["explanations"][0] and data["explanations"][0]["content"]["headline"]
     assert data["video"] is None
 
-    listed = auth_client.get("/api/shares/", {"game": str(run.game_id)}).json()
+    listed = auth_client.get("/api/shares/", {"game": str(run.game_id)}).json()["results"]
     assert [s["id"] for s in listed] == [link["id"]] and listed[0]["view_count"] == 1
 
     # Revoking deletes the link; the token then looks exactly like one that never existed.
@@ -116,9 +116,9 @@ def test_other_users_cannot_share_list_or_revoke(user: Any, other_user: Any, aut
     intruder = APIClient()
     intruder.force_login(other_user)
     assert share(intruder, run).status_code == 404
-    assert intruder.get("/api/shares/").json() == []
+    assert intruder.get("/api/shares/").json()["count"] == 0
     assert intruder.delete(f"/api/shares/{link['id']}/").status_code == 404
-    assert APIClient().delete(f"/api/shares/{link['id']}/").status_code in (401, 403)
+    assert APIClient().delete(f"/api/shares/{link['id']}/").status_code == 401
     assert public(link["token"]).status_code == 200  # still active
 
 
@@ -137,15 +137,20 @@ def test_hidden_names_leave_no_trace(user: Any, auth_client: APIClient) -> None:
 
 def test_validation_expiry_and_unanalysed_games(user: Any, auth_client: APIClient) -> None:
     run = analyse(user)
-    assert share(auth_client, run, expires_in_days=3).status_code == 400
-    assert share(auth_client, run, video_id="00000000-0000-0000-0000-000000000000").status_code == 400
+    bad_expiry = share(auth_client, run, expires_in_days=3)
+    assert bad_expiry.status_code == 400
+    details = bad_expiry.json()["error"]["details"]  # one shape: field -> list of messages (API-5)
+    assert list(details) == ["expires_in_days"] and isinstance(details["expires_in_days"][0], str)
+    no_video = share(auth_client, run, video_id="00000000-0000-0000-0000-000000000000")
+    assert no_video.status_code == 400
+    assert no_video.json()["error"]["details"] == {"video_id": ["Choose a finished video of this analysis."]}
 
     link = share(auth_client, run, expires_in_days=1).json()
     assert link["expires_at"] is not None
     assert public(link["token"]).status_code == 200
     ShareLink.objects.filter(id=link["id"]).update(expires_at=timezone.now() - timedelta(seconds=1))
     assert public(link["token"]).status_code == 404
-    assert auth_client.get("/api/shares/").json()[0]["expired"] is True
+    assert auth_client.get("/api/shares/").json()["results"][0]["expired"] is True
 
     fresh = create_game_from_parsed(user, parse_pgn(fx.SHILLING_TRAP, max_games=1, max_plies=600).games[0])
     pending = auth_client.post("/api/shares/", {"game_id": str(fresh.id)}, format="json")

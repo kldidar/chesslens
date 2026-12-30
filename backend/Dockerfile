@@ -44,7 +44,10 @@ USER chesslens
 ENV FRONTEND_DIST=/app/frontend/dist \
     PRIVATE_MEDIA_ROOT=/app/var/media \
     DJANGO_DEBUG=false
-RUN DJANGO_SECRET_KEY=build-only-not-used-at-runtime python manage.py collectstatic --noinput
+# Production settings refuse to load without a secret and a host (ADR-0012), so the build passes
+# placeholders that exist only for this command; the runtime values come from the environment.
+RUN DJANGO_SECRET_KEY=build-only-not-used-at-runtime DJANGO_ALLOWED_HOSTS=build.invalid \
+    python manage.py collectstatic --noinput
 
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \

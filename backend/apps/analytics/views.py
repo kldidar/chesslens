@@ -7,7 +7,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.common.api import current_user
-from apps.common.exceptions import DomainError
+from apps.common.exceptions import DomainError, field_errors
 
 from .services import ColorFilter, player_report
 
@@ -20,12 +20,12 @@ class PlayerReportView(APIView):
     def get(self, request: Request) -> Response:
         color = request.query_params.get("color") or None
         last = request.query_params.get("last") or "all"
-        details = []
+        problems: list[tuple[str, str]] = []
         if color not in (None, "white", "black"):
-            details.append({"field": "color", "message": "Use 'white' or 'black', or leave it out."})
+            problems.append(("color", "Use 'white' or 'black', or leave it out."))
         if last not in LAST_CHOICES:
-            details.append({"field": "last", "message": "Use 10, 25, 50 or all."})
-        if details:
-            raise DomainError("Invalid filters.", code="validation_error", details=details)
+            problems.append(("last", "Use 10, 25, 50 or all."))
+        if problems:
+            raise DomainError("Invalid filters.", code="validation_error", details=field_errors(*problems))
         report = player_report(current_user(request), color=cast(ColorFilter, color), last=LAST_CHOICES[last])
         return Response(report)

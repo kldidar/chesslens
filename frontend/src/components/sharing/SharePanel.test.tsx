@@ -15,6 +15,8 @@ const LINK: ShareLink = {
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+/** Every list endpoint answers one page of `{count, next, previous, results}`. */
+const page = <T,>(results: T[]) => ({ count: results.length, next: null, previous: null, results });
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -27,7 +29,7 @@ describe("SharePanel", () => {
       const url = String(input);
       const method = init?.method ?? "GET";
       calls.push({ method, url, body: init?.body ? JSON.parse(String(init.body)) : null });
-      if (url.startsWith("/api/analyses/r1/videos/")) return json([]);
+      if (url.startsWith("/api/analyses/r1/videos/")) return json(page([]));
       if (method === "POST" && url === "/api/shares/") {
         links = [LINK];
         return json(LINK, 201);
@@ -36,7 +38,7 @@ describe("SharePanel", () => {
         links = [];
         return new Response(null, { status: 204 });
       }
-      return json(links);
+      return json(page(links));
     });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(

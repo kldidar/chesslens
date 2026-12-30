@@ -1,3 +1,5 @@
+import type { Paginated } from "./types";
+
 /**
  * Thin fetch wrapper for the same-origin Django API.
  *
@@ -98,8 +100,31 @@ export async function request<T>(method: string, path: string, body?: unknown, s
   return (await response.json()) as T;
 }
 
+/** A broken `next` link can never make `getAll` loop: it stops after this many pages. */
+const MAX_PAGES = 50;
+
+/**
+ * Every list endpoint is paginated as `{count, next, previous, results}` (ADR-0012). `getAll` asks for
+ * the largest page (100) and follows `next` until the list is complete, for views that show a whole list.
+ * DRF's `next` is an absolute URL built from the request's host, which behind a dev proxy can name
+ * another origin, so only its path and query are followed.
+ */
+async function getAll<T>(path: string, signal?: AbortSignal): Promise<T[]> {
+  let next: string | null = `${path}${path.includes("?") ? "&" : "?"}page_size=100`;
+  const items: T[] = [];
+  for (let page = 0; next !== null && page < MAX_PAGES; page += 1) {
+    const body: Paginated<T> = await request<Paginated<T>>("GET", next, undefined, signal);
+    items.push(...body.results);
+    if (body.next === null) break;
+    const url: URL = new URL(body.next, window.location.href);
+    next = `${url.pathname}${url.search}`;
+  }
+  return items;
+}
+
 export const api = {
   get: <T>(path: string, signal?: AbortSignal) => request<T>("GET", path, undefined, signal),
+  getAll,
   post: <T>(path: string, body?: unknown) => request<T>("POST", path, body ?? {}),
   patch: <T>(path: string, body: unknown) => request<T>("PATCH", path, body),
   delete: (path: string) => request<void>("DELETE", path),

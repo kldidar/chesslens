@@ -10,6 +10,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import BaseThrottle
 from rest_framework.views import APIView
 
+from apps.common.api import paginated_response
 from apps.common.exceptions import ConflictError
 from apps.common.models import JobStatus
 from apps.games.models import Game
@@ -45,7 +46,8 @@ class GameAnalysesView(APIView):
 
     def get(self, request: Request, game_id: uuid.UUID) -> Response:
         game = get_object_or_404(Game, id=game_id, owner=request.user)
-        return Response([analysis_brief(r) for r in game.analysis_runs.order_by("-created_at")[:20]])
+        runs = game.analysis_runs.order_by("-created_at", "-id")
+        return paginated_response(request, self, runs, analysis_brief)
 
     def post(self, request: Request, game_id: uuid.UUID) -> Response:
         game = get_object_or_404(Game, id=game_id, owner=request.user)

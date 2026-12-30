@@ -27,7 +27,7 @@ def test_readiness_reports_components_without_paths() -> None:
 
 def test_protected_endpoint_requires_auth_with_error_envelope() -> None:
     response = APIClient().get("/api/auth/me/")
-    assert response.status_code == 403
+    assert response.status_code == 401
     assert response.json()["error"]["code"] == "not_authenticated"
 
 
@@ -54,7 +54,7 @@ def test_register_login_logout_flow_enforces_csrf() -> None:
 
     token = client.get("/api/auth/csrf/").json()["csrfToken"]
     assert client.post("/api/auth/logout/", HTTP_X_CSRFTOKEN=token).status_code == 204
-    assert client.get("/api/auth/me/").status_code == 403
+    assert client.get("/api/auth/me/").status_code == 401
 
     token = client.get("/api/auth/csrf/").json()["csrfToken"]
     bad = client.post(

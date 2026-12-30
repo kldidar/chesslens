@@ -19,8 +19,9 @@ from rest_framework.throttling import BaseThrottle
 from rest_framework.views import APIView
 
 from apps.chess_analysis.models import AnalysisRun
-from apps.common.api import current_user
-from apps.common.exceptions import DomainError, error_body
+from apps.common.api import current_user, paginated_response
+from apps.common.authentication import AUTH_CHALLENGE
+from apps.common.exceptions import DomainError, error_body, field_errors
 
 from .config import VideoConfig
 from .models import VideoRender
@@ -36,7 +37,7 @@ def parse_config(data: Any) -> VideoConfig:
     try:
         return VideoConfig.model_validate(data)
     except ValidationError as exc:
-        details = [{"field": ".".join(str(p) for p in err["loc"]), "message": err["msg"]} for err in exc.errors()]
+        details = field_errors(*((".".join(str(p) for p in err["loc"]), err["msg"]) for err in exc.errors()))
         raise DomainError("Some video options are invalid.", code="validation_error", details=details) from exc
 
 
@@ -55,8 +56,8 @@ class AnalysisVideosView(APIView):
 
     def get(self, request: Request, run_id: uuid.UUID) -> Response:
         run = owned_run(request, run_id)
-        videos = VideoRender.objects.filter(run=run, owner=current_user(request)).select_related("run")[:50]
-        return Response([video_payload(v) for v in videos])
+        videos = VideoRender.objects.filter(run=run, owner=current_user(request)).select_related("run")
+        return paginated_response(request, self, videos.order_by("-created_at", "-id"), video_payload)
 
     def post(self, request: Request, run_id: uuid.UUID) -> Response:
         run = owned_run(request, run_id)
@@ -75,8 +76,8 @@ class VideoPlanView(APIView):
 
 class VideoListView(APIView):
     def get(self, request: Request) -> Response:
-        videos = VideoRender.objects.filter(owner=current_user(request)).select_related("run")[:100]
-        return Response([video_payload(v) for v in videos])
+        videos = VideoRender.objects.filter(owner=current_user(request)).select_related("run")
+        return paginated_response(request, self, videos.order_by("-created_at", "-id"), video_payload)
 
 
 class VideoDetailView(APIView):
@@ -120,7 +121,9 @@ def download_name(video: VideoRender) -> str:
 def video_file(request: HttpRequest, video_id: uuid.UUID) -> HttpResponseBase:
     """Owner-only MP4 stream (see ``serve_video_file``)."""
     if not request.user.is_authenticated:
-        return JsonResponse(error_body("not_authenticated", "Sign in to access this video."), status=401)
+        response = JsonResponse(error_body("not_authenticated", "Sign in to access this video."), status=401)
+        response["WWW-Authenticate"] = AUTH_CHALLENGE
+        return response
     video = get_object_or_404(VideoRender.objects.select_related("run__game"), id=video_id, owner=request.user)
     return serve_video_file(request, video, download_name(video))
 
