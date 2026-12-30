@@ -5,7 +5,20 @@ No version has been released or tagged yet.
 
 ## [Unreleased]
 
+### Changed
+- Day 06: a request without a session now gets **401** with a `WWW-Authenticate` challenge on every
+  endpoint (it was 403 everywhere but the video file); 403 means a signed-in user who is not allowed.
+- Day 06: every list endpoint is paginated as `{count, next, previous, results}`: the analyses of a game,
+  the videos of an analysis, the video library and the share links. They used to stop silently at 20, 50,
+  100 and 200 items. The web app follows the pages, so nothing is cut.
+- Day 06: validation errors always list their messages by field, including those from video options,
+  analytics filters and share links.
+- Day 06: with `DJANGO_DEBUG=false`, the server refuses to start without `DJANGO_ALLOWED_HOSTS` instead of
+  answering every request with 400.
+
 ### Documentation
+- Day 06: ADR-0012 (API conventions for release 1, including why the API has no version in its path yet).
+  The API contract, the permission table in the user flows and the environment guide follow it.
 - Day 05: the screen map (`docs/design/SCREEN_MAP.md`), the interaction specification
   (`docs/design/INTERACTION_SPEC.md`) and ADR-0011 (navigation and the three-column Analysis Studio).
   The landing page, game library, Studio replay and a critical blunder are prototyped as CSS from the

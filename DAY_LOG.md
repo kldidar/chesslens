@@ -6,6 +6,73 @@ A commit cannot contain its own hash, so each day's hash is recorded at the top 
 
 ---
 
+## Day 06 — Backend foundation
+
+* **Date:** 2026-12-30
+* **Status:** DONE
+* **Previous day's commits:** Day 05 = `bc9dd05`, `edc22ae`, merged with PR #7 as `1fcf19b` after
+  backend, frontend and docker passed. From this day on, a day's pull request is merged as soon as its CI
+  is green (the owner's standing approval, 2026-12-30).
+* **Commits:**
+  * `day-06: feat(backend): settle API conventions and validate production settings`;
+  * `day-06: docs(api): record API conventions for release 1`.
+
+### Objective
+Establish a clean Django foundation: verify what exists against the roadmap's list and close the four
+contract gaps Day 03 assigned to this day (API-2, API-3, API-5, API-6).
+
+### Verified as already in place
+* Settings from the environment (`django-environ`, `docs/environment.md`); `DJANGO_SECRET_KEY` and
+  `LOG_FORMAT` validated at start-up.
+* Health probes: `/api/health/live/` (no dependencies) and `/api/health/ready/` (database, Redis,
+  Stockfish, FFmpeg; 503 when a critical one is down; no paths or exception text).
+* One error envelope for every API error, with 404 and 500 handlers that never leak internals.
+* Logging with a request ID on every line, secret redaction, and plain or JSON output.
+* Session auth with CSRF, secure cookies outside debug, CORS and CSRF origins from the environment,
+  owner-scoped querysets.
+
+### What changed
+* **401 for "not signed in", everywhere (API-3).** `ChallengeSessionAuthentication` adds a
+  `WWW-Authenticate: Session realm="ChessLens"` challenge, so DRF answers 401 instead of 403; the video
+  file view sends the same header. A CSRF failure stays 403 `permission_denied`.
+* **One shape for validation details (API-5).** `field_errors()` builds field → list of messages for the
+  errors raised outside serializers: video options, analytics filters and share links.
+* **Every list paginated (API-2).** `paginated_response()` serves the analyses of a game, the videos of
+  an analysis, the video library and the share links as `{count, next, previous, results}`, newest first
+  then by id. The SPA's new `api.getAll()` follows the pages (100 at a time, path only, at most 50 pages),
+  so its screens are unchanged.
+* **No version in the path for release 1 (API-6),** decided in ADR-0012 with the rule for when `/api/v2/`
+  appears.
+* **Production settings refuse to load without `DJANGO_ALLOWED_HOSTS`;** before, the server started and
+  answered every request with 400. Empty entries are ignored. The CI image smoke test now passes a host.
+* Docs: ADR-0012; `docs/api/API_CONTRACT.md` (conventions, statuses, pagination, catalogue, §5 marked
+  resolved); `docs/product/USER_FLOWS.md` §4; `docs/environment.md`; `PROJECT_STATE.md` (also the standing
+  merge approval and a `migrate` step in "Running locally"); `IMPLEMENTATION_PLAN.md`; `CHANGELOG.md`.
+
+### Checks run (results)
+| Check | Result |
+|---|---|
+| Backend ruff / mypy (strict, 85 files) / bandit / dependency audit gate | pass / pass / pass / pass (1 accepted finding, R-03) |
+| Backend pytest | **168 passed** (151 + 11 API-convention tests + 6 settings tests) |
+| Frontend typecheck / lint / vitest / build | pass / pass / **62 passed** (60 + 2 for `getAll`) / pass |
+| `npm audit --omit=dev --audit-level=high` | 0 vulnerabilities |
+| E2E journey (local stack: Django, two Celery workers, Vite) | **1 passed** (20.7 s) |
+
+### Findings during the day
+* **The E2E journey caught what the unit tests could not:** the local development database had never
+  received `sharing.0001_initial`, so the share panel failed with 500. The code was right; the database
+  was behind. `PROJECT_STATE.md` now lists `migrate` in "Running locally".
+* One new test expectation was wrong: an unsupported share expiry is rejected by the serializer
+  (with DRF's own wording) before the service check runs. The test now checks the shape, and a second
+  test covers the service-level path (an unavailable video) with its exact message.
+* Docker's WSL integration was still off, so the E2E ran against a local stack instead.
+
+### Remaining / handed on
+* **Day 07:** password reset (optional email provider), and API-4 (HTML on a CSRF failure at login).
+* **Day 25:** API-1 (GET probes bypass the probe throttle).
+
+---
+
 ## Day 05 — Wireframes and high-fidelity design gate
 
 * **Date:** 2026-12-30

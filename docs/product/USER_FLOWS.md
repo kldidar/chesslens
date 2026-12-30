@@ -63,19 +63,19 @@ A signed-out visit to an owner screen redirects to `/login?next=<path>`, which r
 | Action | Anonymous | Signed-in owner | Another signed-in user | Share-link holder |
 |---|---|---|---|---|
 | Register, sign in | yes | — | — | — |
-| Read or change own profile | 403 | yes | — | — |
-| Import, list, open, delete games | 403 | own games only | **404** (never 403, so existence is not revealed) | — |
-| Start, view, cancel analysis; read report | 403 | own games only | 404 | the shared run only, read-only |
-| Probe an explored position | 403 | yes (rate-limited) | — | no |
-| Request or read coaching | 403 | own runs only | 404 | stored explanations of the shared run only; never generates new ones |
-| Render, list, download, cancel, delete videos | 403 | own videos only | 404 | the one video attached to the link, stream only |
-| Analytics report | 403 | own games only | — | no |
-| Create, list, revoke share links | 403 | own links only | 404 | no |
+| Read or change own profile | 401 | yes | — | — |
+| Import, list, open, delete games | 401 | own games only | **404** (never 403, so existence is not revealed) | — |
+| Start, view, cancel analysis; read report | 401 | own games only | 404 | the shared run only, read-only |
+| Probe an explored position | 401 | yes (rate-limited) | — | no |
+| Request or read coaching | 401 | own runs only | 404 | stored explanations of the shared run only; never generates new ones |
+| Render, list, download, cancel, delete videos | 401 | own videos only | 404 | the one video attached to the link, stream only |
+| Analytics report | 401 | own games only | — | no |
+| Create, list, revoke share links | 401 | own links only | 404 | no |
 
-"403" means the response carries `error.code` = `not_authenticated`. Unauthenticated requests get 403,
-not 401, because session authentication sends no `WWW-Authenticate` challenge. The video file endpoint is
-the exception and answers 401 (API-3 in the contract). Clients should branch on `error.code`, not on the
-status.
+"401" means the response carries `error.code` = `not_authenticated` and a `WWW-Authenticate` challenge,
+on every endpoint including the video file (ADR-0012). 403 is kept for a signed-in user who is not
+allowed, such as a CSRF failure (`permission_denied`). Clients may branch on the status or on
+`error.code`.
 
 Unsafe requests must carry the CSRF token (`X-CSRFToken`). Public share endpoints ignore the session
 entirely, so being signed in does not change what a link shows.

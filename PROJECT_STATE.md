@@ -1,7 +1,7 @@
 # ChessLens — Project State
 
-_Last updated: 2026-12-30 · after **Day 05** of the 54-day roadmap · `main` on GitHub at `5fb7eb5`
-(Days 01–04 merged: PR #5 and PR #6); Day 05 is on the branch `roadmap/day-05`_
+_Last updated: 2026-12-30 · after **Day 06** of the 54-day roadmap · `main` on GitHub at `1fcf19b`
+(Days 01–05 merged: PR #5, #6 and #7); Day 06 is on the branch `roadmap/day-06`_
 
 This is the single current status source. The plan and per-day status are in
 [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md), the daily history is in [DAY_LOG.md](DAY_LOG.md), and
@@ -9,7 +9,7 @@ the starting point is recorded in [docs/audits/BASELINE_AUDIT.md](docs/audits/BA
 
 ## Current position
 
-* **Roadmap:** Days 01–05 are **DONE**. **Next: Day 06**, the backend foundation (Phase 1 starts).
+* **Roadmap:** Days 01–06 are **DONE**. **Next: Day 07**, user identity and authentication.
 * **Distribution intent (owner, 2026-12-23):** a portfolio project published as open source. ChessLens's
   own code is MIT; third-party licences and open legal questions are in `docs/licensing.md` (ADR-0008).
 * **Audience and languages (owner, 2026-12-26):** coaches are a primary audience next to players;
@@ -28,6 +28,7 @@ the starting point is recorded in [docs/audits/BASELINE_AUDIT.md](docs/audits/BA
 | Day | Result | Evidence |
 |---|---|---|
 | 01 | Baseline recorded: environment, structure, checks, UI, findings, gaps per day | `docs/audits/BASELINE_AUDIT.md`, `docs/audits/BASELINE_TEST_REPORT.md` |
+| 06 | The backend foundation verified (settings from the environment, health probes, error envelope, request-ID logging with secret redaction, CSRF/CORS, owner-scoped views) and its gaps closed: 401 with a challenge for "not signed in" everywhere (API-3), one shape for validation `details` (API-5), every list paginated with the SPA following pages (API-2), no API version in release 1 by decision (API-6). Production settings now refuse to load without `DJANGO_ALLOWED_HOSTS`. 17 new backend tests and 2 frontend tests; the E2E journey passed against a local stack. | ADR-0012, `backend/apps/common/authentication.py`, `backend/apps/common/api.py`, `backend/tests/test_api_conventions.py`, `backend/tests/test_settings_validation.py`, `frontend/src/lib/api.ts`, `docs/api/API_CONTRACT.md` |
 | 05 | The four core screens (landing, game library, Analysis Studio in replay, a critical blunder) prototyped as CSS from the tokens with real Stockfish analyses, captured at 1440, 834 and 390 px in English and Russian, plus Paper at 1280 × 720 for projectors. The renderer fails on sideways scrolling at every breakpoint edge. The navigation model, the three-column Studio and the bottom sheets decided. Nine findings, among them the Paper timeline contrast (1.06:1) and the F shortcut that fails with a Russian keyboard layout. | `docs/design/SCREEN_MAP.md`, `docs/design/INTERACTION_SPEC.md`, ADR-0011, `docs/design/prototypes/`, `docs/design/tools/render-screens.mjs`, `docs/design/tools/export_analysis.py` |
 | 04 | Visual direction "The Chess Observatory": signal-mint accent chosen on colour-vision margins; Graphite and Paper themes; Geologica, Literata and JetBrains Mono with Latin and Cyrillic checked in the font files; the lens reticle as the signature and the new mark; board, icon, chart and motion language. A tested tokens draft (57 stored checks). A reference board with five plates rendered from a real analysis. The piece licence traced to the author's own BSD-3 revisions. | `docs/design/DESIGN_DIRECTION.md`, `docs/design/REFERENCE_BOARD.md`, `docs/design/tokens.draft.json`, `frontend/tooling/design-tokens.test.ts`, `PRODUCT.md`, ADR-0009, ADR-0010 |
 | 03 | Product scope written from the code: 11 screens and 12 flows with purpose, data source, permissions and states; R1 versus later; an initial acceptance checklist. API contract for all 31 routes with resource shapes and an error catalogue, kept in sync by a test. Found API-1…API-6 and BF-2. | `docs/product/USER_FLOWS.md`, `docs/api/API_CONTRACT.md`, `backend/tests/test_api_contract.py` |
@@ -64,17 +65,18 @@ the starting point is recorded in [docs/audits/BASELINE_AUDIT.md](docs/audits/BA
 
 ## In progress
 
-Nothing. Day 05 is closed; Day 06 has not started.
+Nothing. Day 06 is closed; Day 07 has not started.
 
 ## Blocked / decisions needed from the owner
 
 * Q1 (distribution intent) and Q2 (BF-1) were answered on 2026-12-23. The answers are recorded in
   ADR-0008 and R-03.
 * **Q3, publishing:** each day's commits are pushed to a `roadmap/…` branch and opened as a pull request,
-  so CI runs on GitHub. Merging into `main` waits for the owner's go-ahead. On 2026-12-27 the owner asked
-  the agent to do the GitHub steps itself. When the connection came back on 2026-12-29, the agent opened
-  PR #6 (Days 03–04); backend, frontend and docker passed, and it was merged as `5fb7eb5`. The connection
-  to GitHub from this machine is unreliable (refused or TLS resets at times), so pushes are retried.
+  so CI runs on GitHub. **Standing approval (owner, 2026-12-30):** once every CI check of a day's pull
+  request is green, it is merged without asking again (a merge commit; the branch is kept). A red check is
+  fixed first; nothing is merged red. PR #6 (Days 03–04) and PR #7 (Day 05) were merged this way, as
+  `5fb7eb5` and `1fcf19b`. The connection to GitHub from this machine is unreliable (refused or TLS resets
+  at times), so pushes and API calls are retried.
 * **Q4 and the design questions were decided on 2026-12-27** (the owner delegated them): mark B; the
   projector or shared screen is a supported setting, with a Paper pass at 1280×720 in the Day 49 audit;
   share pages follow the viewer's system theme. Reasons in `DESIGN_DIRECTION.md` §14.
@@ -93,41 +95,34 @@ Nothing. Day 05 is closed; Day 06 has not started.
 | UI-3 | The F (flip) shortcut tests `event.key`, so it does nothing with a Russian keyboard layout. Found on Day 05 (F-05-2) | Day 28 |
 | D-1/D-2 | **Partly fixed on Day 02:** `ARCHITECTURE.md` corrected, `docs/licensing.md` written, and the dangling `docs/testing.md` reference removed. Still missing: a consolidated `docs/security.md`. | Day 51 / 53 |
 | BF-2 | **Privacy:** deleting a game deletes its render rows by cascade but leaves the MP4 files in storage, and the retention purge never finds them. Verified on Day 03 with a throwaway test. | Day 08, or sooner if the owner asks |
-| API-1…6 | Contract issues found on Day 03 (details in `docs/api/API_CONTRACT.md` §5): GET probes bypass the probe throttle (R-17); only the game list is paginated; 401 versus 403 for "not signed in"; CSRF failures on login and register return HTML; two shapes of validation `details`; no API version. | Days 06, 07, 25 |
+| API-1, API-4 | Contract issues found on Day 03 (details in `docs/api/API_CONTRACT.md` §5): GET probes bypass the probe throttle (R-17); CSRF failures on login and register return HTML. API-2, 3, 5 and 6 were resolved on Day 06 (ADR-0012). | Days 07, 25 |
 | R-16 | A job that is still *queued* when Redis restarts is never recovered (Redis runs without persistence; the reaper only handles *running* jobs). Found on Day 02. | Day 24 |
 | T-1 | 33 "No directory at backend/staticfiles/" warnings in pytest | Day 12 |
 | — | Stockfish differs by environment: local 17.1, CI 16, Docker 15.1. Analysis works everywhere but classifications can differ slightly. | Day 18 |
 | — | No live LLM call has been made (no API key in this environment); providers are tested with mocked clients | Day 37 / 38 |
 | — | python-chess's engine thread is non-daemon. Scripts using the engine must call `shutdown_engine()`; Celery does this on worker shutdown, and pytest uses a session fixture. | — |
 
-## Test status (2026-12-30, Day 05 working tree)
-
-Day 05 changed documentation and design tooling only; no runtime code. The checks that matter for it:
-* `render-screens.mjs` rendered all 21 captures and found no sideways scrolling at any of 10 breakpoint
-  edges or the captured widths, for every screen and language;
-* `render-board.mjs`, now on the shared `lib.mjs`, re-rendered the five Day 04 plates byte-identical;
-* `export_analysis.py` passed ruff and mypy and analysed five games (73 s) with nothing stored;
-* the frontend and backend suites below were re-run on this tree (results in `DAY_LOG.md`).
-
-The Day 04 figures below still describe the suites.
+## Test status (2026-12-30, Day 06 working tree)
 
 * **Backend:**
-  * 151/151 pytest (real PostgreSQL, Stockfish 17.1 and FFmpeg). The suite includes:
+  * 168/168 pytest (real PostgreSQL, Stockfish 17.1 and FFmpeg). The suite includes:
     * a render-twice SHA-256 determinism check of a real MP4;
     * 7 tests for the pip-audit gate;
     * 3 API-contract tests, checked against deliberate mutations of the contract;
-  * ruff and mypy (strict, 84 files) clean, migrations up to date, bandit (`apps config tools`) clean;
+    * 11 tests of the API conventions (401 on eight protected routes, CSRF stays 403, one `details`
+      shape, every list paginated) and 6 of the production settings checks (Day 06);
+  * ruff and mypy (strict, 85 files) clean, migrations up to date, bandit (`apps config tools`) clean;
   * the dependency audit gate passes, with one accepted finding (R-03).
 * **Frontend:**
-  * 60/60 vitest, including 5 for the licence-notice tooling and 8 for the design tokens (colour maths,
-    alias resolution, all 57 stored checks, a mutation that must fail, the mint-versus-lime margin);
+  * 62/62 vitest, including 5 for the licence-notice tooling, 8 for the design tokens (colour maths,
+    alias resolution, all 57 stored checks, a mutation that must fail, the mint-versus-lime margin) and 2
+    for `api.getAll` (Day 06);
   * typecheck, lint and build clean;
   * `npm audit` (production, high) clean;
   * the build writes `third-party-licenses.txt` (35 packages, all permissive).
-* **E2E:** last run on Day 02. Days 03 and 04 changed no runtime code, and Docker was not available on
-  2026-12-26 (see Environment). On Day 02 the full journey passed against the rebuilt Docker stack in
-  22.7 s, and the stack served
-  `/third-party-licenses.txt` and the piece licence files. The journey:
+* **E2E:** passed on Day 06 (20.7 s) against a local stack: Django, both Celery workers and the Vite dev
+  server, because Docker's WSL integration was off. On Day 02 it also passed against the Docker stack,
+  which served `/third-party-licenses.txt` and the piece licence files. The journey:
   1. register, import, analyse;
   2. synced navigation;
   3. key moment, coach and level switch;
@@ -135,8 +130,8 @@ The Day 04 figures below still describe the suites.
   5. MP4 render and download;
   6. claim a side, Insights;
   7. public share opened signed-out, then revoked.
-* **CI:** PR #5 (Days 01–02) and PR #6 (Days 03–04) passed backend, frontend and docker, and were merged
-  as `9597f12` and `5fb7eb5`.
+* **CI:** PR #5 (Days 01–02), PR #6 (Days 03–04) and PR #7 (Day 05) passed backend, frontend and docker,
+  and were merged as `9597f12`, `5fb7eb5` and `1fcf19b`.
 
 ## Environment
 
@@ -156,22 +151,24 @@ The Day 04 figures below still describe the suites.
 
 **Without Docker:**
 1. Run `scripts/dev-services.sh start`.
-2. In `backend/`, with `DJANGO_DEBUG=true`, start:
+2. In `backend/`, run `uv run python manage.py migrate` (after every pull that adds a migration; on Day 06
+   the local database was missing `sharing.0001_initial`, and only the E2E journey noticed).
+3. In `backend/`, with `DJANGO_DEBUG=true`, start:
    * `manage.py runserver`;
    * `celery -A config worker -Q analysis,default,ai -c 4 -n main@%h`;
    * `celery -A config worker -Q video -c 1 -n video@%h`.
-3. In `frontend/`, run `npx vite`.
+4. In `frontend/`, run `npx vite`.
 
 ## Next task
 
-**Day 06 — Backend foundation** (Phase 1 starts). Goal: a clean Django foundation, verified against the
-existing backend.
-* Settings by environment, app boundaries, API versioning, health endpoints, logging, exception
-  handling, CORS/CSRF policy, environment validation and database configuration; type hints and one
-  service-layer pattern.
-* Known gaps to close or decide (Day 03, `docs/api/API_CONTRACT.md` §5): no API version (API-6); 401
-  versus 403 for "not signed in" (API-3); only the game list is paginated (API-2); two shapes of
-  validation `details` (API-5). API-4 (HTML on CSRF failure) belongs to Day 07.
-* Deliverables: a runnable backend, a health endpoint, initial backend tests.
-* Acceptance: the backend starts from documented instructions; no hard-coded secrets; health checks
-  expose nothing sensitive.
+**Day 07 — User identity and authentication.** Goal: real user access control, verified against the
+existing auth code (custom email user model, session auth, CSRF, the `auth` rate limit).
+* User model strategy, registration, login and logout, password reset, profile basics, permission
+  helpers, the secure cookie decision, rate limits and tests. No social sign-in until a provider is
+  chosen and credentials exist.
+* Known gaps: no password reset (it needs an email provider, which must stay optional; F-01 in
+  `docs/product/USER_FLOWS.md`); a CSRF failure on login or register returns Django's HTML page instead
+  of the JSON envelope (API-4).
+* Deliverables: a working auth API and tests.
+* Acceptance: anonymous users cannot reach private games; user A cannot read or change user B's
+  resources; auth failures are handled safely.
