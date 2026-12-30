@@ -34,6 +34,9 @@ cd frontend && E2E_BASE_URL=http://127.0.0.1:8000 npm run e2e
   bare `pip-audit`.
 
 ## Rules that are easy to break
+* A model change needs its migration and a regenerated schema diagram
+  (`cd backend && uv run python tools/schema_diagram.py --write`); `tests/test_schema.py` fails otherwise.
+  Rules for constraints, indexes, copied values and ownership are in `docs/database/SCHEMA.md` (ADR-0014).
 * Never invent engine results or player statistics. Never label an AI explanation "engine-verified" unless
   the validator passed it.
 * The browser bundle must stay permissively licensed; the build enforces this. Licence changes go in

@@ -89,9 +89,13 @@ models.py           → persistence, constraints, indexes
 
 ## 3. Data model (core)
 
+The full schema, with a diagram generated from the models, ownership rules, deletion and retention,
+constraints, indexes and the migration strategy, is in [`docs/database/SCHEMA.md`](docs/database/SCHEMA.md)
+(ADR-0014). This is the summary.
+
 | Entity | Purpose | Key constraints |
 |---|---|---|
-| `User` | custom auth user; `player_aliases`, `explanation_level` | unique email |
+| `User` | custom auth user; `player_aliases`, `explanation_level` | unique email, stored lower case |
 | `PgnImport` | raw uploaded/pasted PGN held for preview → commit | owner-scoped, size-capped |
 | `Game` | one imported game + headers; private by default | index (owner, created_at) |
 | `GameMove` | one ply: SAN, UCI, FEN after, clock | unique (game, ply) |
@@ -101,12 +105,13 @@ models.py           → persistence, constraints, indexes
 | `PrincipalVariation` | ranked engine lines for a position | unique (position, rank) |
 | `MoveAnalysis` | played vs best, win% before/after (mover POV), classification, flags | unique (run, ply) |
 | `TacticalAnnotation` | motif + confidence (`engine_confirmed` / `heuristic`) + squares/arrows + evidence | FK move_analysis |
-| `AIExplanation` | structured coaching output, provider/model, validation result | unique (move_analysis, level, prompt_version) |
-| `VideoRender` | MP4 job: config, status, progress, private file | dedupe by (run, config_hash) |
+| `CoachExplanation` | structured coaching output, provider/model, validation result | unique (move, level); "engine-checked" only on finished text |
+| `VideoRender` | MP4 job: config, status, progress, private file; the file is deleted with the row | partial unique: one *active* render per (owner, fingerprint) |
 | `ShareLink` | random token, revocable, optional expiry | unique token |
 
 Evaluations are stored **White-relative** as `(cp | mate)` pairs — never a single blended number —
-plus a `winner` for already-mated positions. Mover-relative values are derived at classification time.
+plus a `winner` for already-mated positions; check constraints refuse a pair that contradicts itself.
+Mover-relative values are derived at classification time.
 
 ## 4. Analysis pipeline
 
@@ -204,7 +209,8 @@ stopped (at most once), then fails it with a clear message.
 
 ## 11. Further reading
 
-* Decisions: ADR-0001 (stack and topology) … ADR-0008 (licensing and distribution) in `docs/adr/`.
+* Decisions: ADR-0001 (stack and topology) … ADR-0014 (database schema rules) in `docs/adr/`.
+* Database: [`docs/database/SCHEMA.md`](docs/database/SCHEMA.md).
 * Methodology: chess evaluation, AI explanation, analytics, video rendering (`docs/*-methodology.md`).
 * Product flows and API: [`docs/product/USER_FLOWS.md`](docs/product/USER_FLOWS.md),
   [`docs/api/API_CONTRACT.md`](docs/api/API_CONTRACT.md).

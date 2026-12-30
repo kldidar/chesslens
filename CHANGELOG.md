@@ -5,7 +5,16 @@ No version has been released or tagged yet.
 
 ## [Unreleased]
 
+### Fixed
+- Day 08: deleting a game, an analysis or an account now deletes its rendered videos' files too. Before,
+  the files stayed on the server, out of reach but not removed. Files left that way earlier are removed by
+  the hourly cleanup.
+- Day 08: while an explanation is being rewritten, it no longer shows the previous text marked as
+  checked against the engine.
+
 ### Added
+- Day 08: `manage.py check_ownership` checks that videos, share links, analyses and imports belong to the
+  same user as their game.
 - Day 07: password reset by email. "Forgot password?" sends a link that works once, for one hour, and
   the answer is the same whether or not the address has an account. It needs a mail server
   (`EMAIL_URL`); without one, the page says that reset is not available on this server.
@@ -22,6 +31,9 @@ No version has been released or tagged yet.
   route for both anonymous access and another user's identifiers.
 
 ### Changed
+- Day 08: the database refuses impossible values (unknown statuses, contradictory evaluations, an
+  "engine-checked" flag without finished text). 23 indexes that no query needed are replaced by 5 targeted
+  ones (63 → 45), so analyses write less.
 - Day 07: a CSRF failure answers `403 csrf_failed` in the usual JSON error format on every endpoint,
   including sign-in and registration (it was an HTML page there). The web app retries once with a fresh
   token.
@@ -38,6 +50,8 @@ No version has been released or tagged yet.
   answering every request with 400.
 
 ### Documentation
+- Day 08: the database schema (`docs/database/SCHEMA.md`) with a diagram generated from the models,
+  ownership, deletion and retention, constraints, indexes, sizes and migration rules; ADR-0014.
 - Day 07: ADR-0013 (account security). The API contract, user flows, environment guide, `.env.example`,
   README and risk register (R-19, R-20) follow it.
 - Day 06: ADR-0012 (API conventions for release 1, including why the API has no version in its path yet).
