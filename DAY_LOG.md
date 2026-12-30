@@ -6,6 +6,112 @@ A commit cannot contain its own hash, so each day's hash is recorded at the top 
 
 ---
 
+## Day 10 — Design system implementation
+
+* **Date:** 2026-12-30
+* **Status:** DONE
+* **Previous day's commits:** Day 09 = `1ca1d99`, `2e536a3`, `f3f54bd`, merged with PR #11 as `91dbeef`
+  after backend, frontend and docker passed.
+* **Commits:**
+  * `day-10: feat(ui): implement ChessLens design system`;
+  * `day-10: refactor(video): draw frames in the token colours`;
+  * `day-10: docs(design): record the design system`.
+
+### Objective
+Turn the visual direction into reusable UI foundations: tokens, typography, buttons, fields, menus,
+tooltips, tabs, panels, dialogs, badges, skeletons, empty and error states, layout primitives, a board theme
+preview, chart styling, focus states and a reduced-motion policy. Deliverables: `DESIGN_SYSTEM.md` and a
+component gallery. Acceptance: components use shared tokens; keyboard focus and contrast are checked; the
+system looks cohesive at three viewport sizes. The plan row adds both themes with an Appearance setting,
+Geologica and Literata, the removal of `.eyebrow` and the glyph icons, the final mark and favicon, `type.lead`
+(F-05-5), `layout.studio-moves` (F-05-9) and the renderer reading the same tokens (DUP-1).
+
+### What changed
+* **Tokens to code** (ADR-0016). `docs/design/tokens.draft.json` became `tokens.json`. `npm run tokens`
+  writes `src/styles/tokens.css` (Tailwind 4 theme variables for Graphite, a Paper block, a System block, the
+  reduced-motion overrides), `src/styles/tokens.gen.ts`, the favicon set and `site.webmanifest`, and
+  `backend/apps/video_rendering/palette.json`. A drift test regenerates them in memory.
+* **Tailwind's defaults removed** (colours, type sizes, weights, tracking, radii, shadows, easings,
+  animations, breakpoints). `tooling/design-system.test.ts` scans the source for default and old classes,
+  gradients, looping animations, glass, eyebrows, hard-coded colours and colour classes naming no role.
+* **Themes and Appearance:** `<html data-theme>` with Graphite, Paper and System, stored per device and
+  applied by `public/appearance.js` before the first paint (CSP allows no inline script); share pages default
+  to System; `useAppearance()`; `<meta name="theme-color">` follows. The switch is in Settings and on share
+  pages.
+* **Fonts:** Geologica and Literata (Fontsource) replace Inter and Fraunces in the browser; the licence
+  gate's font list names them.
+* **The mark:** draft B as rectangles in `src/lib/mark.ts` (32-unit master, hinted 16-unit drawing below
+  40 px). `Logo` draws it; the generator rasterises it into PNG and ICO with its own encoder.
+  `type.wordmark` added.
+* **Primitives** in `components/ui/`: `Field` with `TextInput`, `TextArea`, `Select`, `Checkbox`; `Menu`
+  (menu button); `Tooltip`; `Tabs`; `Panel`; `Dialog` (native `<dialog>`); `Container`, `Stack`, `Cluster`,
+  `PageHeader`, `Kbd`; `Reticle`; `AppearanceSwitch`; `buttonStyles.ts`; `BoardThemePreview`. Buttons gained
+  `quiet` (was `ghost`); badges have four tones with fixed meanings; `QualityMark` and `QualitySymbol`
+  replace glyphs. `ErrorState` and `EmptyState` take a heading level.
+* **Every screen migrated:** colours through roles, type through type roles, `max-w-content` and one gutter
+  rule; eyebrows, the landing glow and the amber accent gone. Settings uses the field primitives and shows
+  board-theme previews in a radio group. The library row keeps its text clear of the delete button on
+  phones.
+* **Board and charts:** `decorations.ts` builds highlights, check and arrows from `BOARD`; the evaluation
+  graph and bar, the engine score chip, the accuracy timeline and the phase breakdown use the chart roles.
+  Chart tokens for both themes, with four new stored checks (61 in all).
+* **Header overflow (UI-1):** navigation labels from `md`, the email from `xl`, the sign-out label from `lg`,
+  and the logo shows only the mark below `sm`.
+* **Video renderer (DUP-1):** `palette.py` loads and checks `palette.json`; `render.py` draws with the
+  Graphite roles, the quality colours, the board's last-move shades and arrows, and the chart roles. The
+  quality badge on the board now has a dark symbol on its colour instead of white.
+* **Gallery** at `/design` (public, lazy): fifteen sections, token values read from the page, EN and RU.
+* **Docs:** `docs/design/DESIGN_SYSTEM.md`, ADR-0016, and updates to DESIGN_DIRECTION (§9, §11, §13, §15),
+  SCREEN_MAP (F-05-1, F-05-5, F-05-9), INTERACTION_SPEC, ADR-0010, USER_FLOWS, the video methodology,
+  `docs/licensing.md`, the risk register (R-09, R-10), README and `CLAUDE.md`.
+
+### Checks run (results)
+| Check | Result |
+|---|---|
+| Frontend typecheck / lint / `format:check` | pass / pass / pass |
+| Frontend vitest | **1,800 passed** in 33 files (1,543 before the day; 1,527 per-message catalogue checks) |
+| Production build | pass; entry chunk 444.3 kB (141.0 kB gzip), was 431.2 kB; CSS 57.6 kB; Russian 75.8 kB; gallery 27.3 kB |
+| Licence gate / `npm audit` (production, high) | 35 packages (19 MIT, 11 ISC, 3 OFL-1.1, 1 BSD-2-Clause, 1 0BSD) / 0 vulnerabilities |
+| Backend ruff / mypy (98 files) / bandit / dependency gate | pass / pass / pass / pass (R-03 accepted) |
+| Backend pytest | **329 passed** (325 before; 4 palette tests) |
+| Design-system guard on the migrated code | failed once, on a real leftover: `bg-fog-100` in the engine panel, a class that no longer generated CSS. Fixed |
+| Overflow, signed-in pages and landing, 320 / 390 / 768 / 1024 / 1440 px | 0 everywhere except the English landing header at 320 px (5 px). Before: 268, 202 and 20 px at 768, 834 and 1024 px |
+| Gallery at 390, 834 and 1440 px, Graphite and Paper | no sideways scrolling, no console errors |
+| Keyboard on the gallery | menu opens on ArrowDown, End reaches the last item, Escape returns focus; Tab shows the tooltip; the dialog takes focus and Escape returns it; ArrowRight changes tab |
+| Screens reviewed in both themes | Studio (1440 and 390), Settings, landing, library at 320 and 768 |
+| Video | sample frames in landscape and portrait; a 53 s MP4 rendered through the API on the local stack |
+| E2E on a local stack (Django, two Celery workers, Vite) | journey **passed** (19.8 s); `account.spec.ts` skipped (no `E2E_MAIL_DIR`) |
+
+### Acceptance
+* **Components use shared tokens:** every colour, size, radius and shadow comes from `tokens.json`; the
+  guard test fails on anything else, and the renderer has no colour values of its own.
+* **Keyboard focus and contrast are checked:** the global focus ring, focus return in menus and dialogs,
+  keyboard tests for each pattern; 61 contrast and distinctness rules in both themes.
+* **Cohesive at three sizes:** the gallery and the main screens at 390, 834 and 1440 px in both themes.
+
+### Findings during the day
+* F-10-1: on Paper the chart baseline in `text.secondary` was 2.67:1 on the dark-square fill; it is now
+  `text.primary` (4.93:1), with a stored check.
+* The header overflow was larger than recorded: 268 px at 768 px (254 on Day 01).
+* `cn()` is a plain join, so a className that repeats a property the component sets is a silent conflict.
+  Four were found (the gallery header, the mark row, the icon-only menu trigger, the nav links) and fixed at
+  the source; the rule is in DESIGN_SYSTEM §12.
+* The licence gate still listed Inter and Fraunces and failed the build until its list was updated.
+* In the library on phones the delete button covered the players' names; fixed.
+* The user's own local dev servers were not running for the last checks; separate instances were started
+  for them and stopped afterwards.
+* The checks added test accounts and games to the local database (a visual-check account and E2E accounts).
+
+### Remaining
+* Day 11: the shell (bottom tab bar on phones, studio bar), the language and Appearance switches in it, and
+  the English landing header at 320 px (UI-1b).
+* Day 27: pieces, coordinate rails, the reticle on the board. Day 31: the evaluation timeline of
+  DESIGN_DIRECTION §9. Day 34: the Studio adopts `studio-panel` and `studio-moves`. Day 44: the video's
+  fonts, mark and composition.
+* A fluent review of the Russian copy, including the gallery's 98 new messages (ADR-0009).
+
+---
+
 ## Day 09 — Frontend foundation
 
 * **Date:** 2026-12-30

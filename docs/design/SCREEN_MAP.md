@@ -14,7 +14,7 @@ Read with:
 ## 1. How the prototypes were made
 
 The 21 captures in [`prototypes/screens/`](prototypes/screens/) are not drawings. Each screen is one
-HTML document built from `tokens.draft.json`, with its layout in plain CSS (grid, media queries, the
+HTML document built from `tokens.json`, with its layout in plain CSS (grid, media queries, the
 token custom properties). `docs/design/tools/render-screens.mjs` loads the same document at several
 widths, so the captures test the responsive rules below rather than illustrate them. The script also
 loads every document at both edges of every breakpoint (320 to 1536 px) and fails if any of them
@@ -206,15 +206,15 @@ of about 8 points of material.
 
 | ID | Finding | Where it goes |
 |---|---|---|
-| F-05-1 | On Paper, the timeline fill (`square.light`, `#e6e3d7`) against the plot (`bg.sunken`, `#ede9e1`) is 1.06:1, so the chart vanished at the projector size. Black's side now uses `square.dark` (2.64:1, the board's own square contrast); the 50 % baseline uses `text.secondary` and the marks get a white ring | DESIGN_DIRECTION §9 (updated); Day 31 |
+| F-05-1 | On Paper, the timeline fill (`square.light`, `#e6e3d7`) against the plot (`bg.sunken`, `#ede9e1`) is 1.06:1, so the chart vanished at the projector size. Black's side now uses `square.dark` (2.64:1, the board's own square contrast); the 50 % baseline uses `text.secondary` and the marks get a white ring. On Day 10 the baseline measured 2.67:1 on the dark fill and moved to `text.primary` (F-10-1) | DESIGN_DIRECTION §9 (updated); chart tokens on Day 10; Day 31 |
 | F-05-2 | The flip shortcut tests `event.key === "f"`. With a Russian keyboard layout that key gives "а", so flip does not work for Russian users. Letter shortcuts must test `event.code` (`KeyF`) | INTERACTION_SPEC §2; Day 28 |
 | F-05-3 | Engine evaluations are notation and keep the point in both languages (+4.26, like SAN). Accuracy and percentages are interface numbers and follow the locale (94,4; 50 %) | INTERACTION_SPEC §9; Day 09 |
 | F-05-4 | A checkmate on the board has `mate: 0`. It is shown as "#", never "M0" or "−M0" | INTERACTION_SPEC §9; Day 31 |
-| F-05-5 | The landing lead needs a size the scale lacks: Literata 20/31 (18/28 on phones). Proposed token `type.lead` | Day 10 |
+| F-05-5 | The landing lead needs a size the scale lacks: Literata 20/31 (18/28 on phones). Proposed token `type.lead` | Done on Day 10: `type.lead` and `type.lead-sm` |
 | F-05-6 | Overlays never cover squares. The hero card that overlapped the board hid pieces and, in Russian, text | This map, §4 |
 | F-05-7 | A long player name ("Duke Karl of Brunswick and Count Isouard") made the library scroll sideways at 320 px and 640 px. Names wrap; they are never forced onto one line | §5; Day 16 |
 | F-05-8 | Key moments include critical *best* moves (only moves). They are labelled by their flags with a mint mark, never with a severity colour | §6; Day 36 |
-| F-05-9 | The token `layout.studio-panel` (380 px) no longer names one rail. It becomes the minimum width of the context column and of the tabbed rail (both measure 396 px, at 1280 × 720 and at 1024 × 768). A new `layout.studio-moves` holds the move list's 280 px | Day 10 |
+| F-05-9 | The token `layout.studio-panel` (380 px) no longer names one rail. It becomes the minimum width of the context column and of the tabbed rail (both measure 396 px, at 1280 × 720 and at 1024 × 768). A new `layout.studio-moves` holds the move list's 280 px | Tokens done on Day 10; the Studio uses them on Day 34 |
 
 ## 9. Russian variants
 

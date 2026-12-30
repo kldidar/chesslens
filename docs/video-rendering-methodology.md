@@ -161,6 +161,9 @@ Run the `video` queue on its own worker with low concurrency (`-Q video -c 1`), 
   CC BY-SA 3.0 or GFDL. Our copies came through Lichess and are treated as GPL-2.0-or-later (`LICENSE.md`
   and `COPYING` beside the SVGs; legal-review item LR-2 in `docs/licensing.md`).
 * **Fonts**: Inter, Fraunces and JetBrains Mono, under the SIL Open Font License (`assets/fonts/OFL.txt`).
+* **Colours**: the app's Graphite roles, quality colours and board colours, read from `palette.json`, which
+  `npm run tokens` generates from `docs/design/tokens.json` (`palette.py`; DESIGN_SYSTEM.md §11). The
+  renderer keeps no colour values of its own.
 * **FFmpeg**: the static build shipped by `imageio-ffmpeg` (GPL build including libx264). Deployments can
   point `FFMPEG_PATH` at a system FFmpeg instead. Review the licence obligations for your distribution
   model.

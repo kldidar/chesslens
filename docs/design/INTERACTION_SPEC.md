@@ -201,7 +201,7 @@ in a minute.").
 | Gap | Day |
 |---|---|
 | Letter shortcuts use `event.key`, so F fails with a Russian layout (F-05-2) | 28 |
-| The current header overflows at 768 px and 390 px (UI-1, UI-1b); no bottom tab bar or studio bar yet | 11 |
+| No bottom tab bar or studio bar yet. The header's overflow (UI-1, UI-1b) was removed on Day 10, except 5 px on the English landing page at 320 px | 11 |
 | No bottom sheet; the panels stack on phones | 34 |
 | Opening a moment scrolls the board out of view at 1440 × 900 (UI-2) | 34 / 36 |
 | Esc does not close a moment; Enter on a timeline mark does not open it | 36 |

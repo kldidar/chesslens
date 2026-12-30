@@ -6,6 +6,14 @@ No version has been released or tagged yet.
 ## [Unreleased]
 
 ### Added
+- Day 10: an Appearance setting: Graphite (dark), Paper (light, for daylight and projectors) or System,
+  in Settings and on shared games. It is remembered on the device and applied before the page draws, so
+  there is no flash of the wrong theme. Shared games follow the reader's system setting.
+- Day 10: the design system's gallery at `/design`: every component, colour role, type style and board
+  theme, in the active theme and language.
+- Day 10: the new ChessLens mark and a full icon set: favicons, a home-screen icon and a web manifest.
+- Day 10: Settings shows a preview of each board theme.
+
 - Day 09: the whole interface in Russian as well as English. It follows the browser's language;
   `?lang=ru` or `?lang=en` in the address chooses one and remembers it on that device. Numbers and dates
   are written the way the reader's language writes them; engine evaluations keep a decimal point in both.
@@ -25,6 +33,14 @@ No version has been released or tagged yet.
 - Day 02: licence texts next to the chess-piece SVGs; the font licence names all three bundled fonts.
 
 ### Changed
+- Day 10: a new look from the design direction: the mint accent, Geologica for the interface and
+  Literata for reading, flat panels with hairlines, sentence-case headings without small labels above
+  them, and icons instead of text glyphs. Status badges now mean the same thing everywhere: grey for a
+  settled state, mint for something running or an engine fact, amber for a critical moment, red for a
+  failure.
+- Day 10: board highlights, arrows, the evaluation bar and the charts use the theme's own colours.
+- Day 10: rendered videos use the same colours as the app.
+
 - Day 09: error messages are written by ChessLens in the reader's language, from the error's code, instead
   of showing the server's English text.
 - Day 09: Insights sentences (how often a mistake recurs, whether a trend is real) are written in the
@@ -66,6 +82,10 @@ No version has been released or tagged yet.
   route for both anonymous access and another user's identifiers.
 
 ### Fixed
+- Day 10: the header no longer makes pages scroll sideways on tablets and phones.
+- Day 10: in the game library on a phone, the delete button no longer covers the players' names.
+- Day 10: in the Paper theme, the evaluation chart's 50 % line is visible on Black's side as well.
+
 - Day 08: deleting a game, an analysis or an account now deletes its rendered videos' files too. Before,
   the files stayed on the server, out of reach but not removed. Files left that way earlier are removed by
   the hourly cleanup.
@@ -73,6 +93,11 @@ No version has been released or tagged yet.
   checked against the engine.
 
 ### Documentation
+- Day 10: the design system (`docs/design/DESIGN_SYSTEM.md`): the token pipeline, themes and Appearance,
+  colour and type roles, layout, components with their keyboard behaviour, board and chart roles, focus,
+  motion, the mark and how it is all checked; ADR-0016. The design direction, screen map, user flows,
+  licensing, video methodology and risk register follow it.
+
 - Day 08: the database schema (`docs/database/SCHEMA.md`) with a diagram generated from the models,
   ownership, deletion and retention, constraints, indexes, sizes and migration rules; ADR-0014.
 - Day 07: ADR-0013 (account security). The API contract, user flows, environment guide, `.env.example`,

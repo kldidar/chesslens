@@ -77,13 +77,15 @@ separately installable libraries, which those licenses allow for software under 
 | d3-scale, d3-shape | 4.0.3, 3.2.1 | ISC | <https://github.com/d3> |
 | motion | 15.0.2 | MIT | <https://github.com/motiondivision/motion> |
 | lucide-react (icons) | 1.91.0 | ISC | <https://github.com/lucide-icons/lucide> |
-| @fontsource-variable/inter, /fraunces, /jetbrains-mono | 5.3.x | OFL-1.1 | <https://github.com/fontsource/font-files> |
+| @fontsource-variable/geologica, /literata | 6.0.x | OFL-1.1 | <https://github.com/fontsource/font-files> |
+| @fontsource-variable/jetbrains-mono | 5.3.x | OFL-1.1 | <https://github.com/fontsource/font-files> |
 
 **Notices and policy, enforced at build time** (`frontend/tooling/third-party-licenses.ts`):
 * `npm run build` writes `dist/third-party-licenses.txt`, served at `/third-party-licenses.txt`. It
   contains every package whose code is in the bundle, together with each package's runtime dependency
-  closure and full license text. On 2026-12-23 that was 35 packages: MIT, ISC, BSD-2-Clause, 0BSD and
-  OFL-1.1.
+  closure and full license text. On 2026-12-30 that was 35 packages: MIT, ISC, BSD-2-Clause, 0BSD and
+  OFL-1.1. On that day Geologica and Literata replaced Inter and Fraunces in the browser (ADR-0010,
+  ADR-0016); the build's font list in `vite.config.ts` names them.
 * The build **fails** if any of those packages has a license outside the allow-list: MIT, ISC,
   BSD-2-Clause, BSD-3-Clause, 0BSD, Apache-2.0 and OFL-1.1.
 * CI checks that the file is produced and that the Docker image contains it.
@@ -93,7 +95,7 @@ separately installable libraries, which those licenses allow for software under 
 | Asset | License | Where | Notes |
 |---|---|---|---|
 | **cburnett chess pieces** (Colin M.L. Burnett) | Author's choice of GFDL-1.2+, CC BY-SA 3.0, GPL-2.0+ or BSD-3-Clause. **ChessLens treats its copies as GPL-2.0-or-later.** | `frontend/public/pieces/cburnett/`, `backend/apps/video_rendering/assets/pieces/cburnett/` | The copies came through Lichess, which distributes them as GPL-2.0-or-later. Each directory has a `LICENSE.md` and the GPL-2 text in `COPYING`. See LR-2. |
-| Inter, Fraunces, JetBrains Mono (TTF, for video frames) | OFL-1.1 | `backend/apps/video_rendering/assets/fonts/` with `OFL.txt` | On 2026-12-23 `OFL.txt` gained the copyright lines of Fraunces and JetBrains Mono, which were missing. Fraunces has no Cyrillic glyphs. The design direction (ADR-0010) replaces Inter and Fraunces with Geologica and Literata (both OFL-1.1, full Cyrillic): in the browser on Day 10, in the video renderer on Day 44. |
+| Inter, Fraunces, JetBrains Mono (TTF, for video frames) | OFL-1.1 | `backend/apps/video_rendering/assets/fonts/` with `OFL.txt` | On 2026-12-23 `OFL.txt` gained the copyright lines of Fraunces and JetBrains Mono, which were missing. Fraunces has no Cyrillic glyphs. The design direction (ADR-0010) replaces Inter and Fraunces with Geologica and Literata (both OFL-1.1, full Cyrillic). The browser switched on 2026-12-30 (Day 10); the video renderer still uses these files until Day 44. |
 | ChessLens logo mark | MIT (original work) | `frontend/src/components/layout/Logo.tsx`, `frontend/public/favicon.svg` | To be replaced by the new mark on Day 10 (owner's decision, 2026-12-26). |
 | Design reference plates (PNG) | MIT, except the pieces shown on them (BSD-3-Clause, Colin M.L. Burnett) | `docs/design/board/` with `NOTICE.md` | Rendered by `docs/design/tools/render-board.mjs`. The pieces are the author's own 2007-01-03 revisions from Wikimedia Commons, pinned by SHA-1 and recoloured; `NOTICE.md` reproduces the BSD-3-Clause text. Text is rendered in Geologica, Literata and JetBrains Mono (OFL-1.1); no font files are stored. The game shown is public domain (1858). |
 | Screen prototypes (PNG) and their data | MIT, except the pieces (BSD-3-Clause, Colin M.L. Burnett) and the icons (Lucide, ISC; six of them derived from Feather, MIT) | `docs/design/prototypes/` with `NOTICE.md` | Rendered by `docs/design/tools/render-screens.mjs` (Day 05) from the same pinned piece revisions and the frontend's installed `lucide-react` 1.91.0. `NOTICE.md` reproduces the BSD-3-Clause, ISC and MIT texts. `data/classic-games.pgn` holds five public-domain games (1851–1912); `data/analyses.json` is ChessLens's own Stockfish analysis of them. |

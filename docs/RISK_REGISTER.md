@@ -25,8 +25,8 @@ product cannot ship).
 | R-06 | Single-host deployment: no redundancy, backups undocumented | Medium | High | Open | 53 |
 | R-07 | Video storage depends on a local filesystem path (`default_storage.path()`) | Medium | Medium | Open | 47, 48 |
 | R-08 | No per-user cap on concurrent analysis runs | Medium | Medium | Open | 25 |
-| R-09 | Visual-direction rework touches every screen (accent, fonts, pieces) | Medium | Medium | Open (direction decided on Day 04; layouts prototyped on Day 05) | 10, 27 |
-| R-10 | Layout overflow at tablet width on every signed-in page (UI-1) | High | Medium | Open (target layouts prototyped and overflow-checked on Day 05) | 11, 34, 49 |
+| R-09 | Visual-direction rework touches every screen (accent, fonts, pieces) | Low | Medium | Mitigated (tokens, themes and fonts implemented on Day 10; pieces remain) | 27, 44 |
+| R-10 | Layout overflow at tablet width on every signed-in page (UI-1) | Medium | Medium | Open (header overflow removed on Day 10; the shell is rebuilt on Day 11) | 11, 34, 49 |
 | R-11 | A public share link exposes a game beyond its owner's intent | Low | High | Mitigated | 42, 51 |
 | R-12 | Engine I/O thread keeps a process alive at exit | Low | Low | Mitigated | 19 |
 | R-13 | Backend licence inventory is checked by hand only | Medium | Medium | Open | 12, 53 |
@@ -142,6 +142,11 @@ product cannot ship).
 * **Progress (Day 05, 2026-12-30):** the four core screens exist as CSS prototypes built from the tokens
   (`docs/design/SCREEN_MAP.md`, ADR-0011), so the layouts the rework targets are already tested at every
   breakpoint edge. They found one token-level defect early: the Paper timeline (F-05-1).
+* **Progress (Day 10, 2026-12-30):** the tokens are implemented for both themes, with the Appearance
+  setting, and every screen was migrated in one change (ADR-0016). Geologica and Literata replace Inter and
+  Fraunces in the browser. `tooling/design-system.test.ts` fails on any default or pre-Day-10 class, and
+  the video renderer reads the same colours (DUP-1). Likelihood lowered to Low. What remains is the
+  pieces (Day 27, R-02) and the video's fonts and mark (Day 44).
 
 ### R-18 — Two interface languages in release 1
 * **Risk:** ADR-0009 adds Russian to every screen, the coach, the fallback templates and the videos.
@@ -175,6 +180,10 @@ product cannot ship).
   and fails on sideways scrolling; it caught one case (a long player name in the library) that the
   captures did not show. In the new Studio the moment panel has its own column, which removes UI-2's
   cause.
+* **Progress (Day 10, 2026-12-30):** the header no longer overflows. Measured before the change at
+  768, 834 and 1024 px: 268, 202 and 20 px; after: 0 at each width. Navigation labels show from `md`, the
+  account email from `xl`, and the sign-out label from `lg`. The shell itself is still rebuilt on Day 11,
+  and Day 49 audits every page. Likelihood lowered to Medium.
 
 ### R-11 — Public sharing exposure
 * **Risk:** a share link makes a game, its analysis and its coaching visible to anyone who holds the link.

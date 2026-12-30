@@ -115,7 +115,9 @@ CI (GitHub Actions) runs these checks on every push and pull request:
 - [Architecture](ARCHITECTURE.md): services, queues, storage, deployment assumptions.
 - [Product context](PRODUCT.md): who ChessLens is for, where it is used, what it must never do.
 - [Design direction](docs/design/DESIGN_DIRECTION.md): colour, type, board, charts and motion, with the
-  [reference board](docs/design/REFERENCE_BOARD.md) and a tested [tokens draft](docs/design/tokens.draft.json).
+  [reference board](docs/design/REFERENCE_BOARD.md) and tested [design tokens](docs/design/tokens.json).
+- [Design system](docs/design/DESIGN_SYSTEM.md): how the tokens become code, the Graphite and Paper themes,
+  the components and their keyboard behaviour; the living gallery is `/design` in the app.
 - [Screen map](docs/design/SCREEN_MAP.md) and [interaction specification](docs/design/INTERACTION_SPEC.md):
   layouts at every width, keyboard, panels and motion, with prototype captures in English and Russian.
 - [User flows](docs/product/USER_FLOWS.md): every screen and flow, permissions, release-1 scope.
@@ -149,7 +151,8 @@ Third-party components keep their own licences. The full inventory, with version
 - The **cburnett chess pieces** (Colin M.L. Burnett) are offered by their author under GPL-2.0+, BSD-3-Clause,
   CC BY-SA 3.0 or GFDL. Our copies came through Lichess and are treated as GPL-2.0-or-later. Their licence
   sits next to them in `pieces/cburnett/`.
-- **Inter, Fraunces and JetBrains Mono** are under the SIL Open Font License 1.1.
+- **Geologica, Literata and JetBrains Mono** (the web app) and **Inter, Fraunces and JetBrains Mono** (video
+  frames, until Day 44) are under the SIL Open Font License 1.1.
 - The web app serves the licences of everything in its JavaScript and CSS at `/third-party-licenses.txt`.
 
 No binaries or container images are published. See [ADR-0008](docs/adr/0008-licensing-and-distribution.md)
