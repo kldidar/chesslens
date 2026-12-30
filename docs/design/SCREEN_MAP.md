@@ -47,8 +47,11 @@ Breakpoints are the tokens' 640, 768, 1024, 1280 and 1536 px.
 | < 768 | The top bar keeps the mark, the language switch and the account menu. Primary navigation moves to a **bottom tab bar** (64 px, four items, icon and label, 44 px targets). Settings and sign-out live in the account menu | 56 px: mark, language switch, "Sign in". "Create account" is the hero's call to action |
 | < 640, inside the Studio or Video Studio | A 48 px **studio bar** replaces the top bar: back, the game title (truncated), "More" (share, video, flip, settings). The tab bar is hidden; replay controls take the bottom edge | — |
 
-The language switch is visible at every width and on every screen (ADR-0009). This shell also closes
-UI-1 and UI-1b (Day 11): nothing in it has a fixed width, and the edge-width check above covers it.
+The language switch is visible at every width and on every screen (ADR-0009). Built on Day 11
+(ADR-0017), which closed UI-1 and UI-1b: nothing in the shell has a fixed width, CSS chooses the bar so
+nothing jumps, and a sweep of 14 routes at 320, 360, 390, 640, 768, 1024 and 1440 px in English and Russian
+measures 0 px of sideways scrolling. Breadcrumbs appear from 640 px on the Studio and the Video Studio; below
+it the studio bar's back button replaces them.
 
 ## 3. Screen inventory
 

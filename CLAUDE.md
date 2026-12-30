@@ -62,7 +62,13 @@ cd frontend && E2E_BASE_URL=http://127.0.0.1:8000 npm run e2e
   `frontend/src/i18n/messages/<area>.ts` and `messages/ru/<area>.ts`, used through `useI18n()`;
   `chesslens/no-ui-literals` fails the lint on a hard-coded string. Show API errors with `errorText()`, never
   `error.message`. Numbers and dates go through `fmt`; evaluations keep a decimal point. How-to:
-  `docs/frontend/FOUNDATION.md` §7.
+  `docs/frontend/FOUNDATION.md` §7. A message the server writes into `details` is wrapped in `gettext`, gets
+  its Russian line in `backend/locale/ru/LC_MESSAGES/django.po`, and `uv run python tools/compile_messages.py`
+  rewrites the committed `.mo`; `tests/test_translations.py` fails otherwise. The envelope's `message` stays
+  English.
+* The shell is in `frontend/src/components/layout/` (ADR-0017): a page names itself with a route `handle`
+  title, a studio page sets its phone bar with `useStudioBar`, and a result that happens out of view is
+  reported with `notify()`, never with a hand-made banner.
 * The browser bundle gets no `VITE_*` variables: the build fails on one that is not allow-listed or looks
   secret, and on a secret value found in the bundle (`frontend/tooling/client-env-guard.ts`).
 * Screens are built to `docs/design/SCREEN_MAP.md` (layout per breakpoint) and

@@ -21,9 +21,10 @@ explains your mistakes and renders shareable MP4 videos of the key moments.
   "patterns" and "trends" are claimed only when the data supports them statistically.
 - **Video generator**: real H.264 MP4 files in 16:9, 9:16 and 1:1. They show the game, its key moments,
   the engine's lines and a summary, with real render progress and a private download.
-- **English and Russian**: the interface follows the browser's language. Add `?lang=ru` or `?lang=en` to
-  any address to choose one; the choice is remembered on that device. Chess notation is the same in both
-  ([ADR-0015](docs/adr/0015-frontend-foundation-and-i18n.md)).
+- **English and Russian**: the `EN | RU` switch is on every screen. Signed in, the choice is saved on the
+  account; otherwise the interface follows the browser. Messages about form fields come from the server in
+  the same language. Chess notation is the same in both
+  ([ADR-0015](docs/adr/0015-frontend-foundation-and-i18n.md), [ADR-0017](docs/adr/0017-application-shell-and-navigation.md)).
 
 ## Stack
 

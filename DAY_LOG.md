@@ -6,6 +6,104 @@ A commit cannot contain its own hash, so each day's hash is recorded at the top 
 
 ---
 
+## Day 11 — Application shell and navigation
+
+* **Date:** 2026-12-31
+* **Status:** DONE
+* **Previous day's commits:** Day 10 = `6dd1fcd`, `392a006`, `2e62efb`, merged with PR #12 as `4b5bd96`
+  after backend, frontend and docker passed.
+* **Commits:**
+  * `day-11: feat(accounts): save the interface language and answer in it`;
+  * `day-11: feat(ui): build responsive application shell`;
+  * `day-11: docs(ui): record the shell and navigation`.
+
+### Objective
+Build the usable product frame: responsive navigation, an account menu, a top-bar strategy, page containers,
+breadcrumbs where they help, global notifications and route-level loading states, without an admin-template
+look. Deliverable: the shell for the dashboard, analysis, video and settings routes. Acceptance: navigation
+works with keyboard and touch; the layout does not jump or overflow on a phone. The plan row adds SCREEN_MAP
+§2 and ADR-0011 (top bar from 768 px, bottom tab bar below, studio bar below 640 px), the language switch
+with the account setting (ADR-0009), the Appearance switch, and UI-1b (5 px at 320 px on the English landing).
+
+### What changed
+* **Two shells** (ADR-0017). `AppShell`: a 56 px top bar from 768 px (mark, Games, Import, Insights, Videos,
+  `EN | RU`, account menu), a 64 px bottom tab bar below it, and below 640 px on the Analysis Studio and the
+  Video Studio a 48 px studio bar (back, title, "More" with the page's actions and the language) with the
+  replay controls fixed at the bottom. CSS chooses the bar. `PublicShell`: a bar with "How it works", "Open
+  source", the language, Sign in and Create account (or "Open your games"), the mark alone below 640 px, and
+  a footer with the licence, the source, the third-party licences, the gallery and the Appearance switch.
+  The landing, the share page and the gallery lost their own headers.
+* **Account menu:** name and email, Settings, Appearance (Graphite, Paper, System), Sign out. `Menu` gained
+  radio items, labelled groups and a header that describes the menu.
+* **Language on the account:** `User.language` (`en`, `ru` or blank for "the device decides") with a check
+  constraint and migration `users.0003_account_language`; in `/api/auth/me/` and as an optional field of
+  `/api/auth/register/`. The switch saves it when signed in, and a notice says when that failed. A session
+  that starts with a saved language applies it. Sign-up sends the page's language. Settings has a Language
+  section.
+* **Server messages in the page's language** (I18N-1, first part). The API client sends `Accept-Language`;
+  `LocaleMiddleware` activates it; Django's and DRF's own messages come translated, ChessLens's ten from
+  `backend/locale/ru/LC_MESSAGES/django.po`, compiled by `tools/compile_messages.py` (our own; no gettext
+  binaries here). The envelope's `message` stays English (ADR-0009 §4).
+* **Notices:** `notify(tone, text)` and a `Toaster` with an assertive and a polite region, timers that wait on
+  hover and focus, at most three. Used for deleting a game or a video, revoking a link, a language not saved,
+  a failed sign-out.
+* **Per route:** window titles in the interface language ("Games — ChessLens"), focus to `#main` after a
+  change of path, `ScrollRestoration`, a skip link, and a page loader that appears only after 200 ms and
+  keeps its space.
+* **Breadcrumbs** on the Studio and the Video Studio from 640 px; the Studio's heading moves into the studio
+  bar on phones, and Share and Video into "More".
+* **Containers:** every page on `Container`. The segmented control wraps long labels inside its segments;
+  grids with columns only from some width declare one column below it; the featured-move row in the video
+  studio wraps; the video form has less padding on phones.
+* **Gallery:** a Navigation section (breadcrumbs, both switches, the account menu, notices). 16 sections.
+* **Docs:** ADR-0017; API contract (`language`, the request language, password rules under the field);
+  SCREEN_MAP §2, INTERACTION_SPEC §12 and §14, USER_FLOWS (the frames, F-01, F-12), FOUNDATION §3, §4, §6
+  and §7, DESIGN_SYSTEM (§2.2, §4, §4.1, §5.2, §8), the risk register (R-10, R-18), SCHEMA.md's diagram,
+  `CLAUDE.md`.
+
+### Checks run (results)
+| Check | Result |
+|---|---|
+| Frontend typecheck / lint / `format:check` | pass / pass / pass |
+| Frontend vitest | **1,908 passed** in 35 files (1,800 before the day): the shell, public bar, route titles and focus, language and account language (21); menus with groups, breadcrumbs and notices (7); sign-up (2); the request language (1); the gallery's Navigation section; the rest are per-message catalogue checks for the new messages |
+| Production build | pass; entry chunk 467.4 kB (148.0 kB gzip), was 444.3 kB (141.0 kB); CSS 60.2 kB; Russian 78.9 kB; gallery 24.7 kB (27.3 kB) |
+| Licence gate / `npm audit` (production, high) | no new package / 0 vulnerabilities |
+| Backend ruff / mypy (99 files) / bandit / dependency gate | pass / pass / pass / pass (R-03 accepted) |
+| Backend pytest | **360 passed** (329 before): 4 for the account language and 27 for the server translations and the compiler; the sign-up test now also checks where the password rules go |
+| Overflow sweep: 9 signed-in and 5 public routes × 320, 360, 390, 640, 768, 1024, 1440 px × EN, RU | before the fixes 19 of 196 overflowed (up to 72 px); after, **0 of 196** |
+| Keyboard in a real browser (Chromium) | the first Tab shows "Skip to content" and Enter moves focus to the content; the account menu opens on Enter with focus on Settings, Escape returns focus to its button; after following a section link focus is on `#main` and the title names the page |
+| Touch widths | tab bar at 390 px; studio bar, "More" and the fixed replay controls at 390 px; `--shell-bottom` 4 rem on studio phones, 4 rem + safe area elsewhere below 768 px, unset from 1024 px |
+| E2E on a local stack (Django, two Celery workers, Vite; email to a folder) | **both passed** (25.8 s): the journey and `account.spec.ts` (reset by email, sign-in, sign-out through the account menu, password change) |
+
+### Acceptance
+* **Keyboard and touch:** every bar is links and buttons in the Tab order behind a skip link; menus follow
+  the WAI-ARIA menu button pattern; tab-bar targets are 64 px high, replay controls 44 px on coarse pointers.
+  Unit tests and a browser walk cover both.
+* **No jump or overflow on a phone:** CSS chooses the bar before the first paint and the shell draws before
+  the session check; route loaders hold their space; 0 px of sideways scrolling in 196 measurements.
+
+### Findings during the day
+* F-11-1: the sweep found 19 overflows, mostly in Russian: the public bar on a phone (signed in, and on
+  `/login`), segmented controls that could not wrap (Insights filters, Settings Appearance, video format),
+  implicit grid columns (the gallery, the video studio) and the featured-move row. Fixed at the source.
+* F-11-2: sign-up showed no message when Django refused a password, because the rules came back under
+  `non_field_errors` while the form shows `password` and hides the general error when any field error
+  exists. They are now under `password`, as the password change and reset already did.
+* Vitest's module cache refused the raw import of `API_CONTRACT.md` after the contract changed ("Denied ID"),
+  because the file is outside the frontend folder. `vite.config.ts` now allows `docs/api/`; checked by
+  changing the contract and rerunning.
+* The checks added test accounts to the local database (E2E and visual-check accounts).
+* Separate development servers and workers were started for the checks and stopped afterwards.
+
+### Remaining
+* Day 12: local infrastructure and CI.
+* Server text still in English: PGN parser issues in the import preview (Days 13–15), coach text
+  (Days 38–39), motif descriptions and video text (Day 44).
+* Day 28: letter shortcuts by `event.code` (UI-3) and the Studio's live region. Day 34: the Studio's own
+  responsive layout and bottom sheets. Day 49: the full audit.
+
+---
+
 ## Day 10 — Design system implementation
 
 * **Date:** 2026-12-30

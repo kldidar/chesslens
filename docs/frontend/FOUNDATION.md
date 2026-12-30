@@ -43,18 +43,28 @@ from `git blame`. GitHub reads the file on its own.
 ## 3. Routing and loading
 
 * `App.tsx` builds one data router. Every page except sign-in and "not found" is a `lazy()` import wrapped
-  in `<Suspense fallback={<PageLoader />}>`, so each route is its own chunk. Heavy parts (the board, the
-  charts, the video studio) load with the page that uses them.
+  in `<Suspense fallback={<PageLoader delayMs={200} />}>`, so each route is its own chunk and a fast load
+  shows no spinner. Heavy parts (the board, the charts, the video studio) load with the page that uses them.
+* Two layout routes frame the pages (ADR-0017): `AppShell` (top bar, tab bar, studio bar, account menu) for
+  signed-in pages and `PublicShell` (public bar and footer) for the rest. A route's `handle` gives its window
+  title, `title: (t) => t("…")`, and `appearance: true` for a public page that shows the Appearance switch in
+  its bar. `RouteEffects` sets the title, moves focus to `#main` after a change of path and applies the
+  account's language. A studio page puts its bar on phones with `useStudioBar(config)`.
+* Results that are not visible where the person is (something deleted, a setting not saved) are told with
+  `notify(tone, text)` from `state/notifications.ts`; the shell's `Toaster` shows them. Form errors stay
+  next to their fields.
 * A render error anywhere under the router shows `RouteError`: a message in the reader's language and a
   reload button. Details go to the console in development only.
-* `RequireAuth` guards the signed-in routes. It waits for `/api/auth/me/` and sends a signed-out reader to
-  `/login?next=…`, so they come back to where they were going.
+* `RequireAuth` guards the signed-in routes from inside the shell's `<main>`, so the frame is drawn at once.
+  It waits for `/api/auth/me/` and sends a signed-out reader to `/login?next=…`, so they come back to where
+  they were going.
 
 ## 4. Talking to the API
 
 * `lib/api.ts` is the only `fetch` for the API: same origin, the Django session cookie, and the
   `csrftoken` cookie echoed in `X-CSRFToken` for unsafe methods. A `csrf_failed` answer is retried once with
-  a fresh token (ADR-0013).
+  a fresh token (ADR-0013). Every request sends `Accept-Language` with the page's language (`<html lang>`), so
+  the server writes field messages in `details` in it (ADR-0017).
 * Failures become `ApiError` with `status`, `code`, `details` and `fieldErrors`. Show them with
   `useI18n().errorText(error)`, never with `error.message`: the message is English text for developers.
   A screen can make a code more precise with an override, as the import page does for `not_found`.
@@ -86,8 +96,11 @@ from `git blame`. GitHub reads the file on its own.
   exploration line). Board, move list, graph, engine panel and shortcuts all read it, which keeps them in
   step.
 * Server data never goes into a store; it stays in the query cache.
-* `localStorage` holds only the language choice (`chesslens.locale`). Preferences that should follow the
-  user (board theme, explanation level) are saved on the account.
+* `localStorage` holds the language choice (`chesslens.locale`) and the Appearance (`chesslens.appearance`).
+  Preferences that should follow the user (language, board theme, explanation level) are saved on the
+  account.
+* The notices are the second zustand store (`state/notifications.ts`): any code can report a result, and one
+  component shows it.
 
 ## 7. Interface text
 
@@ -130,8 +143,15 @@ that is not interface text (a CSS value, a key, notation) passes because it is n
 literal that must stay (sample notation, say) goes in a named constant with a comment.
 
 **Choosing the language:** a choice stored on this device, then `?lang=ru` or `?lang=en` in the address
-(stored, then removed from the address), then the browser's preferred languages, then English. Day 11 adds
-the account setting and a visible switch; `setLocale()` from `useI18n()` already switches and stores.
+(stored, then removed from the address), then the browser's preferred languages, then English. The `EN | RU`
+switch in both bars calls `useChooseLanguage()` (`components/layout/language.ts`): it switches and stores
+the language, and for a signed-in user also saves it on the account (`User.language`). An account with a
+saved language applies it when the session starts (`useAccountLanguage()`); a blank one leaves the device's
+choice alone. A new account is created in the language of the page.
+
+**Server text:** messages the server writes into `details` follow the request's `Accept-Language`. To add
+one, wrap it in `gettext` (`_`) on the server, add its Russian line to `backend/locale/ru/LC_MESSAGES/django.po`
+and run `uv run python tools/compile_messages.py`; `tests/test_translations.py` fails otherwise.
 
 **Loading:** English is in the main bundle. Other languages are separate chunks fetched by
 `loadMessages()`. `main.tsx` loads the reader's language before the first render; on a switch the interface

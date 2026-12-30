@@ -26,7 +26,7 @@ product cannot ship).
 | R-07 | Video storage depends on a local filesystem path (`default_storage.path()`) | Medium | Medium | Open | 47, 48 |
 | R-08 | No per-user cap on concurrent analysis runs | Medium | Medium | Open | 25 |
 | R-09 | Visual-direction rework touches every screen (accent, fonts, pieces) | Low | Medium | Mitigated (tokens, themes and fonts implemented on Day 10; pieces remain) | 27, 44 |
-| R-10 | Layout overflow at tablet width on every signed-in page (UI-1) | Medium | Medium | Open (header overflow removed on Day 10; the shell is rebuilt on Day 11) | 11, 34, 49 |
+| R-10 | Layout overflow at tablet width on every signed-in page (UI-1) | Low | Medium | Mitigated 2026-12-31 (the shell rebuilt; 0 px on 14 routes at 320–1440 px in EN and RU, ADR-0017) | 34, 49 |
 | R-11 | A public share link exposes a game beyond its owner's intent | Low | High | Mitigated | 42, 51 |
 | R-12 | Engine I/O thread keeps a process alive at exit | Low | Low | Mitigated | 19 |
 | R-13 | Backend licence inventory is checked by hand only | Medium | Medium | Open | 12, 53 |
@@ -34,7 +34,7 @@ product cannot ship).
 | R-15 | Browser bundle shipped without third-party notices | — | — | Closed 2026-12-23 | 02 |
 | R-16 | Queued (not yet running) jobs are lost if Redis restarts | Medium | Medium | Open | 24 |
 | R-17 | Engine probes are effectively unthrottled (`GET` enqueues work; the throttle covers only `POST`) | Medium | Medium | Open | 25 |
-| R-18 | Two interface languages (EN, RU) in release 1 widen the scope of many days (ADR-0009) | Medium | Medium | Open (the whole interface in both languages since Day 09) | 09, 11, 28, 38, 39, 44, 49, 52 |
+| R-18 | Two interface languages (EN, RU) in release 1 widen the scope of many days (ADR-0009) | Medium | Medium | Open (the whole interface in both languages since Day 09; field messages from the server since Day 11) | 13–15, 28, 38, 39, 44, 49, 52 |
 | R-19 | Rate limits keyed on a client-chosen `X-Forwarded-For` | Medium | High | Mitigated 2026-12-30 (ADR-0013); depends on `TRUSTED_PROXY_COUNT` | 07, 53 |
 | R-20 | Someone keeps another person's sign-in paused by failing on purpose | Low | Medium | Accepted (ADR-0013) | 07 → revisit if reported |
 | R-21 | The shared engine cache (`PositionEvaluation`) never expires and grows with every distinct position | Medium | Medium | Open | 25 |
@@ -169,6 +169,12 @@ product cannot ship).
   interface text. Still English: messages the server writes (field validation until Day 11, coach text until
   Days 38–39, motif descriptions and video text until Day 44). The Russian copy has not had a fluent
   review yet.
+* **Progress (Day 11, 2026-12-31):** a language switch on every screen, saved on the account (ADR-0017).
+  Field messages from the server follow the page's language: Django's and DRF's from their own
+  translations, ChessLens's ten from `backend/locale/ru`, with a test that fails on a missing or stale one.
+  A sweep in Russian at 320–1440 px found the longer labels pushing four screens sideways (F-11-1); the
+  segmented control now wraps them. Still English: PGN parser issues in the import preview (Days 13–15),
+  coach text, motif descriptions and video text.
 
 ### R-10 — Tablet overflow (UI-1)
 * **Risk:** at 768 px every signed-in page overflows horizontally by 254 px, caused by the AppShell
@@ -184,6 +190,12 @@ product cannot ship).
   768, 834 and 1024 px: 268, 202 and 20 px; after: 0 at each width. Navigation labels show from `md`, the
   account email from `xl`, and the sign-out label from `lg`. The shell itself is still rebuilt on Day 11,
   and Day 49 audits every page. Likelihood lowered to Medium.
+* **Progress (Day 11, 2026-12-31):** the shell is rebuilt (ADR-0017): a top bar from 768 px, a bottom tab bar
+  below it and a studio bar below 640 px, chosen by CSS so nothing jumps. A sweep of 9 signed-in and 5 public
+  routes at 320, 360, 390, 640, 768, 1024 and 1440 px in English and Russian found sideways scrolling in 19 of
+  196 measurements, up to 72 px, from three causes (segmented controls that could not wrap, grids with an
+  implicit column, the public bar's wordmark on a phone); after the fixes, 0. UI-1 and UI-1b are closed.
+  Likelihood lowered to Low; Day 34 (the Studio) and Day 49 (the audit) keep it checked.
 
 ### R-11 — Public sharing exposure
 * **Risk:** a share link makes a game, its analysis and its coaching visible to anyone who holds the link.
