@@ -4,7 +4,8 @@ import type { Paginated } from "./types";
  * Thin fetch wrapper for the same-origin Django API.
  *
  * Auth is a Django session cookie; unsafe requests echo the `csrftoken` cookie in X-CSRFToken
- * (Django's documented SPA pattern). Errors are normalised from the backend envelope
+ * (Django's documented SPA pattern). If the server answers `csrf_failed`, the request is sent once more
+ * with a freshly fetched token (ADR-0013). Errors are normalised from the backend envelope
  * `{"error": {"code", "message", "details"}}` into `ApiError`.
  */
 
@@ -46,8 +47,9 @@ export function readCookie(name: string): string | null {
 
 let csrfRequest: Promise<void> | null = null;
 
-async function ensureCsrf(): Promise<string> {
-  let token = readCookie("csrftoken");
+/** The CSRF token from its cookie, fetched first if missing or if `refresh` says the server refused it. */
+async function ensureCsrf(refresh = false): Promise<string> {
+  let token = refresh ? null : readCookie("csrftoken");
   if (token) return token;
   csrfRequest ??= fetch("/api/auth/csrf/", { credentials: "same-origin" }).then(() => undefined);
   try {
@@ -86,16 +88,25 @@ export async function request<T>(method: string, path: string, body?: unknown, s
     headers["Content-Type"] = "application/json";
     payload = JSON.stringify(body);
   }
-  if (UNSAFE.has(method)) headers["X-CSRFToken"] = await ensureCsrf();
+  const send = async (refreshCsrf: boolean): Promise<Response> => {
+    if (UNSAFE.has(method)) headers["X-CSRFToken"] = await ensureCsrf(refreshCsrf);
+    try {
+      return await fetch(path, { method, headers, body: payload ?? null, credentials: "same-origin", signal: signal ?? null });
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") throw err;
+      throw new ApiError(0, "network_error", "Network error — check your connection and try again.");
+    }
+  };
 
-  let response: Response;
-  try {
-    response = await fetch(path, { method, headers, body: payload ?? null, credentials: "same-origin", signal: signal ?? null });
-  } catch (err) {
-    if (err instanceof DOMException && err.name === "AbortError") throw err;
-    throw new ApiError(0, "network_error", "Network error — check your connection and try again.");
+  let response = await send(false);
+  if (!response.ok) {
+    const error = await parseError(response);
+    // The token was rotated or cleared since it was read (for example by a sign-in in another tab).
+    // One retry with a fresh token; a second refusal is a real error.
+    if (error.code !== "csrf_failed" || !UNSAFE.has(method)) throw error;
+    response = await send(true);
+    if (!response.ok) throw await parseError(response);
   }
-  if (!response.ok) throw await parseError(response);
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }

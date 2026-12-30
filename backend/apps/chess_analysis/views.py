@@ -3,7 +3,6 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from django.shortcuts import get_object_or_404
 from rest_framework import serializers, status
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -13,6 +12,7 @@ from rest_framework.views import APIView
 from apps.common.api import paginated_response
 from apps.common.exceptions import ConflictError
 from apps.common.models import JobStatus
+from apps.common.permissions import owned_or_404
 from apps.games.models import Game
 
 from .models import AnalysisRun
@@ -31,7 +31,7 @@ class ProbeSerializer(serializers.Serializer[Any]):
 
 
 def owned_run(request: Request, run_id: uuid.UUID) -> AnalysisRun:
-    return get_object_or_404(AnalysisRun.objects.select_related("game"), id=run_id, game__owner=request.user)
+    return owned_or_404(AnalysisRun.objects.select_related("game"), request.user, owner="game__owner", id=run_id)
 
 
 class PresetListView(APIView):
@@ -45,12 +45,12 @@ class GameAnalysesView(APIView):
         return super().get_throttles()
 
     def get(self, request: Request, game_id: uuid.UUID) -> Response:
-        game = get_object_or_404(Game, id=game_id, owner=request.user)
+        game = owned_or_404(Game, request.user, id=game_id)
         runs = game.analysis_runs.order_by("-created_at", "-id")
         return paginated_response(request, self, runs, analysis_brief)
 
     def post(self, request: Request, game_id: uuid.UUID) -> Response:
-        game = get_object_or_404(Game, id=game_id, owner=request.user)
+        game = owned_or_404(Game, request.user, id=game_id)
         serializer = StartAnalysisSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         run, created = AnalysisService().start(

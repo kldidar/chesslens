@@ -19,12 +19,23 @@ PRODUCTION = {
     "DJANGO_SECRET_KEY": "a-long-random-secret-for-this-test-only",
     "DJANGO_ALLOWED_HOSTS": "chesslens.example",
     "LOG_FORMAT": "json",
+    "SECURE_COOKIES": "true",
+    # Optional email: off unless EMAIL_URL is set (ADR-0013).
+    "EMAIL_URL": "",
+    "PUBLIC_BASE_URL": "",
+    "DEFAULT_FROM_EMAIL": "",
+}
+EMAIL = {
+    "EMAIL_URL": "smtp+tls://mailer:app-password@smtp.example.com:587",
+    "PUBLIC_BASE_URL": "https://chesslens.example/",
+    "DEFAULT_FROM_EMAIL": "ChessLens <no-reply@chesslens.example>",
 }
 
 
-def load_settings(**overrides: str) -> subprocess.CompletedProcess[str]:
+def load_settings(show: str = "ALLOWED_HOSTS", **overrides: str) -> subprocess.CompletedProcess[str]:
+    """Load the settings with ``overrides`` and print the setting named ``show``."""
     env = {**os.environ, **PRODUCTION, **overrides, "DJANGO_SETTINGS_MODULE": "config.settings"}
-    code = "import django; django.setup(); from django.conf import settings; print(settings.ALLOWED_HOSTS)"
+    code = f"import django; django.setup(); from django.conf import settings; print(repr(settings.{show}))"
     return subprocess.run(  # noqa: S603 - fixed interpreter and code, no user input
         [sys.executable, "-c", code], cwd=settings.BASE_DIR, env=env, capture_output=True, text=True, timeout=60,
     )
@@ -43,6 +54,11 @@ def test_a_complete_production_environment_loads() -> None:
         ({"DJANGO_ALLOWED_HOSTS": ""}, "DJANGO_ALLOWED_HOSTS must name"),
         ({"DJANGO_ALLOWED_HOSTS": ","}, "DJANGO_ALLOWED_HOSTS must name"),
         ({"LOG_FORMAT": "xml"}, "LOG_FORMAT must be"),
+        ({"EMAIL_URL": EMAIL["EMAIL_URL"]}, "EMAIL_URL is set, so PUBLIC_BASE_URL and DEFAULT_FROM_EMAIL must"),
+        ({**EMAIL, "DEFAULT_FROM_EMAIL": ""}, "EMAIL_URL is set, so DEFAULT_FROM_EMAIL must"),
+        ({"PUBLIC_BASE_URL": "chesslens.example"}, "PUBLIC_BASE_URL must start with"),
+        ({"TRUSTED_PROXY_COUNT": "-1"}, "TRUSTED_PROXY_COUNT must be 0 or more"),
+        ({"LOGIN_FAILURE_LIMIT": "0"}, "LOGIN_FAILURE_LIMIT and LOGIN_FAILURE_WINDOW_SECONDS must be positive"),
     ],
 )
 def test_a_missing_or_invalid_value_stops_the_process(overrides: dict[str, str], message: str) -> None:
@@ -68,3 +84,22 @@ def test_the_image_build_step_satisfies_the_checks() -> None:
 def test_debug_still_runs_without_production_values() -> None:
     result = load_settings(DJANGO_DEBUG="true", DJANGO_SECRET_KEY="", DJANGO_ALLOWED_HOSTS="")
     assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.parametrize(
+    ("overrides", "show", "expected"),
+    [
+        ({}, "PASSWORD_RESET_ENABLED", "False"),  # email is optional; without it reset is off
+        (EMAIL, "PASSWORD_RESET_ENABLED", "True"),
+        (EMAIL, "EMAIL_HOST", "'smtp.example.com'"),
+        (EMAIL, "PUBLIC_BASE_URL", "'https://chesslens.example'"),  # no trailing slash in links
+        ({}, "SESSION_COOKIE_NAME", "'__Host-sessionid'"),  # Secure in production, so the prefix is allowed
+        ({"SECURE_COOKIES": "false"}, "SESSION_COOKIE_NAME", "'sessionid'"),
+        ({}, "REST_FRAMEWORK['NUM_PROXIES']", "0"),  # rate limits ignore a forged X-Forwarded-For
+        ({"TRUSTED_PROXY_COUNT": "1"}, "REST_FRAMEWORK['NUM_PROXIES']", "1"),
+    ],
+)
+def test_account_security_settings(overrides: dict[str, str], show: str, expected: str) -> None:
+    result = load_settings(show, **overrides)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == expected

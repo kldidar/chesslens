@@ -42,7 +42,9 @@ cd frontend && E2E_BASE_URL=http://127.0.0.1:8000 npm run e2e
   `tests/test_api_contract.py` enforces this. Screens and flows are described in
   `docs/product/USER_FLOWS.md`.
 * API credentials come only from environment variables. Owner-scoped querysets everywhere: other users'
-  objects return 404.
+  objects return 404. Fetch a private object with `apps.common.permissions.owned_or_404`;
+  `tests/test_access_control.py` checks every route listed in the API contract's index, so a new route needs
+  its access level (`public` or `owner`) there.
 * Design work follows `PRODUCT.md` and `docs/design/DESIGN_DIRECTION.md`. Colour and type values come from
   `docs/design/tokens.draft.json`, whose contrast and colour-vision checks run in `npm test`
   (`tooling/design-tokens.test.ts`). Change a threshold only with a recorded reason. Release 1 ships in

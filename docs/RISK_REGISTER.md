@@ -35,6 +35,8 @@ product cannot ship).
 | R-16 | Queued (not yet running) jobs are lost if Redis restarts | Medium | Medium | Open | 24 |
 | R-17 | Engine probes are effectively unthrottled (`GET` enqueues work; the throttle covers only `POST`) | Medium | Medium | Open | 25 |
 | R-18 | Two interface languages (EN, RU) in release 1 widen the scope of many days (ADR-0009) | Medium | Medium | Open (Russian layouts measured on Day 05) | 09, 11, 28, 38, 39, 44, 49, 52 |
+| R-19 | Rate limits keyed on a client-chosen `X-Forwarded-For` | Medium | High | Mitigated 2026-12-30 (ADR-0013); depends on `TRUSTED_PROXY_COUNT` | 07, 53 |
+| R-20 | Someone keeps another person's sign-in paused by failing on purpose | Low | Medium | Accepted (ADR-0013) | 07 → revisit if reported |
 
 ## Details
 
@@ -226,3 +228,28 @@ product cannot ship).
   * Keep enqueueing on `POST` under the `engine_probe` throttle.
   * Switch the SPA to POST-then-poll.
   * Add a test that `GET` never enqueues.
+
+### R-19 — Rate limits keyed on a forgeable header
+* **Risk:**
+  * DRF identifies an anonymous client by `X-Forwarded-For` when `NUM_PROXIES` is unset, and it uses the
+    whole header. Until Day 07 it was unset, so a client could send a new value with every request and
+    escape the `anon`, `auth` and `public_share` limits, including the sign-in limit.
+  * Found on Day 07; `tests/test_auth.py` reproduced it (three forged addresses, limit two:
+    `400, 400, 400`).
+* **Mitigation (Day 07, ADR-0013):** `NUM_PROXIES` comes from `TRUSTED_PROXY_COUNT`, default 0, so the
+  header is ignored unless the operator declares a proxy. The test now gets `400, 400, 429`, and a second
+  test checks that a declared proxy is honoured. A per-account sign-in pause also limits guessing from many
+  addresses.
+* **Residual:** a deployment behind a proxy that leaves `TRUSTED_PROXY_COUNT` at 0 puts every client in one
+  bucket (too strict, not too loose); one that sets it higher than its real proxies lets clients choose
+  their address again. Day 53 (deployment) states the value for the documented setup.
+
+### R-20 — Sign-in pause used against someone else
+* **Risk:** the per-account sign-in pause (10 failures in 15 minutes) counts failures from anyone. Someone
+  who knows a user's email address can keep that user's sign-in paused by failing on purpose.
+* **Accepted (ADR-0013) because:** without it, many clients could guess one password in parallel; the
+  pause ends on its own; password reset still works during a pause and lifts it; the `auth` limit bounds
+  the attacker's own rate.
+* **Revisit if:** a user reports it, or a deployment sees it in the logs. Options then: count failures per
+  account and client together, or ask for a reset link instead of pausing.
+

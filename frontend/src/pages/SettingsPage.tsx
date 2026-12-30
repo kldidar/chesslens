@@ -6,7 +6,7 @@ import { Segmented } from "../components/ui/Segmented";
 import { ApiError, errorMessage } from "../lib/api";
 import { cn } from "../lib/format";
 import { BOARD_THEMES } from "../lib/theme";
-import { useMe, useRevokeShare, useShares, useUpdateMe } from "../lib/queries";
+import { useChangePassword, useMe, useRevokeShare, useShares, useUpdateMe } from "../lib/queries";
 import { ShareLinkRow } from "../components/sharing/ShareLinkRow";
 import type { BoardTheme, ExplanationLevel, User } from "../lib/types";
 
@@ -129,6 +129,95 @@ function SettingsForm({ user }: { user: User }) {
   );
 }
 
+/** A separate form, so saving settings never sends a password. Other devices are signed out on success. */
+export function ChangePassword({ email }: { email: string }) {
+  const change = useChangePassword();
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [done, setDone] = useState(false);
+  const fieldErrors = change.error instanceof ApiError ? change.error.fieldErrors : {};
+  const generalError = change.error && Object.keys(fieldErrors).length === 0 ? errorMessage(change.error) : null;
+
+  function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    setDone(false);
+    change.mutate(
+      { current_password: current, new_password: next },
+      {
+        onSuccess: () => {
+          setCurrent("");
+          setNext("");
+          setDone(true);
+        },
+      },
+    );
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="card mt-8 space-y-5 p-6" aria-labelledby="password-heading" noValidate>
+      <div>
+        <h2 id="password-heading" className="text-lg font-semibold">
+          Password
+        </h2>
+        <p className="mt-1 text-sm text-fog-400">Changing it signs you out on every other device.</p>
+      </div>
+      {/* Lets password managers tie the new password to this account. */}
+      <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />
+      <div>
+        <label htmlFor="current-password" className="mb-1.5 block text-sm font-medium">
+          Current password
+        </label>
+        <input
+          id="current-password"
+          type="password"
+          className="input"
+          autoComplete="current-password"
+          required
+          value={current}
+          onChange={(e) => setCurrent(e.target.value)}
+          aria-invalid={Boolean(fieldErrors.current_password) || undefined}
+          aria-describedby={fieldErrors.current_password ? "current-password-error" : undefined}
+        />
+        <InlineError id="current-password-error">{fieldErrors.current_password}</InlineError>
+      </div>
+      <div>
+        <label htmlFor="new-password" className="mb-1.5 block text-sm font-medium">
+          New password
+        </label>
+        <input
+          id="new-password"
+          type="password"
+          className="input"
+          autoComplete="new-password"
+          required
+          minLength={10}
+          value={next}
+          onChange={(e) => setNext(e.target.value)}
+          aria-invalid={Boolean(fieldErrors.new_password) || undefined}
+          aria-describedby={fieldErrors.new_password ? "new-password-error" : "new-password-hint"}
+        />
+        {!fieldErrors.new_password && (
+          <p id="new-password-hint" className="mt-1.5 text-xs text-fog-500">
+            At least 10 characters, not a common password.
+          </p>
+        )}
+        <InlineError id="new-password-error">{fieldErrors.new_password}</InlineError>
+      </div>
+      <div className="flex items-center gap-4">
+        <Button type="submit" variant="secondary" loading={change.isPending}>
+          Change password
+        </Button>
+        {done && !change.isPending && (
+          <span role="status" className="flex items-center gap-1.5 text-sm text-q-best">
+            <Check size={15} aria-hidden /> Password changed
+          </span>
+        )}
+        <InlineError>{generalError}</InlineError>
+      </div>
+    </form>
+  );
+}
+
 /** Every public link the user has made, so they can be reviewed and turned off in one place. */
 function PublicLinks() {
   const shares = useShares(null);
@@ -178,6 +267,7 @@ export default function SettingsPage() {
       {me.data ? (
         <>
           <SettingsForm user={me.data} />
+          <ChangePassword email={me.data.email} />
           <PublicLinks />
         </>
       ) : (

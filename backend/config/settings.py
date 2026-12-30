@@ -134,6 +134,11 @@ SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
 SESSION_COOKIE_SECURE = _secure_cookies
 SESSION_COOKIE_AGE = 60 * 60 * 24 * 14
+# Browsers accept a "__Host-" cookie only if it is Secure, host-only and on "/", so a sibling subdomain cannot
+# plant a session of its own (ADR-0013). Plain-HTTP development keeps the bare name.
+SESSION_COOKIE_NAME = "__Host-sessionid" if _secure_cookies else "sessionid"
+# A rejected CSRF check on an /api/ path answers with the JSON error envelope, not Django's HTML (API-4).
+CSRF_FAILURE_VIEW = "apps.common.exceptions.csrf_failure"
 CSRF_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SECURE = _secure_cookies
 CSRF_COOKIE_HTTPONLY = False  # the SPA echoes it in X-CSRFToken (Django's documented SPA pattern)
@@ -201,6 +206,43 @@ USE_I18N = True
 USE_TZ = True
 
 # ---------------------------------------------------------------------------
+# Account security: sign-in limits, outbound email, password reset (ADR-0013)
+# ---------------------------------------------------------------------------
+# How many reverse proxies in front of Django append to X-Forwarded-For. 0 means none: rate limits use the
+# connecting address and ignore the header. Docker Compose serves gunicorn directly, so 0 is right there.
+TRUSTED_PROXY_COUNT: int = env.int("TRUSTED_PROXY_COUNT", default=0)
+if TRUSTED_PROXY_COUNT < 0:
+    raise ImproperlyConfigured("TRUSTED_PROXY_COUNT must be 0 or more.")
+
+# Failed sign-ins for one email address, from any number of clients, before sign-in for that address pauses
+# for the rest of the window. Counted whether or not the account exists, so the pause reveals nothing.
+LOGIN_FAILURE_LIMIT: int = env.int("LOGIN_FAILURE_LIMIT", default=10)
+LOGIN_FAILURE_WINDOW_SECONDS: int = env.int("LOGIN_FAILURE_WINDOW_SECONDS", default=15 * 60)
+if LOGIN_FAILURE_LIMIT < 1 or LOGIN_FAILURE_WINDOW_SECONDS < 1:
+    raise ImproperlyConfigured("LOGIN_FAILURE_LIMIT and LOGIN_FAILURE_WINDOW_SECONDS must be positive.")
+
+# Email has one use: password-reset links. It is optional. Without EMAIL_URL, password reset is switched off
+# and the API says so (503 password_reset_unavailable). Development prints the emails to the worker console.
+EMAIL_URL: str = env.str("EMAIL_URL", default="consolemail://" if DEBUG else "")
+for _name, _value in (environ.Env.email_url_config(EMAIL_URL) if EMAIL_URL else {}).items():
+    if _value is not None:  # unset parts of the URL keep Django's defaults
+        globals()[_name] = _value
+PASSWORD_RESET_ENABLED = bool(EMAIL_URL)
+_from_email: str = env.str("DEFAULT_FROM_EMAIL", default="")
+DEFAULT_FROM_EMAIL = _from_email or "ChessLens <no-reply@localhost>"
+# The site address that links in emails point to. Never taken from the request's Host header.
+PUBLIC_BASE_URL: str = env.str("PUBLIC_BASE_URL", default="http://localhost:5173" if DEBUG else "").rstrip("/")
+if PUBLIC_BASE_URL and urlsplit(PUBLIC_BASE_URL).scheme not in {"http", "https"}:
+    raise ImproperlyConfigured("PUBLIC_BASE_URL must start with http:// or https://.")
+if PASSWORD_RESET_ENABLED and not DEBUG:
+    _missing = [name for name, value in (("PUBLIC_BASE_URL", PUBLIC_BASE_URL), ("DEFAULT_FROM_EMAIL", _from_email))
+                if not value]
+    if _missing:
+        raise ImproperlyConfigured(f"EMAIL_URL is set, so {' and '.join(_missing)} must be set too.")
+PASSWORD_RESET_TIMEOUT = 60 * 60  # a reset link works for one hour (Django's default is three days)
+PASSWORD_RESET_EMAILS_PER_HOUR: int = env.int("PASSWORD_RESET_EMAILS_PER_HOUR", default=3)
+
+# ---------------------------------------------------------------------------
 # Django REST Framework
 # ---------------------------------------------------------------------------
 REST_FRAMEWORK = {
@@ -225,6 +267,9 @@ REST_FRAMEWORK = {
         "video": env.str("THROTTLE_VIDEO", default="30/hour"),
         "public_share": env.str("THROTTLE_PUBLIC_SHARE", default="120/min"),
     },
+    # Rate limits key on the connecting address. X-Forwarded-For is read only through the proxies named
+    # by TRUSTED_PROXY_COUNT; DRF's default would trust the whole header, which any client can forge.
+    "NUM_PROXIES": TRUSTED_PROXY_COUNT,
     "EXCEPTION_HANDLER": "apps.common.exceptions.api_exception_handler",
     "DEFAULT_PAGINATION_CLASS": "apps.common.api.DefaultPagination",
     "PAGE_SIZE": 20,

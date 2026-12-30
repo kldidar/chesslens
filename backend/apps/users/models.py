@@ -4,6 +4,7 @@ from typing import Any, ClassVar
 
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
+from django.db.models.functions import Lower
 
 
 class ExplanationLevel(models.TextChoices):
@@ -55,6 +56,13 @@ class User(AbstractUser):
     REQUIRED_FIELDS: ClassVar[list[str]] = []
 
     objects = UserManager()  # type: ignore[misc]
+
+    class Meta(AbstractUser.Meta):
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            # The manager stores addresses in lower case; this makes the database refuse any other path, so
+            # ``unique=True`` on ``email`` is case-insensitive uniqueness (ADR-0013).
+            models.CheckConstraint(condition=models.Q(email=Lower("email")), name="users_user_email_lowercase"),
+        ]
 
     def __str__(self) -> str:
         return self.email

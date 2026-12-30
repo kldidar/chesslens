@@ -5,7 +5,6 @@ from typing import Any
 
 from django.http import HttpRequest, JsonResponse
 from django.http.response import HttpResponseBase
-from django.shortcuts import get_object_or_404
 from django.utils.text import slugify
 from django.views.decorators.http import require_GET
 from rest_framework import serializers, status
@@ -16,6 +15,7 @@ from rest_framework.views import APIView
 
 from apps.common.api import current_user, paginated_response
 from apps.common.exceptions import NotFoundError, error_body
+from apps.common.permissions import owned_or_404
 from apps.video_rendering.views import serve_video_file
 
 from .models import ShareLink
@@ -65,7 +65,7 @@ class ShareListView(APIView):
 class ShareDetailView(APIView):
     def delete(self, request: Request, share_id: uuid.UUID) -> Response:
         """Revoke: the row is deleted, so the token stops working immediately."""
-        get_object_or_404(ShareLink, id=share_id, owner=current_user(request)).delete()
+        owned_or_404(ShareLink, request.user, id=share_id).delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

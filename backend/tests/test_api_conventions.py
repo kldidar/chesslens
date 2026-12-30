@@ -48,12 +48,14 @@ def test_not_signed_in_is_401_with_a_challenge(method: str, path: str) -> None:
 
 
 def test_a_csrf_failure_of_a_signed_in_user_stays_403(user: Any) -> None:
+    # Day 07 (ADR-0013) gave the failure its own code, csrf_failed, so clients can retry with a fresh token.
     client = APIClient(enforce_csrf_checks=True)
     client.force_login(user)
     response = client.post("/api/auth/logout/")
     assert response.status_code == 403
-    assert response.json()["error"]["code"] == "permission_denied"
+    assert response.json()["error"]["code"] == "csrf_failed"
     assert "WWW-Authenticate" not in response
+    assert client.get("/api/auth/me/").status_code == 200  # the rejected logout did not sign the user out
 
 
 def test_validation_details_map_fields_to_lists_of_messages(user: Any, auth_client: APIClient) -> None:
