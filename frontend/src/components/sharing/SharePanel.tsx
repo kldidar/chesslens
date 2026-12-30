@@ -12,7 +12,7 @@ import { ShareLinkRow } from "./ShareLinkRow";
 const EXPIRY_DAYS = [1, 7, 30] as const satisfies readonly ShareExpiryDays[];
 
 const FIELD =
-  "h-9 w-full rounded-lg border border-white/10 bg-ink-900/60 px-2.5 text-sm text-fog-100 disabled:opacity-50";
+  "h-9 w-full rounded-md border border-hairline bg-canvas px-2.5 text-body-ui text-primary disabled:opacity-50";
 
 /** Create and manage public links for one analysed game. Games stay private until a link is made. */
 export function SharePanel({ gameId, runId, onClose }: { gameId: string; runId: string; onClose: () => void }) {
@@ -40,39 +40,39 @@ export function SharePanel({ gameId, runId, onClose }: { gameId: string; runId: 
   }
 
   return (
-    <section id="share-panel" className="card mb-5 p-4 sm:p-5" aria-labelledby="share-heading">
+    <section id="share-panel" className="panel mb-5 p-4 sm:p-5" aria-labelledby="share-heading">
       <div className="flex items-start justify-between gap-3">
         <h2 id="share-heading" className="flex items-center gap-2 font-semibold">
-          <Link2 className="h-4 w-4 text-lens-400" aria-hidden /> {t("share.title")}
+          <Link2 className="h-4 w-4 text-accent-ink" aria-hidden /> {t("share.title")}
         </h2>
         <button
           type="button"
           onClick={onClose}
           aria-label={t("share.close")}
-          className="-m-1 rounded-lg p-1 text-fog-400 hover:bg-white/[0.06] hover:text-fog-100"
+          className="-m-1 rounded-md p-1 text-muted hover:bg-raised hover:text-primary"
         >
           <X className="h-4 w-4" aria-hidden />
         </button>
       </div>
-      <p className="mt-1.5 max-w-3xl text-sm text-fog-400">{t("share.lead")}</p>
+      <p className="mt-1.5 max-w-3xl text-body-ui text-muted">{t("share.lead")}</p>
 
       <form
         onSubmit={onSubmit}
         className="mt-4 grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-[auto_1fr_1fr_auto]"
       >
-        <label className="flex items-start gap-2 text-sm text-fog-200 lg:pb-2">
+        <label className="flex items-start gap-2 text-body-ui text-primary lg:pb-2">
           <input
             type="checkbox"
             checked={hideNames}
             onChange={(e) => setHideNames(e.target.checked)}
-            className="mt-0.5 accent-lens-400"
+            className="mt-0.5"
           />
           <span>
             {t("share.hideNames")}
-            <span className="block text-xs text-fog-500">{t("share.hideNamesHint")}</span>
+            <span className="block text-caption text-muted">{t("share.hideNamesHint")}</span>
           </span>
         </label>
-        <label className="text-xs text-fog-400">
+        <label className="text-caption text-muted">
           {t("share.expires")}
           <select value={expiry} onChange={(e) => setExpiry(e.target.value)} className={`${FIELD} mt-1`}>
             <option value="">{t("share.expiry.never")}</option>
@@ -83,7 +83,7 @@ export function SharePanel({ gameId, runId, onClose }: { gameId: string; runId: 
             ))}
           </select>
         </label>
-        <label className="text-xs text-fog-400">
+        <label className="text-caption text-muted">
           {t("share.video")}
           <select
             value={videoChoice}
@@ -108,7 +108,7 @@ export function SharePanel({ gameId, runId, onClose }: { gameId: string; runId: 
           {t("share.create")}
         </Button>
       </form>
-      {hideNames && finished.length > 0 && <p className="mt-2 text-xs text-fog-500">{t("share.videoHidden")}</p>}
+      {hideNames && finished.length > 0 && <p className="mt-2 text-caption text-muted">{t("share.videoHidden")}</p>}
       {create.isError && <InlineError>{errorText(create.error)}</InlineError>}
       {revoke.isError && <InlineError>{errorText(revoke.error)}</InlineError>}
 
@@ -118,10 +118,10 @@ export function SharePanel({ gameId, runId, onClose }: { gameId: string; runId: 
         ) : shares.isError ? (
           <InlineError>{errorText(shares.error)}</InlineError>
         ) : shares.data.length === 0 ? (
-          <p className="text-sm text-fog-500">{t("share.none")}</p>
+          <p className="text-body-ui text-muted">{t("share.none")}</p>
         ) : (
           <>
-            <h3 className="eyebrow mb-2">{t("share.active", { count: shares.data.length })}</h3>
+            <h3 className="mb-2 text-label text-primary">{t("share.active", { count: shares.data.length })}</h3>
             <ul className="space-y-2">
               {shares.data.map((link) => (
                 <ShareLinkRow

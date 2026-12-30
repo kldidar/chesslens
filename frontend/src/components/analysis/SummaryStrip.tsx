@@ -1,6 +1,7 @@
 import { moveNumberLabel } from "../../lib/chess";
 import { useI18n } from "../../i18n/context";
 import { CLASSIFICATION } from "../../lib/classification";
+import { QualityMark, QualitySymbol } from "../ui/Badge";
 import { cn } from "../../lib/format";
 import type { AnalysisSummary, MoveReport, Side } from "../../lib/types";
 
@@ -21,40 +22,43 @@ function SideCard({
   return (
     <div
       className={cn(
-        "rounded-xl border p-3",
-        highlight ? "border-lens-400/30 bg-lens-400/[0.04]" : "border-white/[0.06] bg-white/[0.02]",
+        // The reader's own side is outlined in the accent; no tint, so the numbers keep their contrast.
+        "rounded-md border p-3",
+        highlight ? "border-accent-ink" : "border-hairline",
       )}
     >
       <div className="flex items-center gap-2">
         <span
-          className={cn("h-3 w-3 rounded-full ring-1 ring-white/20", side === "white" ? "bg-fog-100" : "bg-ink-950")}
+          className={cn(
+            "size-3 shrink-0 rounded-[2px] ring-1 ring-control",
+            side === "white" ? "bg-board-piece-white-fill" : "bg-board-piece-black-fill",
+          )}
           aria-hidden
         />
-        <span className="truncate text-sm font-medium" title={name}>
+        <span className="truncate text-body-ui font-medium" title={name}>
           {name}
         </span>
       </div>
       <div className="mt-2 flex items-end gap-4">
         <div>
-          <p className="font-display text-3xl leading-none tabular">
+          <p className="text-page-title leading-none">
             {summary.accuracy !== null ? fmt.number(summary.accuracy, ONE_DECIMAL) : "–"}
           </p>
-          <p className="mt-1 text-[11px] text-fog-500">{t("summary.accuracy")}</p>
+          <p className="mt-1 text-caption text-muted">{t("summary.accuracy")}</p>
         </div>
         <div>
-          <p className="font-mono text-lg leading-none tabular text-fog-200">{summary.acpl ?? "–"}</p>
-          <p className="mt-1 text-[11px] text-fog-500" title={t("summary.acplHint", { count: summary.acpl_sample })}>
+          <p className="font-mono text-title-sm leading-none text-primary">{summary.acpl ?? "–"}</p>
+          <p className="mt-1 text-caption text-muted" title={t("summary.acplHint", { count: summary.acpl_sample })}>
             {t("summary.acpl")}
           </p>
         </div>
       </div>
-      <ul className="mt-3 flex gap-3 text-xs" aria-label={t("summary.errors", { name })}>
+      <ul className="mt-3 flex gap-3 text-caption" aria-label={t("summary.errors", { name })}>
         {(["inaccuracy", "mistake", "blunder"] as const).map((c) => (
           <li key={c} className="flex items-center gap-1" title={t(`classification.${c}`)}>
-            <span className="font-mono font-bold" style={{ color: CLASSIFICATION[c].color }} aria-hidden>
-              {CLASSIFICATION[c].symbol}
-            </span>
-            <span className="tabular text-fog-200">{summary.counts[c] ?? 0}</span>
+            <QualityMark value={c} />
+            <QualitySymbol value={c} className="text-mono-sm" />
+            <span className="text-primary">{summary.counts[c] ?? 0}</span>
             <span className="sr-only">{t(`classification.plural.${c}`)}</span>
           </li>
         ))}
@@ -82,8 +86,8 @@ export function SummaryStrip({
 }) {
   const { t } = useI18n();
   return (
-    <section className="card p-4" aria-labelledby="summary-heading">
-      <h2 id="summary-heading" className="eyebrow mb-3">
+    <section className="panel p-4" aria-labelledby="summary-heading">
+      <h2 id="summary-heading" className="mb-3 text-title-sm">
         {t("summary.title")}
       </h2>
       <div className="grid grid-cols-2 gap-3">
@@ -92,25 +96,27 @@ export function SummaryStrip({
       </div>
       {summary.key_moments.length > 0 && (
         <div className="mt-4">
-          <h3 className="mb-2 text-xs font-semibold text-fog-400">{t("summary.keyMoments")}</h3>
+          <h3 className="mb-2 text-caption font-semibold text-muted">{t("summary.keyMoments")}</h3>
           <ul className="flex flex-wrap gap-1.5">
             {summary.key_moments.map((ply) => {
               const move = moves.get(ply);
               if (!move) return null;
-              const meta = CLASSIFICATION[move.classification];
               return (
                 <li key={ply}>
                   <button
                     type="button"
                     onClick={() => onSeek(ply)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.03] px-2 py-1 font-mono text-xs transition-colors hover:border-white/20 hover:bg-white/[0.07]"
+                    className="inline-flex h-7 items-center gap-1.5 rounded-sm border border-hairline bg-surface px-2 font-mono text-mono-sm transition-colors hover:border-control hover:bg-raised"
                     aria-label={`${moveNumberLabel(ply, initialFen)} ${move.played.san}, ${t(`classification.${move.classification}`)}`}
                   >
-                    <span className="text-fog-500">{moveNumberLabel(ply, initialFen)}</span>
+                    <span className="text-muted">{moveNumberLabel(ply, initialFen)}</span>
                     <span>{move.played.san}</span>
-                    <span style={{ color: meta.color }} aria-hidden>
-                      {move.flags.includes("only_move") && meta.severity === 0 ? "!" : meta.symbol}
-                    </span>
+                    <QualityMark value={move.classification} />
+                    {move.flags.includes("only_move") && CLASSIFICATION[move.classification].severity === 0 ? (
+                      <QualitySymbol value="excellent" className="text-mono-sm" />
+                    ) : (
+                      <QualitySymbol value={move.classification} className="text-mono-sm" />
+                    )}
                   </button>
                 </li>
               );

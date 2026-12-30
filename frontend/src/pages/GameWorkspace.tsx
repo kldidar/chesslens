@@ -126,19 +126,19 @@ export default function GameWorkspace() {
     .join(" · ");
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-5 sm:px-6">
+    <div className="mx-auto max-w-content px-4 py-5 sm:px-6 lg:px-8">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <Link
             to="/dashboard"
-            className="mb-2 inline-flex items-center gap-1.5 text-sm text-fog-400 hover:text-fog-100"
+            className="mb-2 inline-flex items-center gap-1.5 text-body-ui text-muted hover:text-primary"
           >
             <ArrowLeft size={14} aria-hidden /> {t("workspace.allGames")}
           </Link>
-          <h1 className="font-display text-2xl leading-tight sm:text-3xl">
-            {gameData.white} <span className="text-fog-500">{t("common.versus")}</span> {gameData.black}
+          <h1 className="text-title leading-tight sm:text-page-title">
+            {gameData.white} <span className="text-muted">{t("common.versus")}</span> {gameData.black}
           </h1>
-          {subtitle && <p className="mt-1 truncate text-sm text-fog-400">{subtitle}</p>}
+          {subtitle && <p className="mt-1 truncate text-body-ui text-muted">{subtitle}</p>}
           <SidePicker gameId={gameId} value={gameData.user_color} white={gameData.white} black={gameData.black} />
         </div>
         <div className="flex flex-wrap items-end gap-3 sm:gap-5">
@@ -148,7 +148,7 @@ export default function GameWorkspace() {
               onClick={() => setSharing((open) => !open)}
               aria-expanded={sharing}
               aria-controls="share-panel"
-              className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 text-sm font-medium text-fog-100 transition-colors hover:border-white/15 hover:bg-white/[0.08]"
+              className="inline-flex h-10 items-center gap-2 rounded-md border border-hairline bg-raised px-4 text-body-ui font-medium text-primary transition-colors hover:border-control hover:bg-raised"
             >
               <Share2 size={16} aria-hidden /> {t("workspace.share")}
             </button>
@@ -156,14 +156,14 @@ export default function GameWorkspace() {
           {completed && (
             <Link
               to={`/games/${gameId}/video`}
-              className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 text-sm font-medium text-fog-100 transition-colors hover:border-white/15 hover:bg-white/[0.08]"
+              className="inline-flex h-10 items-center gap-2 rounded-md border border-hairline bg-raised px-4 text-body-ui font-medium text-primary transition-colors hover:border-control hover:bg-raised"
             >
               <Clapperboard size={16} aria-hidden /> {t("workspace.video")}
             </Link>
           )}
           <div className="text-right">
-            <p className="font-mono text-2xl">{gameData.result}</p>
-            <p className="text-xs text-fog-500">{enumLabel("final", gameData.final_status, t)}</p>
+            <p className="font-mono text-title">{gameData.result}</p>
+            <p className="text-caption text-muted">{enumLabel("final", gameData.final_status, t)}</p>
           </div>
         </div>
       </div>
@@ -174,28 +174,28 @@ export default function GameWorkspace() {
         {/* Board column */}
         <div className="flex min-w-0 flex-col gap-4">
           {ws.exploration && (
-            <div className="card flex flex-wrap items-center gap-3 border-lens-400/30 p-3 text-sm" role="status">
-              <Compass size={16} className="text-lens-400" aria-hidden />
-              <span className="text-fog-300">
+            <div className="panel flex flex-wrap items-center gap-3 border-accent-ink p-3 text-body-ui" role="status">
+              <Compass size={16} className="text-accent-ink" aria-hidden />
+              <span className="text-secondary">
                 {ws.exploration.fromPly === 0
                   ? t("workspace.exploringStart")
                   : t("workspace.exploringFrom", {
                       move: `${moveNumberLabel(ws.exploration.fromPly, gameData.initial_fen)} ${sans[ws.exploration.fromPly - 1] ?? ""}`,
                     })}
               </span>
-              <span className="font-mono text-fog-100">{ws.exploration.moves.map((m) => m.san).join(" ")}</span>
+              <span className="font-mono text-primary">{ws.exploration.moves.map((m) => m.san).join(" ")}</span>
               <div className="ml-auto flex gap-1">
                 <button
                   type="button"
                   onClick={ws.undoExplore}
-                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-fog-300 hover:bg-white/[0.06]"
+                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-secondary hover:bg-raised"
                 >
                   <Undo2 size={14} aria-hidden /> {t("workspace.undo")}
                 </button>
                 <button
                   type="button"
                   onClick={ws.exitExploration}
-                  className="rounded-lg px-2 py-1 text-lens-300 hover:bg-white/[0.06]"
+                  className="rounded-md px-2 py-1 text-accent-ink hover:bg-raised"
                 >
                   {t("workspace.backToGame")}
                 </button>
@@ -226,19 +226,18 @@ export default function GameWorkspace() {
           </div>
           <div className="mx-auto w-full max-w-[min(100%,calc(100dvh-210px))]">
             <BoardControls />
-            <label className="mt-2 flex items-center gap-2 text-xs text-fog-400">
+            <label className="mt-2 flex items-center gap-2 text-caption text-muted">
               <input
                 type="checkbox"
                 checked={ws.showBestArrow}
                 onChange={(e) => ws.setShowBestArrow(e.target.checked)}
-                className="accent-lens-400"
               />
               {t("workspace.showBest")}
             </label>
           </div>
 
-          <section className="card p-3" aria-labelledby="graph-heading">
-            <h2 id="graph-heading" className="eyebrow mb-2 px-1">
+          <section className="panel p-3" aria-labelledby="graph-heading">
+            <h2 id="graph-heading" className="mb-2 px-1 text-title-sm">
               {t("workspace.graph")}
             </h2>
             {report.data ? (
@@ -253,11 +252,11 @@ export default function GameWorkspace() {
             ) : report.isPending && completed ? (
               <Skeleton className="h-[148px]" />
             ) : (
-              <div className="grid h-[148px] place-items-center rounded-xl bg-ink-700/50 text-sm text-fog-500">
+              <div className="grid h-[148px] place-items-center rounded-md bg-raised text-body-ui text-muted">
                 {active ? t("workspace.graphPending") : t("workspace.graphEmpty")}
               </div>
             )}
-            {report.isError && <p className="mt-2 text-sm text-q-blunder">{errorText(report.error)}</p>}
+            {report.isError && <p className="mt-2 text-body-ui text-q-ink-blunder">{errorText(report.error)}</p>}
           </section>
 
           {report.data?.summary && (
@@ -296,8 +295,8 @@ export default function GameWorkspace() {
             <CoachCard key={completed.id} runId={completed.id} ply={ply} />
           )}
 
-          <section className="card p-3" aria-labelledby="moves-heading">
-            <h2 id="moves-heading" className="eyebrow mb-2 px-1">
+          <section className="panel p-3" aria-labelledby="moves-heading">
+            <h2 id="moves-heading" className="mb-2 px-1 text-title-sm">
               {t("workspace.moves")}
             </h2>
             <MoveList
@@ -331,7 +330,7 @@ export default function GameWorkspace() {
             probeError={ws.exploration && probe.isError ? errorText(probe.error) : null}
             emptyHint={report.data ? t("workspace.noLines") : t("workspace.noAnalysisHint")}
           />
-          <p className="px-1 text-xs text-fog-500">{t("workspace.shortcuts")}</p>
+          <p className="px-1 text-caption text-muted">{t("workspace.shortcuts")}</p>
         </div>
       </div>
     </div>

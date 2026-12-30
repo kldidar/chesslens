@@ -35,7 +35,7 @@ export function Notation({ text }: { text: string }) {
     if (before && /[\w-]/.test(before)) continue;
     if (index > last) parts.push(text.slice(last, index));
     parts.push(
-      <span key={index} className="font-mono text-[0.92em] text-lens-300">
+      <span key={index} className="font-mono text-[0.92em] text-accent-ink">
         {match[0]}
       </span>,
     );
@@ -57,10 +57,10 @@ function TrustNote({
   const counted = checks.moves + checks.lines + checks.numbers > 0;
   const reason = explanation.fallback_reason;
   return (
-    <div className="mt-4 space-y-2 border-t border-white/5 pt-3 text-xs text-fog-400">
+    <div className="mt-4 space-y-2 border-t border-hairline pt-3 text-caption text-muted">
       {explanation.engine_checked ? (
         <p className="flex gap-2">
-          <ShieldCheck className="mt-px h-3.5 w-3.5 shrink-0 text-q-best" aria-hidden />
+          <ShieldCheck className="mt-px h-3.5 w-3.5 shrink-0 text-accent-ink" aria-hidden />
           <span>
             {counted
               ? t("coach.checkedCounts", {
@@ -73,7 +73,7 @@ function TrustNote({
           </span>
         </p>
       ) : (
-        <p className="flex gap-2 text-q-inaccuracy">
+        <p className="flex gap-2 text-q-ink-inaccuracy">
           <TriangleAlert className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden />
           <span>{t("coach.unchecked")}</span>
         </p>
@@ -87,7 +87,7 @@ function TrustNote({
 }
 
 /** A finished explanation: headline, sections and the verification note. No requests; used by the
- * coach card and by the public shared-game page (which shows saved explanations only). */
+ * coach panel and by the public shared-game page (which shows saved explanations only). */
 export function ExplanationView({
   explanation,
   aiConfigured,
@@ -101,11 +101,11 @@ export function ExplanationView({
   return (
     <>
       <div className="flex items-start justify-between gap-3">
-        <p className="font-display text-lg leading-snug text-fog-100">
+        <p className="text-title-sm leading-snug text-primary">
           <Notation text={content.headline} />
         </p>
         {explanation.source && (
-          <Badge tone={explanation.source === "ai" ? "lens" : "neutral"}>
+          <Badge>
             {explanation.source === "ai" ? (
               <>
                 <Sparkles className="h-3 w-3" aria-hidden /> {t("coach.aiBadge")}
@@ -116,18 +116,16 @@ export function ExplanationView({
           </Badge>
         )}
       </div>
-      <p className="mt-1.5 text-xs text-fog-500">
+      <p className="mt-1.5 text-caption text-muted">
         {t("coach.difficulty")}{" "}
-        <span className="text-fog-300">{t(`level.${DIFFICULTY_LEVEL[content.difficulty]}`)}</span> —{" "}
+        <span className="text-secondary">{t(`level.${DIFFICULTY_LEVEL[content.difficulty]}`)}</span> —{" "}
         {content.difficulty_reason}
       </p>
       <dl className="mt-3 space-y-3">
         {SECTIONS.map((key) => (
           <div key={key}>
-            <dt className="text-[11px] font-semibold uppercase tracking-wider text-fog-500">
-              {t(`coach.section.${key}`)}
-            </dt>
-            <dd className="mt-0.5 text-sm leading-relaxed text-fog-200">
+            <dt className="text-caption font-semibold text-muted">{t(`coach.section.${key}`)}</dt>
+            <dd className="mt-0.5 text-body-ui leading-relaxed text-primary">
               <Notation text={content[key]} />
             </dd>
           </div>
@@ -154,8 +152,8 @@ export function CoachCard({ runId, ply }: { runId: string; ply: number }) {
   const aiConfigured = status.data?.configured ?? false;
 
   return (
-    <section className="card p-4" aria-labelledby="coach-heading">
-      <h2 id="coach-heading" className="eyebrow flex items-center gap-1.5">
+    <section className="panel p-4" aria-labelledby="coach-heading">
+      <h2 id="coach-heading" className="flex items-center gap-1.5 text-title-sm">
         <GraduationCap className="h-3.5 w-3.5" aria-hidden />
         {t("coach.title")}
       </h2>
@@ -219,8 +217,8 @@ function CoachBody({
       ) : explanation.isError ? (
         <InlineError>{errorText(explanation.error)}</InlineError>
       ) : !data ? (
-        <div className="rounded-lg bg-white/[0.03] p-3">
-          <p className="text-sm text-fog-300">{aiConfigured ? t("coach.intro.ai") : t("coach.intro.engine")}</p>
+        <div>
+          <p className="text-body-ui text-secondary">{aiConfigured ? t("coach.intro.ai") : t("coach.intro.engine")}</p>
           <Button
             className="mt-3"
             size="sm"
@@ -232,7 +230,7 @@ function CoachBody({
           </Button>
         </div>
       ) : working ? (
-        <p className="flex items-center gap-2 text-sm text-fog-300">
+        <p className="flex items-center gap-2 text-body-ui text-secondary">
           <Spinner size={16} /> {t("coach.writing")}
         </p>
       ) : data.status === "failed" || !data.content ? (
@@ -249,7 +247,7 @@ function CoachBody({
             <Button
               className="mt-2"
               size="sm"
-              variant="ghost"
+              variant="quiet"
               icon={<RefreshCw className="h-3.5 w-3.5" aria-hidden />}
               loading={request.isPending}
               onClick={() => ask(true)}

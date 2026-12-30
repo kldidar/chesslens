@@ -7,11 +7,6 @@ import { useElementWidth } from "../../lib/useElementWidth";
 
 const HEIGHT = 208;
 const PAD = { left: 34, right: 58, top: 14, bottom: 26 };
-const SURFACE = "#11141a"; // card surface (ink-850): ring colour for dots
-const ACCENT = "#e2a63b"; // lens-500
-const GRID = "#1e232d";
-const TEXT_MUTED = "#7c7b75";
-const TEXT_SECONDARY = "#9a9890";
 
 type Timeline = PlayerReport["timeline"];
 type Point = Timeline[number] & { accuracy: number; index: number };
@@ -92,16 +87,15 @@ export function AccuracyTimeline({
           <svg width={width} height={HEIGHT} className="block" aria-hidden>
             {y.ticks(4).map((tick) => (
               <g key={tick}>
-                <line x1={PAD.left} x2={width - PAD.right} y1={y(tick)} y2={y(tick)} stroke={GRID} strokeWidth={1} />
-                <text
-                  x={PAD.left - 8}
-                  y={y(tick)}
-                  dy="0.32em"
-                  textAnchor="end"
-                  fontSize={11}
-                  fill={TEXT_MUTED}
-                  className="tabular"
-                >
+                <line
+                  x1={PAD.left}
+                  x2={width - PAD.right}
+                  y1={y(tick)}
+                  y2={y(tick)}
+                  className="stroke-chart-grid"
+                  strokeWidth={1}
+                />
+                <text x={PAD.left - 8} y={y(tick)} dy="0.32em" textAnchor="end" className="fill-muted text-caption">
                   {fmt.number(tick)}
                 </text>
               </g>
@@ -113,11 +107,11 @@ export function AccuracyTimeline({
                   x2={width - PAD.right}
                   y1={y(mean)}
                   y2={y(mean)}
-                  stroke={TEXT_SECONDARY}
+                  className="stroke-secondary"
                   strokeWidth={1.5}
                   strokeDasharray="6 4"
                 />
-                <text x={width - PAD.right + 6} y={y(mean)} dy="0.32em" fontSize={11} fill={TEXT_SECONDARY}>
+                <text x={width - PAD.right + 6} y={y(mean)} dy="0.32em" className="fill-secondary text-caption">
                   {t("timeline.avg", { value: decimal(mean) })}
                 </text>
               </g>
@@ -129,7 +123,7 @@ export function AccuracyTimeline({
                   x2={x(n - 1)}
                   y1={y(fitted.y0)}
                   y2={y(fitted.y1)}
-                  stroke="#dcd8d0"
+                  className="stroke-primary"
                   strokeOpacity={0.7}
                   strokeWidth={1.5}
                 />
@@ -137,15 +131,21 @@ export function AccuracyTimeline({
                   x={width - PAD.right + 6}
                   y={y(fitted.y1)}
                   dy={fitted.y1 > (mean ?? 0) ? "-0.6em" : "1.2em"}
-                  fontSize={11}
-                  fill={TEXT_SECONDARY}
+                  className="fill-secondary text-caption"
                 >
                   {t("timeline.trend")}
                 </text>
               </g>
             )}
             {n > 1 && (
-              <path d={path} fill="none" stroke={ACCENT} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+              <path
+                d={path}
+                fill="none"
+                className="stroke-accent-ink"
+                strokeWidth={2}
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              />
             )}
             {active && (
               <line
@@ -153,8 +153,7 @@ export function AccuracyTimeline({
                 x2={x(active.index)}
                 y1={PAD.top}
                 y2={HEIGHT - PAD.bottom}
-                stroke={TEXT_SECONDARY}
-                strokeOpacity={0.5}
+                className="stroke-chart-baseline"
               />
             )}
             {points.map((p) => (
@@ -163,16 +162,15 @@ export function AccuracyTimeline({
                 cx={x(p.index)}
                 cy={y(p.accuracy)}
                 r={hover === p.index ? 6 : 4.5}
-                fill={ACCENT}
-                stroke={SURFACE}
+                className="fill-accent-ink stroke-surface"
                 strokeWidth={2}
               />
             ))}
-            <text x={PAD.left} y={HEIGHT - 6} fontSize={11} fill={TEXT_MUTED}>
+            <text x={PAD.left} y={HEIGHT - 6} className="fill-muted text-caption">
               {fmt.day(first.date)}
             </text>
             {n > 1 && (
-              <text x={width - PAD.right} y={HEIGHT - 6} textAnchor="end" fontSize={11} fill={TEXT_MUTED}>
+              <text x={width - PAD.right} y={HEIGHT - 6} textAnchor="end" className="fill-muted text-caption">
                 {fmt.day(last.date)}
               </text>
             )}
@@ -195,18 +193,18 @@ export function AccuracyTimeline({
         )}
         {active && (
           <div
-            className="pointer-events-none absolute top-1 z-10 w-56 rounded-lg border border-white/10 bg-ink-950/95 px-3 py-2 text-xs shadow-lg"
+            className="pointer-events-none absolute top-1 z-10 w-56 rounded-sm border border-hairline bg-raised px-3 py-2 text-caption shadow-popover"
             style={{ left: Math.min(Math.max(4, x(active.index) - 112), Math.max(4, width - 228)) }}
             aria-hidden
           >
-            <p className="truncate font-medium text-fog-100">{active.title}</p>
-            <p className="text-fog-400">
+            <p className="truncate font-medium text-primary">{active.title}</p>
+            <p className="text-muted">
               {active.date_source === "imported"
                 ? t("timeline.imported", { date: fmt.day(active.date) })
                 : fmt.day(active.date)}{" "}
               · {t(`outcome.${active.outcome}`)}
             </p>
-            <p className="mt-1 text-fog-200">
+            <p className="mt-1 text-primary">
               {t("timeline.accuracy", {
                 value: decimal(active.accuracy),
                 errors: t("timeline.seriousErrors", { count: active.serious_errors }),
@@ -216,11 +214,11 @@ export function AccuracyTimeline({
         )}
       </div>
       <figcaption className="sr-only">{t("timeline.caption")}</figcaption>
-      <details className="mt-2 text-sm">
-        <summary className="cursor-pointer text-fog-400 hover:text-fog-100">{t("timeline.table")}</summary>
-        <div className="mt-2 max-h-72 overflow-auto rounded-lg border border-white/[0.06]">
-          <table className="w-full text-left text-xs">
-            <thead className="sticky top-0 bg-ink-850 text-fog-500">
+      <details className="mt-2 text-body-ui">
+        <summary className="cursor-pointer text-muted hover:text-primary">{t("timeline.table")}</summary>
+        <div className="mt-2 max-h-72 overflow-auto rounded-md border border-hairline">
+          <table className="w-full text-left text-caption">
+            <thead className="sticky top-0 bg-surface text-muted">
               <tr>
                 <th scope="col" className="px-3 py-2 font-medium">
                   {t("timeline.col.date")}
@@ -241,18 +239,16 @@ export function AccuracyTimeline({
             </thead>
             <tbody>
               {timeline.map((row) => (
-                <tr key={row.game_id} className="border-t border-white/[0.04]">
-                  <td className="px-3 py-1.5 whitespace-nowrap text-fog-400">{fmt.day(row.date)}</td>
+                <tr key={row.game_id} className="border-t border-hairline">
+                  <td className="px-3 py-1.5 whitespace-nowrap text-muted">{fmt.day(row.date)}</td>
                   <td className="max-w-[16rem] truncate px-3 py-1.5">
-                    <Link to={`/games/${row.game_id}`} className="text-fog-100 hover:text-lens-300">
+                    <Link to={`/games/${row.game_id}`} className="text-primary hover:text-accent-ink">
                       {row.title}
                     </Link>
                   </td>
-                  <td className="px-3 py-1.5 text-fog-300">{t(`outcome.${row.outcome}`)}</td>
-                  <td className="px-3 py-1.5 text-right tabular">
-                    {row.accuracy === null ? "–" : decimal(row.accuracy)}
-                  </td>
-                  <td className="px-3 py-1.5 text-right tabular">{row.serious_errors}</td>
+                  <td className="px-3 py-1.5 text-secondary">{t(`outcome.${row.outcome}`)}</td>
+                  <td className="px-3 py-1.5 text-right">{row.accuracy === null ? "–" : decimal(row.accuracy)}</td>
+                  <td className="px-3 py-1.5 text-right">{row.serious_errors}</td>
                 </tr>
               ))}
             </tbody>

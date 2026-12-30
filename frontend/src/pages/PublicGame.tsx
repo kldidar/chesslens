@@ -12,6 +12,7 @@ import { BoardControls } from "../components/board/BoardControls";
 import { ChessBoard } from "../components/board/ChessBoard";
 import { EvalBar } from "../components/board/EvalBar";
 import { Logo } from "../components/layout/Logo";
+import { AppearanceSwitch } from "../components/ui/AppearanceSwitch";
 import { ButtonLink } from "../components/ui/Button";
 import { ErrorState, PageLoader } from "../components/ui/Feedback";
 import { Segmented } from "../components/ui/Segmented";
@@ -38,11 +39,13 @@ function Shell({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="border-b border-white/[0.06] bg-ink-900/80">
-        <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-3 px-4 sm:px-6">
+      <header className="border-b border-hairline bg-canvas">
+        <div className="mx-auto flex h-16 max-w-content items-center gap-3 px-4 sm:px-6 lg:px-8">
           <Logo />
-          <span className="ml-auto hidden text-sm text-fog-500 sm:inline">{t("public.banner")}</span>
-          <ButtonLink to="/register" size="sm" variant="secondary" className="ml-auto sm:ml-0">
+          <span className="ml-auto hidden text-body-ui text-muted sm:inline">{t("public.banner")}</span>
+          {/* A shared page follows the reader's system until they choose (DESIGN_DIRECTION §2). */}
+          <AppearanceSwitch compact className="ml-auto sm:ml-0" />
+          <ButtonLink to="/register" size="sm" variant="secondary">
             {t("public.cta")}
           </ButtonLink>
         </div>
@@ -61,8 +64,8 @@ function SharedCoach({ explanations }: { explanations: PublicShare["explanations
   const current = explanations.find((e) => e.level === chosen) ?? explanations[0];
   if (!current) return null;
   return (
-    <section className="card p-4" aria-labelledby="coach-heading">
-      <h2 id="coach-heading" className="eyebrow flex items-center gap-1.5">
+    <section className="panel p-4" aria-labelledby="coach-heading">
+      <h2 id="coach-heading" className="flex items-center gap-1.5 text-title-sm">
         <GraduationCap className="h-3.5 w-3.5" aria-hidden />
         {t("coach.title")}
       </h2>
@@ -129,22 +132,22 @@ function SharedGame({ token, data }: { token: string; data: PublicShare }) {
     .join(" · ");
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-5 sm:px-6">
+    <div className="mx-auto max-w-content px-4 py-5 sm:px-6 lg:px-8">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="font-display text-2xl leading-tight sm:text-3xl">
-            {game.white} <span className="text-fog-500">{t("common.versus")}</span> {game.black}
+          <h1 className="text-title leading-tight sm:text-page-title">
+            {game.white} <span className="text-muted">{t("common.versus")}</span> {game.black}
           </h1>
-          {subtitle && <p className="mt-1 truncate text-sm text-fog-400">{subtitle}</p>}
+          {subtitle && <p className="mt-1 truncate text-body-ui text-muted">{subtitle}</p>}
           {data.share.hide_names && (
-            <p className="mt-1.5 flex items-center gap-1.5 text-xs text-fog-500">
+            <p className="mt-1.5 flex items-center gap-1.5 text-caption text-muted">
               <EyeOff className="h-3.5 w-3.5" aria-hidden /> {t("public.namesHidden")}
             </p>
           )}
         </div>
         <div className="text-right">
-          <p className="font-mono text-2xl">{game.result}</p>
-          <p className="text-xs text-fog-500">{enumLabel("final", game.final_status, t)}</p>
+          <p className="font-mono text-title">{game.result}</p>
+          <p className="text-caption text-muted">{enumLabel("final", game.final_status, t)}</p>
         </div>
       </div>
 
@@ -165,19 +168,18 @@ function SharedGame({ token, data }: { token: string; data: PublicShare }) {
           </div>
           <div className="mx-auto w-full max-w-[min(100%,calc(100dvh-210px))]">
             <BoardControls />
-            <label className="mt-2 flex items-center gap-2 text-xs text-fog-400">
+            <label className="mt-2 flex items-center gap-2 text-caption text-muted">
               <input
                 type="checkbox"
                 checked={ws.showBestArrow}
                 onChange={(e) => ws.setShowBestArrow(e.target.checked)}
-                className="accent-lens-400"
               />
               {t("workspace.showBest")}
             </label>
           </div>
 
-          <section className="card p-3" aria-labelledby="graph-heading">
-            <h2 id="graph-heading" className="eyebrow mb-2 px-1">
+          <section className="panel p-3" aria-labelledby="graph-heading">
+            <h2 id="graph-heading" className="mb-2 px-1 text-title-sm">
               {t("workspace.graph")}
             </h2>
             <EvalGraph
@@ -203,8 +205,8 @@ function SharedGame({ token, data }: { token: string; data: PublicShare }) {
           )}
 
           {data.video && (
-            <section className="card p-3" aria-labelledby="video-heading">
-              <h2 id="video-heading" className="eyebrow mb-2 px-1">
+            <section className="panel p-3" aria-labelledby="video-heading">
+              <h2 id="video-heading" className="mb-2 px-1 text-title-sm">
                 {t("share.video")}
               </h2>
               <video
@@ -213,7 +215,7 @@ function SharedGame({ token, data }: { token: string; data: PublicShare }) {
                 src={`/api/public/shares/${encodeURIComponent(token)}/video/`}
                 width={data.video.width}
                 height={data.video.height}
-                className="mx-auto h-auto max-h-[70dvh] w-auto max-w-full rounded-lg bg-black"
+                className="mx-auto h-auto max-h-[70dvh] w-auto max-w-full rounded-md bg-sunken"
               >
                 {t("public.noVideoSupport")}
               </video>
@@ -232,8 +234,8 @@ function SharedGame({ token, data }: { token: string; data: PublicShare }) {
           )}
           {explanations.length > 0 && <SharedCoach key={ply} explanations={explanations} />}
 
-          <section className="card p-3" aria-labelledby="moves-heading">
-            <h2 id="moves-heading" className="eyebrow mb-2 px-1">
+          <section className="panel p-3" aria-labelledby="moves-heading">
+            <h2 id="moves-heading" className="mb-2 px-1 text-title-sm">
               {t("workspace.moves")}
             </h2>
             <MoveList
@@ -253,7 +255,7 @@ function SharedGame({ token, data }: { token: string; data: PublicShare }) {
             terminal={shownPosition?.terminal}
             emptyHint={t("workspace.noLines")}
           />
-          <p className="px-1 text-xs text-fog-500">{t("public.shortcuts")}</p>
+          <p className="px-1 text-caption text-muted">{t("public.shortcuts")}</p>
         </div>
       </div>
     </div>
@@ -274,11 +276,11 @@ export default function PublicGame() {
       <Shell>
         <div className="mx-auto max-w-xl px-4 py-16">
           {gone ? (
-            <div className="card p-8 text-center" role="alert">
-              <Link2Off className="mx-auto h-8 w-8 text-fog-500" aria-hidden />
-              <h1 className="mt-4 font-display text-2xl">{t("public.gone")}</h1>
-              <p className="mt-2 text-sm text-fog-400">{errorText(shared.error)}</p>
-              <Link to="/" className="mt-6 inline-block text-sm text-lens-300 hover:text-lens-200">
+            <div className="panel p-8 text-center" role="alert">
+              <Link2Off className="mx-auto h-8 w-8 text-muted" aria-hidden />
+              <h1 className="mt-4 text-title">{t("public.gone")}</h1>
+              <p className="mt-2 text-body-ui text-muted">{errorText(shared.error)}</p>
+              <Link to="/" className="mt-6 inline-block text-body-ui text-accent-ink hover:underline">
                 {t("public.whatIs")}
               </Link>
             </div>

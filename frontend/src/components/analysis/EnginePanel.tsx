@@ -19,8 +19,11 @@ function EvalChip({ value }: { value: Eval }) {
   return (
     <span
       className={cn(
-        "inline-flex min-w-[3.75rem] justify-center rounded-md px-1.5 py-0.5 font-mono text-xs font-semibold tabular",
-        whiteGood ? "bg-fog-100 text-ink-900" : "bg-ink-950 text-fog-100 ring-1 ring-white/10",
+        // The side that stands better, in the chart fills: White's light, Black's dark (DESIGN_SYSTEM §6).
+        "inline-flex min-w-[3.75rem] justify-center rounded-sm px-1.5 py-0.5 font-mono text-mono-sm font-semibold",
+        whiteGood
+          ? "bg-chart-white-fill text-on-accent"
+          : "bg-chart-black-fill text-primary ring-1 ring-control ring-inset",
       )}
     >
       {text}
@@ -50,15 +53,17 @@ export function EnginePanel({
   let body;
   const probing = probe && (probe.loading || probe.result?.status === "pending");
   if (probeError) {
-    body = <p className="text-sm text-q-blunder">{probeError}</p>;
+    body = <p className="text-body-ui text-q-ink-blunder">{probeError}</p>;
   } else if (probing) {
     body = (
-      <p className="flex items-center gap-2 text-sm text-fog-300" role="status">
+      <p className="flex items-center gap-2 text-body-ui text-secondary" role="status">
         <Spinner size={14} /> {t("engine.evaluating")}
       </p>
     );
   } else if (terminal) {
-    body = <p className="text-sm text-fog-300">{t("engine.gameOver", { reason: enumLabel("final", terminal, t) })}</p>;
+    body = (
+      <p className="text-body-ui text-secondary">{t("engine.gameOver", { reason: enumLabel("final", terminal, t) })}</p>
+    );
   } else if (lines && lines.length) {
     body = (
       <ol className="space-y-2">
@@ -71,17 +76,17 @@ export function EnginePanel({
       </ol>
     );
   } else {
-    body = <p className="text-sm text-fog-400">{emptyHint ?? t("engine.empty")}</p>;
+    body = <p className="text-body-ui text-muted">{emptyHint ?? t("engine.empty")}</p>;
   }
 
   const depth = lines?.[0]?.depth;
   return (
-    <section className="card p-4" aria-labelledby="engine-heading">
+    <section className="panel p-4" aria-labelledby="engine-heading">
       <div className="mb-3 flex items-center justify-between">
-        <h2 id="engine-heading" className="flex items-center gap-2 text-sm font-semibold">
-          <Cpu size={15} className="text-lens-400" aria-hidden /> {t("engine.title")}
+        <h2 id="engine-heading" className="flex items-center gap-2 text-body-ui font-semibold">
+          <Cpu size={15} className="text-accent-ink" aria-hidden /> {t("engine.title")}
         </h2>
-        <span className="text-xs text-fog-500">
+        <span className="text-caption text-muted">
           {[engine, depth ? t("engine.depth", { depth }) : null, probe ? t("engine.liveProbe") : null]
             .filter(Boolean)
             .join(" · ")}

@@ -23,23 +23,27 @@ export default function ForgotPasswordPage() {
   return (
     <AuthCard title={t("forgot.title")} lead={reset.isSuccess ? t("forgot.leadSent") : t("forgot.lead")}>
       {reset.isSuccess ? (
-        <div role="status" className="mt-6 space-y-3 text-sm">
+        <div role="status" className="mt-6 space-y-3 text-body-ui">
           <p className="font-medium">{t("forgot.checkInbox")}</p>
-          <p className="text-fog-400">
+          <p className="text-muted">
             {rich(
               "forgot.sent",
-              { email: (chunks) => <span className="font-medium text-fog-200">{chunks}</span> },
+              { email: (chunks) => <span className="font-medium text-primary">{chunks}</span> },
               { email: email.trim() },
             )}
           </p>
-          <button type="button" className="font-medium text-lens-300 hover:text-lens-400" onClick={() => reset.reset()}>
+          <button
+            type="button"
+            className="font-medium text-accent-ink hover:text-accent-ink"
+            onClick={() => reset.reset()}
+          >
             {t("forgot.another")}
           </button>
         </div>
       ) : (
         <form className="mt-6 space-y-4" onSubmit={onSubmit} noValidate>
           <div>
-            <label htmlFor="email" className="mb-1.5 block text-sm font-medium">
+            <label htmlFor="email" className="mb-1.5 block text-body-ui font-medium">
               {t("auth.email")}
             </label>
             <input
@@ -61,8 +65,8 @@ export default function ForgotPasswordPage() {
           </Button>
         </form>
       )}
-      <p className="mt-6 text-center text-sm text-fog-400">
-        <Link to="/login" className="font-medium text-lens-300 hover:text-lens-400">
+      <p className="mt-6 text-center text-body-ui text-muted">
+        <Link to="/login" className="font-medium text-accent-ink hover:text-accent-ink">
           {t("forgot.backToSignIn")}
         </Link>
       </p>

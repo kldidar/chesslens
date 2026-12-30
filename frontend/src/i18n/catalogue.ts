@@ -17,6 +17,7 @@ import * as sharing from "./messages/sharing";
 import * as video from "./messages/video";
 import * as insights from "./messages/insights";
 import * as settings from "./messages/settings";
+import * as design from "./messages/design";
 import { DEFAULT_LOCALE, type Locale } from "./locales";
 
 /** Every area, for the test that no key is defined in two of them. */
@@ -32,6 +33,7 @@ export const AREAS = {
   video,
   insights,
   settings,
+  design,
 } as const;
 
 export const en = {
@@ -46,6 +48,7 @@ export const en = {
   ...video.en,
   ...insights.en,
   ...settings.en,
+  ...design.en,
 } as const;
 
 export type En = typeof en;

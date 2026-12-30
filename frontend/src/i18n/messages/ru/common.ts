@@ -49,6 +49,12 @@ export const ru: Russian<typeof en> = {
   "nav.insights": "Статистика",
   "nav.videos": "Видео",
   "nav.settings": "Настройки",
+  "appearance.label": "Оформление",
+  "appearance.graphite": "Графит",
+  "appearance.paper": "Бумага",
+  "appearance.system": "Как в системе",
+  "appearance.hint":
+    "Графит — тёмное, Бумага — светлое, «Как в системе» следует настройке устройства. Сохраняется только на этом устройстве.",
   "nav.signOut": "Выйти",
   "page.unreachable": "Не удаётся связаться с ChessLens",
   "notFound.title": "Здесь пустое поле",

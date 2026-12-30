@@ -1,6 +1,5 @@
 /** The game library (dashboard). */
 export const en = {
-  "library.eyebrow": "Library",
   "library.title": "Your games",
   "library.import": "Import PGN",
   "library.search": "Search games",

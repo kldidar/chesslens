@@ -1,0 +1,274 @@
+/* Generated from docs/design/tokens.json by `npm run tokens` (tooling/tokens.ts). Do not edit. */
+
+@theme static {
+  /* Tailwind's own palettes, type sizes, radii and shadows are removed: only the tokens below exist. */
+  --color-*: initial;
+  --font-*: initial;
+  --text-*: initial;
+  --font-weight-*: initial;
+  --tracking-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --text-shadow-*: initial;
+  --ease-*: initial;
+  --animate-*: initial;
+  --breakpoint-*: initial;
+
+  /* Colour roles. These are the Graphite values; the Paper theme below overrides them. */
+  --color-sunken: #14171c;
+  --color-canvas: #1b1e23;
+  --color-surface: #22262a;
+  --color-raised: #2b2f35;
+  --color-hairline: #3a3d42;
+  --color-control: #75797f;
+  --color-primary: #f2f0ec;
+  --color-secondary: #cbc9c3;
+  --color-muted: #a5a39d;
+  --color-on-accent: #1b1e23;
+  --color-accent: #80dfcd;
+  --color-accent-ink: #80dfcd;
+  --color-focus: #80dfcd;
+  --color-q-best: #80dfcd;
+  --color-q-excellent: #9bc9bf;
+  --color-q-good: #cbc9c3;
+  --color-q-forced: #a5a39d;
+  --color-q-inaccuracy: #ecd58c;
+  --color-q-mistake: #f3a951;
+  --color-q-blunder: #ed756a;
+  --color-warning: #f3a951;
+  --color-critical: #ed756a;
+  --color-success: #80dfcd;
+  --color-q-ink-best: #80dfcd;
+  --color-q-ink-inaccuracy: #ecd58c;
+  --color-q-ink-mistake: #f3a951;
+  --color-q-ink-blunder: #ed756a;
+  --color-chart-white-fill: #e6e3d7;
+  --color-chart-black-fill: #14171c;
+  --color-chart-line: #cbc9c3;
+  --color-chart-baseline: #75797f;
+  --color-chart-grid: #3a3d42;
+  --color-chart-ring: #14171c;
+  --color-chart-cursor: #80dfcd;
+
+  /* The board (the same in both themes) and the square colours a user can choose. */
+  --color-board-light: #e6e3d7;
+  --color-board-dark: #97897d;
+  --color-board-highlight-light: #8acfc0;
+  --color-board-highlight-dark: #8bb6a7;
+  --color-board-check-light: #d28a81;
+  --color-board-check-dark: #b95048;
+  --color-board-arrow-engine: #01675b;
+  --color-board-arrow-refutation: #b02b27;
+  --color-board-arrow-exploration: #3d4958;
+  --color-board-piece-white-fill: #f9f7f1;
+  --color-board-piece-black-fill: #1f2329;
+  --color-board-ivory-light: #ece4d2;
+  --color-board-ivory-dark: #9a7b5c;
+  --color-board-walnut-light: #e6cfa7;
+  --color-board-walnut-dark: #a2714c;
+  --color-board-slate-light: #dfe3e8;
+  --color-board-slate-dark: #6f7e92;
+
+  /* Type: families, the scale (size, line height, weight, tracking) and the weights the scale uses. */
+  --font-ui: "Geologica Variable", "Geologica", ui-sans-serif, system-ui, sans-serif;
+  --font-prose: "Literata Variable", "Literata", ui-serif, "Georgia", serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SFMono-Regular", monospace;
+  --default-font-family: var(--font-ui);
+  --default-mono-font-family: var(--font-mono);
+  --default-font-feature-settings: "tnum" 1;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-caption--font-weight: 450;
+  --text-label: 0.8125rem;
+  --text-label--line-height: 1.125rem;
+  --text-label--font-weight: 540;
+  --text-body-ui: 0.875rem;
+  --text-body-ui--line-height: 1.25rem;
+  --text-body-ui--font-weight: 420;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5rem;
+  --text-body--font-weight: 400;
+  --text-prose: 1rem;
+  --text-prose--line-height: 1.625rem;
+  --text-prose--font-weight: 400;
+  --text-lead: 1.25rem;
+  --text-lead--line-height: 1.9375rem;
+  --text-lead--font-weight: 400;
+  --text-lead-sm: 1.125rem;
+  --text-lead-sm--line-height: 1.75rem;
+  --text-lead-sm--font-weight: 400;
+  --text-title-sm: 1rem;
+  --text-title-sm--line-height: 1.375rem;
+  --text-title-sm--font-weight: 600;
+  --text-title: 1.25rem;
+  --text-title--line-height: 1.625rem;
+  --text-title--font-weight: 600;
+  --text-page-title: 1.75rem;
+  --text-page-title--line-height: 2.125rem;
+  --text-page-title--font-weight: 620;
+  --text-page-title--letter-spacing: -0.01em;
+  --text-display: 3rem;
+  --text-display--line-height: 3.25rem;
+  --text-display--font-weight: 640;
+  --text-display--letter-spacing: -0.02em;
+  --text-display-lg: 4.5rem;
+  --text-display-lg--line-height: 4.625rem;
+  --text-display-lg--font-weight: 660;
+  --text-display-lg--letter-spacing: -0.03em;
+  --text-wordmark: 1.0625rem;
+  --text-wordmark--line-height: 1.375rem;
+  --text-wordmark--font-weight: 620;
+  --text-wordmark--letter-spacing: -0.015em;
+  --text-mono-sm: 0.6875rem;
+  --text-mono-sm--line-height: 0.875rem;
+  --text-mono-sm--font-weight: 500;
+  --text-mono: 0.8125rem;
+  --text-mono--line-height: 1.125rem;
+  --text-mono--font-weight: 500;
+  --text-eval-readout: 1.25rem;
+  --text-eval-readout--line-height: 1.5rem;
+  --text-eval-readout--font-weight: 600;
+  --font-weight-normal: 420;
+  --font-weight-medium: 540;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 640;
+  --tracking-tight: -0.015em;
+
+  /* Shape and depth: three radii; one shadow, for things that float above content. */
+  --radius-sm: 3px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --shadow-popover: 0px 8px 24px -8px #00000073;
+
+  /* Motion. Durations are plain variables, set to 0 under prefers-reduced-motion. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --duration-instant: 0ms;
+  --duration-fast: 120ms;
+  --duration-base: 180ms;
+  --duration-slow: 260ms;
+  --duration-emphasis: 520ms;
+  --default-transition-duration: var(--duration-fast);
+  --default-transition-timing-function: var(--ease-out);
+  --animate-spin: spin 1s linear infinite;
+
+  /* Layout: breakpoints, measures and the Analysis Studio's columns. */
+  --breakpoint-sm: 640px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1280px;
+  --breakpoint-2xl: 1536px;
+  --container-content: 1440px;
+  --container-reading: 68ch;
+  --container-studio-panel: 380px;
+  --container-studio-moves: 280px;
+  --board-max: 880px;
+  --board-min: 288px;
+  --density-compact: 2rem;
+  --density-regular: 2.25rem;
+  --density-comfortable: 2.75rem;
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+}
+
+/*
+ * Themes (DESIGN_DIRECTION §2). <html data-theme="graphite|paper|system"> is set before the first paint by
+ * public/appearance.js. Graphite is the default; System follows prefers-color-scheme.
+ */
+:root {
+  color-scheme: dark;
+}
+
+:root[data-theme="paper"] {
+  color-scheme: light;
+  --color-sunken: #ede9e1;
+  --color-canvas: #f6f3ed;
+  --color-surface: #fcfaf6;
+  --color-raised: #ffffff;
+  --color-hairline: #dcd9d1;
+  --color-control: #89867e;
+  --color-primary: #1a1e24;
+  --color-secondary: #454950;
+  --color-muted: #5f6469;
+  --color-on-accent: #1a1e24;
+  --color-accent: #80dfcd;
+  --color-accent-ink: #0c7064;
+  --color-focus: #0c7064;
+  --color-q-best: #0c7064;
+  --color-q-excellent: #54857d;
+  --color-q-good: #454950;
+  --color-q-forced: #5f6469;
+  --color-q-inaccuracy: #a48118;
+  --color-q-mistake: #a94e00;
+  --color-q-blunder: #9c1b1b;
+  --color-warning: #a94e00;
+  --color-critical: #9c1b1b;
+  --color-success: #0c7064;
+  --color-q-ink-best: #0c7064;
+  --color-q-ink-inaccuracy: #795b0e;
+  --color-q-ink-mistake: #964609;
+  --color-q-ink-blunder: #aa2a27;
+  --color-chart-white-fill: #e6e3d7;
+  --color-chart-black-fill: #97897d;
+  --color-chart-line: #454950;
+  --color-chart-baseline: #1a1e24;
+  --color-chart-grid: #dcd9d1;
+  --color-chart-ring: #ffffff;
+  --color-chart-cursor: #0c7064;
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-theme="system"] {
+    color-scheme: light;
+    --color-sunken: #ede9e1;
+    --color-canvas: #f6f3ed;
+    --color-surface: #fcfaf6;
+    --color-raised: #ffffff;
+    --color-hairline: #dcd9d1;
+    --color-control: #89867e;
+    --color-primary: #1a1e24;
+    --color-secondary: #454950;
+    --color-muted: #5f6469;
+    --color-on-accent: #1a1e24;
+    --color-accent: #80dfcd;
+    --color-accent-ink: #0c7064;
+    --color-focus: #0c7064;
+    --color-q-best: #0c7064;
+    --color-q-excellent: #54857d;
+    --color-q-good: #454950;
+    --color-q-forced: #5f6469;
+    --color-q-inaccuracy: #a48118;
+    --color-q-mistake: #a94e00;
+    --color-q-blunder: #9c1b1b;
+    --color-warning: #a94e00;
+    --color-critical: #9c1b1b;
+    --color-success: #0c7064;
+    --color-q-ink-best: #0c7064;
+    --color-q-ink-inaccuracy: #795b0e;
+    --color-q-ink-mistake: #964609;
+    --color-q-ink-blunder: #aa2a27;
+    --color-chart-white-fill: #e6e3d7;
+    --color-chart-black-fill: #97897d;
+    --color-chart-line: #454950;
+    --color-chart-baseline: #1a1e24;
+    --color-chart-grid: #dcd9d1;
+    --color-chart-ring: #ffffff;
+    --color-chart-cursor: #0c7064;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-instant: 0ms;
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+    --duration-slow: 0ms;
+    --duration-emphasis: 0ms;
+  }
+}

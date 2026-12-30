@@ -6,8 +6,12 @@ import { loadMessages } from "./i18n/catalogue";
 import { I18nProvider } from "./i18n/I18nProvider";
 import { initialLocale } from "./i18n/locales";
 import { ApiError } from "./lib/api";
+import { startAppearance } from "./lib/appearance";
 import { keys } from "./lib/queries";
 import "./styles/index.css";
+
+// public/appearance.js has already set the theme; this keeps it and the toolbar colour in step afterwards.
+startAppearance();
 
 const queryClient: QueryClient = new QueryClient({
   queryCache: new QueryCache({

@@ -16,7 +16,7 @@ function AnalysisBadge({ game }: { game: GameSummary }) {
     const side = game.user_color;
     const acc = side ? run.summary?.[side].accuracy : null;
     return (
-      <Badge tone="good">
+      <Badge>
         {acc !== null && acc !== undefined
           ? t("library.analysedAccuracy", { accuracy: fmt.percent(acc) })
           : t("library.analysed")}
@@ -25,14 +25,14 @@ function AnalysisBadge({ game }: { game: GameSummary }) {
   }
   if (run.status === "running" || run.status === "queued") {
     return (
-      <Badge tone="lens">
+      <Badge tone="accent">
         {run.status === "queued"
           ? t("library.queued")
           : t("library.analysing", { percent: fmt.percent(run.progress * 100, 0) })}
       </Badge>
     );
   }
-  return <Badge tone={run.status === "failed" ? "bad" : "neutral"}>{t(`job.${run.status}`)}</Badge>;
+  return <Badge tone={run.status === "failed" ? "critical" : "neutral"}>{t(`job.${run.status}`)}</Badge>;
 }
 
 function GameRow({ game }: { game: GameSummary }) {
@@ -44,17 +44,18 @@ function GameRow({ game }: { game: GameSummary }) {
     <li className="group relative">
       <Link
         to={`/games/${game.id}`}
-        className="card flex flex-col gap-3 p-4 transition-colors hover:border-white/15 hover:bg-white/[0.03] sm:flex-row sm:items-center"
+        className="panel flex flex-col gap-3 p-4 transition-colors hover:border-control hover:bg-raised sm:flex-row sm:items-center"
       >
-        <div className="min-w-0 flex-1">
+        {/* On a phone the delete button sits at the top right, so the text keeps clear of it. */}
+        <div className="min-w-0 flex-1 pr-10 sm:pr-0">
           <p className="truncate font-medium">
-            <span className={game.user_color === "white" ? "text-lens-300" : undefined}>{game.white}</span>
-            {game.white_elo ? <span className="text-fog-500"> {game.white_elo}</span> : null}
-            <span className="text-fog-500"> {t("common.versus")} </span>
-            <span className={game.user_color === "black" ? "text-lens-300" : undefined}>{game.black}</span>
-            {game.black_elo ? <span className="text-fog-500"> {game.black_elo}</span> : null}
+            <span className={game.user_color === "white" ? "text-accent-ink" : undefined}>{game.white}</span>
+            {game.white_elo ? <span className="text-muted"> {game.white_elo}</span> : null}
+            <span className="text-muted"> {t("common.versus")} </span>
+            <span className={game.user_color === "black" ? "text-accent-ink" : undefined}>{game.black}</span>
+            {game.black_elo ? <span className="text-muted"> {game.black_elo}</span> : null}
           </p>
-          <p className="mt-0.5 truncate text-sm text-fog-400">
+          <p className="mt-0.5 truncate text-body-ui text-muted">
             {[
               game.event && game.event !== "?" ? game.event : null,
               date,
@@ -66,9 +67,9 @@ function GameRow({ game }: { game: GameSummary }) {
           </p>
         </div>
         <div className="flex items-center gap-3 sm:pr-10">
-          <span className="font-mono text-sm">{game.result}</span>
+          <span className="font-mono text-body-ui">{game.result}</span>
           <AnalysisBadge game={game} />
-          <span className="hidden text-xs text-fog-500 md:inline">{fmt.relative(game.created_at)}</span>
+          <span className="hidden text-caption text-muted md:inline">{fmt.relative(game.created_at)}</span>
         </div>
       </Link>
       <button
@@ -79,11 +80,11 @@ function GameRow({ game }: { game: GameSummary }) {
         onClick={() => {
           if (window.confirm(t("library.deleteConfirm", players))) del.mutate(game.id);
         }}
-        className="absolute top-4 right-3 grid h-8 w-8 place-items-center rounded-lg text-fog-500 opacity-60 transition hover:bg-q-blunder/10 hover:text-q-blunder group-hover:opacity-100 focus-visible:opacity-100 sm:top-1/2 sm:-translate-y-1/2"
+        className="absolute top-4 right-3 grid h-8 w-8 place-items-center rounded-md text-muted opacity-60 transition hover:bg-critical/10 hover:text-q-ink-blunder group-hover:opacity-100 focus-visible:opacity-100 sm:top-1/2 sm:-translate-y-1/2"
       >
         <Trash2 size={15} aria-hidden />
       </button>
-      {del.isError && <p className="mt-1 text-sm text-q-blunder">{errorText(del.error)}</p>}
+      {del.isError && <p className="mt-1 text-body-ui text-q-ink-blunder">{errorText(del.error)}</p>}
     </li>
   );
 }
@@ -97,11 +98,10 @@ export default function Dashboard() {
   const total = games.data?.count ?? 0;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="eyebrow">{t("library.eyebrow")}</p>
-          <h1 className="font-display text-4xl">{t("library.title")}</h1>
+          <h1 className="text-page-title">{t("library.title")}</h1>
         </div>
         <ButtonLink to="/import" variant="primary" icon={<Upload size={16} aria-hidden />}>
           {t("library.import")}
@@ -111,7 +111,7 @@ export default function Dashboard() {
       <div className="relative mb-5">
         <Search
           size={16}
-          className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-fog-500"
+          className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted"
           aria-hidden
         />
         <label htmlFor="game-search" className="sr-only">
@@ -133,7 +133,7 @@ export default function Dashboard() {
       {games.isPending ? (
         <div className="space-y-3">
           {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-[76px] rounded-2xl" />
+            <Skeleton key={i} className="h-[76px] rounded-lg" />
           ))}
         </div>
       ) : games.isError ? (
@@ -151,7 +151,7 @@ export default function Dashboard() {
           {t("library.empty.body")}
         </EmptyState>
       ) : total === 0 ? (
-        <p className="py-10 text-center text-fog-400">{t("library.noMatch", { query: deferred })}</p>
+        <p className="py-10 text-center text-muted">{t("library.noMatch", { query: deferred })}</p>
       ) : (
         <>
           <ul className="space-y-3" aria-label={t("library.list")}>
@@ -163,19 +163,19 @@ export default function Dashboard() {
             <nav className="mt-6 flex items-center justify-center gap-3" aria-label={t("library.pagination")}>
               <button
                 type="button"
-                className="grid h-9 w-9 place-items-center rounded-lg text-fog-300 hover:bg-white/[0.06] disabled:opacity-30"
+                className="grid h-9 w-9 place-items-center rounded-md text-secondary hover:bg-raised disabled:opacity-30"
                 disabled={!games.data.previous}
                 onClick={() => setPage((p) => p - 1)}
                 aria-label={t("library.previous")}
               >
                 <ChevronLeft size={18} aria-hidden />
               </button>
-              <span className="text-sm text-fog-400 tabular">
+              <span className="text-body-ui text-muted">
                 {t("library.page", { page, pages: Math.max(1, Math.ceil(total / 20)) })}
               </span>
               <button
                 type="button"
-                className="grid h-9 w-9 place-items-center rounded-lg text-fog-300 hover:bg-white/[0.06] disabled:opacity-30"
+                className="grid h-9 w-9 place-items-center rounded-md text-secondary hover:bg-raised disabled:opacity-30"
                 disabled={!games.data.next}
                 onClick={() => setPage((p) => p + 1)}
                 aria-label={t("library.next")}

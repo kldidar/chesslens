@@ -14,11 +14,11 @@ export function ExampleLinks({ examples }: { examples: InsightExample[] }) {
   return (
     <ul className="mt-3 space-y-1.5" aria-label={t("insights.examples")}>
       {examples.map((e) => (
-        <li key={`${e.game_id}-${e.ply}`} className="flex min-w-0 items-center gap-2 text-xs">
+        <li key={`${e.game_id}-${e.ply}`} className="flex min-w-0 items-center gap-2 text-caption">
           <ClassificationBadge value={e.classification} />
-          <Link to={`/games/${e.game_id}?ply=${e.ply}`} className="min-w-0 truncate text-fog-200 hover:text-lens-300">
+          <Link to={`/games/${e.game_id}?ply=${e.ply}`} className="min-w-0 truncate text-primary hover:text-accent-ink">
             <span className="font-mono">{e.san}</span>
-            <span className="text-fog-500"> · {e.game_title}</span>
+            <span className="text-muted"> · {e.game_title}</span>
           </Link>
         </li>
       ))}
@@ -35,26 +35,26 @@ export function CategoryCard({ category, patternMinGames }: { category: InsightC
   const comparison = category.clock_comparison;
   return (
     <article
-      className={cn("card flex flex-col p-4", !measured && "bg-transparent")}
+      className={cn("panel flex flex-col p-4", !measured && "bg-transparent")}
       aria-labelledby={`cat-${category.key}`}
       data-testid="insight-category"
     >
       <div className="flex items-start justify-between gap-3">
-        <h3 id={`cat-${category.key}`} className={cn("font-medium", measured ? "text-fog-100" : "text-fog-400")}>
+        <h3 id={`cat-${category.key}`} className={cn("font-medium", measured ? "text-primary" : "text-muted")}>
           {categoryText(category.key, "label", category.label, t)}
         </h3>
         <EvidenceBadge evidence={category.evidence} />
       </div>
       {measured && category.summary && (
-        <p className="mt-2 text-sm text-fog-300">{evidenceSummary(category, patternMinGames, i18n)}</p>
+        <p className="mt-2 text-body-ui text-secondary">{evidenceSummary(category, patternMinGames, i18n)}</p>
       )}
       {measured && (category.occurrences ?? 0) > 0 && (
-        <p className="mt-2 text-xs text-fog-500">
+        <p className="mt-2 text-caption text-muted">
           {t("insights.occurrences", { count: category.occurrences ?? 0, rate: per100(category.per_100_moves) })}
         </p>
       )}
       {comparison && comparison.otherwise.moves + comparison.low_clock.moves > 0 && (
-        <p className="mt-2 text-xs text-fog-400">
+        <p className="mt-2 text-caption text-muted">
           {comparison.low_clock.moves === 0
             ? t("insights.clock.none", { count: comparison.otherwise.moves })
             : `${t("insights.clock.compare", {
@@ -65,11 +65,11 @@ export function CategoryCard({ category, patternMinGames }: { category: InsightC
               })} ${comparison.clearly_worse_when_low ? t("insights.clock.worse") : t("insights.clock.same")}`}
         </p>
       )}
-      <details className="mt-auto pt-3 text-xs">
-        <summary className="cursor-pointer text-fog-500 hover:text-fog-200">
+      <details className="mt-auto pt-3 text-caption">
+        <summary className="cursor-pointer text-muted hover:text-primary">
           {measured ? t("insights.whatCounts") : t("insights.whyNot")}
         </summary>
-        <p className="mt-1.5 text-fog-400">{categoryText(category.key, "definition", category.definition, t)}</p>
+        <p className="mt-1.5 text-muted">{categoryText(category.key, "definition", category.definition, t)}</p>
       </details>
       {category.examples && <ExampleLinks examples={category.examples} />}
     </article>

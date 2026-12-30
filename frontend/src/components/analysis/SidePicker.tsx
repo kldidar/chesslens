@@ -22,7 +22,7 @@ export function SidePicker({
   const pending = setSide.isPending ? setSide.variables : undefined;
   const current: Choice = pending !== undefined ? (pending ?? "none") : (value ?? "none");
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-fog-400">
+    <div className="mt-3 flex flex-wrap items-center gap-2 text-caption text-muted">
       <span aria-hidden>{t("side.youPlayed")}</span>
       <Segmented<Choice>
         label={t("side.label")}
@@ -35,7 +35,7 @@ export function SidePicker({
           { value: "none", label: t("side.neither"), description: t("side.neitherHint") },
         ]}
       />
-      {setSide.isError && <span className="text-q-blunder">{t("side.saveError")}</span>}
+      {setSide.isError && <span className="text-q-ink-blunder">{t("side.saveError")}</span>}
     </div>
   );
 }

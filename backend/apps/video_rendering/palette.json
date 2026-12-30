@@ -1,0 +1,67 @@
+{
+  "$comment": "Generated from docs/design/tokens.json by `npm run tokens` (tooling/tokens.ts). Do not edit.",
+  "theme": "graphite",
+  "roles": {
+    "sunken": "#14171c",
+    "canvas": "#1b1e23",
+    "surface": "#22262a",
+    "raised": "#2b2f35",
+    "hairline": "#3a3d42",
+    "control": "#75797f",
+    "primary": "#f2f0ec",
+    "secondary": "#cbc9c3",
+    "muted": "#a5a39d",
+    "on-accent": "#1b1e23",
+    "accent": "#80dfcd",
+    "accent-ink": "#80dfcd",
+    "focus": "#80dfcd",
+    "q-best": "#80dfcd",
+    "q-excellent": "#9bc9bf",
+    "q-good": "#cbc9c3",
+    "q-forced": "#a5a39d",
+    "q-inaccuracy": "#ecd58c",
+    "q-mistake": "#f3a951",
+    "q-blunder": "#ed756a",
+    "warning": "#f3a951",
+    "critical": "#ed756a",
+    "success": "#80dfcd",
+    "q-ink-best": "#80dfcd",
+    "q-ink-inaccuracy": "#ecd58c",
+    "q-ink-mistake": "#f3a951",
+    "q-ink-blunder": "#ed756a",
+    "chart-white-fill": "#e6e3d7",
+    "chart-black-fill": "#14171c",
+    "chart-line": "#cbc9c3",
+    "chart-baseline": "#75797f",
+    "chart-grid": "#3a3d42",
+    "chart-ring": "#14171c",
+    "chart-cursor": "#80dfcd"
+  },
+  "board": {
+    "light": "#e6e3d7",
+    "dark": "#97897d",
+    "highlight-light": "#8acfc0",
+    "highlight-dark": "#8bb6a7",
+    "check-light": "#d28a81",
+    "check-dark": "#b95048",
+    "arrow-engine": "#01675b",
+    "arrow-refutation": "#b02b27",
+    "arrow-exploration": "#3d4958",
+    "piece-white-fill": "#f9f7f1",
+    "piece-black-fill": "#1f2329"
+  },
+  "board_themes": {
+    "ivory": {
+      "light": "#ece4d2",
+      "dark": "#9a7b5c"
+    },
+    "walnut": {
+      "light": "#e6cfa7",
+      "dark": "#a2714c"
+    },
+    "slate": {
+      "light": "#dfe3e8",
+      "dark": "#6f7e92"
+    }
+  }
+}

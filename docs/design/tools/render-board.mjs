@@ -5,7 +5,7 @@
  *   node docs/design/tools/render-board.mjs
  *
  * Inputs:
- *   docs/design/tokens.draft.json           colours, type, spacing (the single source)
+ *   docs/design/tokens.json                 colours, type, spacing (the single source)
  *   docs/design/board/sample-analysis.json  a real ChessLens analysis of a public-domain game
  *   fonts   npm packages @fontsource-variable/{geologica,literata}@6.0.0 (fetched with `npm pack`
  *           into a temporary folder) and the frontend's installed JetBrains Mono

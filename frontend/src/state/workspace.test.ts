@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { boardDecorations, fenAtPly } from "../components/analysis/decorations";
 import { createTranslator } from "../i18n/translate";
 import { START_FEN } from "../lib/chess";
+import { BOARD } from "../styles/tokens.gen";
 import { scholarGame, scholarReport } from "../test/fixtures";
 import { explorationFen, useWorkspace } from "./workspace";
 
@@ -105,6 +106,7 @@ describe("board decorations", () => {
 
   it("marks a king in check", () => {
     const d = boardDecorations({ ...base, ply: 7, view: "position" });
-    expect(d.squareStyles.e8?.backgroundImage).toContain("radial-gradient");
+    // e8 is a light square: the check takes the light-square check colour (DESIGN_DIRECTION §3.5).
+    expect(d.squareStyles.e8?.background).toBe(BOARD["check-light"]);
   });
 });

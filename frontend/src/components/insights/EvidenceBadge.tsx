@@ -1,12 +1,15 @@
 import { useI18n } from "../../i18n/context";
 import type { Evidence } from "../../lib/types";
-import { Badge } from "../ui/Badge";
+import { Badge, type BadgeTone } from "../ui/Badge";
 
-/** Badge colour per evidence level; the name is evidence.<level> and its explanation evidence.<level>.hint. */
-const TONE: Record<Evidence, "neutral" | "lens" | "good"> = {
-  pattern: "lens",
+/**
+ * Badge tone per evidence level; the name is evidence.<level> and its explanation evidence.<level>.hint. Only
+ * a statistically clear pattern takes the accent: an observation must not look like a finding.
+ */
+const TONE: Record<Evidence, BadgeTone> = {
+  pattern: "accent",
   observation: "neutral",
-  none: "good",
+  none: "neutral",
   not_measured: "neutral",
 };
 

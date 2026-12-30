@@ -1,7 +1,10 @@
 import { Check } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { BoardThemePreview } from "../components/board/BoardThemePreview";
+import { AppearanceSwitch } from "../components/ui/AppearanceSwitch";
 import { Button } from "../components/ui/Button";
 import { InlineError, PageLoader, Skeleton } from "../components/ui/Feedback";
+import { Field, TextInput } from "../components/ui/Field";
 import { Segmented } from "../components/ui/Segmented";
 import { useI18n } from "../i18n/context";
 import { ApiError } from "../lib/api";
@@ -12,6 +15,21 @@ import { ShareLinkRow } from "../components/sharing/ShareLinkRow";
 import type { BoardTheme, ExplanationLevel, User } from "../lib/types";
 
 const LEVELS = ["beginner", "intermediate", "advanced"] as const satisfies readonly ExplanationLevel[];
+const THEMES = Object.keys(BOARD_THEMES) as BoardTheme[];
+
+/** Graphite, Paper or System. Kept on this device rather than in the account, so it applies at once. */
+function AppearanceSection() {
+  const { t } = useI18n();
+  return (
+    <section className="panel mt-8 space-y-3 p-6" aria-labelledby="appearance-heading">
+      <h2 id="appearance-heading" className="text-title-sm">
+        {t("appearance.label")}
+      </h2>
+      <AppearanceSwitch />
+      <p className="text-caption text-muted">{t("appearance.hint")}</p>
+    </section>
+  );
+}
 
 function SettingsForm({ user }: { user: User }) {
   const { t, errorText } = useI18n();
@@ -42,44 +60,34 @@ function SettingsForm({ user }: { user: User }) {
 
   return (
     <form onSubmit={onSubmit} className="mt-8 space-y-8">
-      <section className="card space-y-5 p-6">
-        <h2 className="text-lg font-semibold">{t("settings.profile")}</h2>
-        <div>
-          <label htmlFor="display_name" className="mb-1.5 block text-sm font-medium">
-            {t("settings.displayName")}
-          </label>
-          <input
-            id="display_name"
-            className="input"
-            maxLength={80}
-            value={displayName}
-            onChange={(e) => setDisplayName(e.target.value)}
-          />
-          <InlineError>{fieldErrors.display_name}</InlineError>
-        </div>
-        <div>
-          <label htmlFor="aliases" className="mb-1.5 block text-sm font-medium">
-            {t("settings.aliases")}
-          </label>
-          <input
-            id="aliases"
-            className="input"
-            placeholder={t("settings.aliasesPlaceholder")}
-            value={aliases}
-            onChange={(e) => setAliases(e.target.value)}
-            aria-describedby="aliases-hint"
-          />
-          <p id="aliases-hint" className="mt-1.5 text-xs text-fog-500">
-            {t("settings.aliasesHint")}
-          </p>
-          <InlineError>{fieldErrors.player_aliases}</InlineError>
-        </div>
+      <section className="panel space-y-5 p-6">
+        <h2 className="text-title-sm">{t("settings.profile")}</h2>
+        <Field label={t("settings.displayName")} error={fieldErrors.display_name}>
+          {(control) => (
+            <TextInput
+              {...control}
+              maxLength={80}
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+            />
+          )}
+        </Field>
+        <Field label={t("settings.aliases")} hint={t("settings.aliasesHint")} error={fieldErrors.player_aliases}>
+          {(control) => (
+            <TextInput
+              {...control}
+              placeholder={t("settings.aliasesPlaceholder")}
+              value={aliases}
+              onChange={(e) => setAliases(e.target.value)}
+            />
+          )}
+        </Field>
       </section>
 
-      <section className="card space-y-5 p-6">
-        <h2 className="text-lg font-semibold">{t("settings.coaching")}</h2>
+      <section className="panel space-y-5 p-6">
+        <h2 className="text-title-sm">{t("settings.coaching")}</h2>
         <div>
-          <p className="mb-2 text-sm font-medium" id="level-label">
+          <p className="mb-2 text-label text-primary" id="level-label">
             {t("coach.level")}
           </p>
           <Segmented
@@ -95,36 +103,41 @@ function SettingsForm({ user }: { user: User }) {
         </div>
       </section>
 
-      <section className="card space-y-4 p-6">
-        <h2 className="text-lg font-semibold">{t("settings.board")}</h2>
-        <div role="radiogroup" aria-label={t("studio.theme")} className="flex flex-wrap gap-3">
-          {(Object.keys(BOARD_THEMES) as BoardTheme[]).map((key) => {
-            const colours = BOARD_THEMES[key];
-            const active = key === theme;
-            return (
-              <button
-                key={key}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                onClick={() => setTheme(key)}
-                className={cn(
-                  "flex items-center gap-3 rounded-xl border p-2 pr-4 transition-colors",
-                  active ? "border-lens-400/60 bg-lens-400/[0.06]" : "border-white/10 hover:border-white/20",
-                )}
-              >
-                <span className="grid h-10 w-10 grid-cols-2 overflow-hidden rounded-md" aria-hidden>
-                  <span style={{ background: colours.light }} />
-                  <span style={{ background: colours.dark }} />
-                  <span style={{ background: colours.dark }} />
-                  <span style={{ background: colours.light }} />
-                </span>
-                <span className="text-sm">{t(`boardTheme.${key}`)}</span>
-                {active && <Check size={15} className="text-lens-400" aria-hidden />}
-              </button>
-            );
-          })}
-        </div>
+      <section className="panel space-y-4 p-6">
+        <h2 className="text-title-sm">{t("settings.board")}</h2>
+        {/* Native radios, so arrow keys move the choice; each shows the theme with its decorations. */}
+        <fieldset>
+          <legend className="sr-only">{t("studio.theme")}</legend>
+          <div className="grid grid-cols-3 gap-3">
+            {THEMES.map((key) => {
+              const active = key === theme;
+              return (
+                <label
+                  key={key}
+                  className={cn(
+                    "flex cursor-pointer flex-col gap-2 rounded-md border p-2 transition-colors",
+                    "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus",
+                    active ? "border-accent-ink" : "border-hairline hover:border-control",
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="board-theme"
+                    value={key}
+                    checked={active}
+                    onChange={() => setTheme(key)}
+                    className="sr-only"
+                  />
+                  <BoardThemePreview theme={key} className="h-auto w-full" />
+                  <span className="flex items-center justify-between gap-2 px-0.5 text-label text-primary">
+                    {t(`boardTheme.${key}`)}
+                    {active && <Check size={15} className="text-accent-ink" aria-hidden />}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
       </section>
 
       <div className="flex items-center gap-4">
@@ -132,7 +145,7 @@ function SettingsForm({ user }: { user: User }) {
           {t("settings.save")}
         </Button>
         {saved && !update.isPending && (
-          <span role="status" className="flex items-center gap-1.5 text-sm text-q-best">
+          <span role="status" className="flex items-center gap-1.5 text-body-ui text-accent-ink">
             <Check size={15} aria-hidden /> {t("common.saved")}
           </span>
         )}
@@ -168,61 +181,46 @@ export function ChangePassword({ email }: { email: string }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="card mt-8 space-y-5 p-6" aria-labelledby="password-heading" noValidate>
+    <form onSubmit={onSubmit} className="panel mt-8 space-y-5 p-6" aria-labelledby="password-heading" noValidate>
       <div>
-        <h2 id="password-heading" className="text-lg font-semibold">
+        <h2 id="password-heading" className="text-title-sm">
           {t("settings.password")}
         </h2>
-        <p className="mt-1 text-sm text-fog-400">{t("settings.passwordLead")}</p>
+        <p className="mt-1 text-body-ui text-muted">{t("settings.passwordLead")}</p>
       </div>
       {/* Lets password managers tie the new password to this account. */}
       <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />
-      <div>
-        <label htmlFor="current-password" className="mb-1.5 block text-sm font-medium">
-          {t("settings.currentPassword")}
-        </label>
-        <input
-          id="current-password"
-          type="password"
-          className="input"
-          autoComplete="current-password"
-          required
-          value={current}
-          onChange={(e) => setCurrent(e.target.value)}
-          aria-invalid={Boolean(fieldErrors.current_password) || undefined}
-          aria-describedby={fieldErrors.current_password ? "current-password-error" : undefined}
-        />
-        <InlineError id="current-password-error">{fieldErrors.current_password}</InlineError>
-      </div>
-      <div>
-        <label htmlFor="new-password" className="mb-1.5 block text-sm font-medium">
-          {t("reset.newPassword")}
-        </label>
-        <input
-          id="new-password"
-          type="password"
-          className="input"
-          autoComplete="new-password"
-          required
-          minLength={10}
-          value={next}
-          onChange={(e) => setNext(e.target.value)}
-          aria-invalid={Boolean(fieldErrors.new_password) || undefined}
-          aria-describedby={fieldErrors.new_password ? "new-password-error" : "new-password-hint"}
-        />
-        {!fieldErrors.new_password && (
-          <p id="new-password-hint" className="mt-1.5 text-xs text-fog-500">
-            {t("auth.passwordHint")}
-          </p>
+      <Field label={t("settings.currentPassword")} error={fieldErrors.current_password}>
+        {(control) => (
+          <TextInput
+            {...control}
+            type="password"
+            autoComplete="current-password"
+            required
+            value={current}
+            onChange={(e) => setCurrent(e.target.value)}
+          />
         )}
-        <InlineError id="new-password-error">{fieldErrors.new_password}</InlineError>
-      </div>
+      </Field>
+      <Field label={t("reset.newPassword")} hint={t("auth.passwordHint")} error={fieldErrors.new_password}>
+        {(control) => (
+          <TextInput
+            {...control}
+            type="password"
+            autoComplete="new-password"
+            required
+            minLength={10}
+            value={next}
+            onChange={(e) => setNext(e.target.value)}
+          />
+        )}
+      </Field>
       <div className="flex items-center gap-4">
         <Button type="submit" variant="secondary" loading={change.isPending}>
           {t("settings.changePassword")}
         </Button>
         {done && !change.isPending && (
-          <span role="status" className="flex items-center gap-1.5 text-sm text-q-best">
+          <span role="status" className="flex items-center gap-1.5 text-body-ui text-accent-ink">
             <Check size={15} aria-hidden /> {t("settings.passwordChanged")}
           </span>
         )}
@@ -238,19 +236,19 @@ function PublicLinks() {
   const shares = useShares(null);
   const revoke = useRevokeShare();
   return (
-    <section className="card mt-8 space-y-4 p-6" aria-labelledby="links-heading">
+    <section className="panel mt-8 space-y-4 p-6" aria-labelledby="links-heading">
       <div>
-        <h2 id="links-heading" className="text-lg font-semibold">
+        <h2 id="links-heading" className="text-title-sm">
           {t("settings.links")}
         </h2>
-        <p className="mt-1 text-sm text-fog-400">{t("settings.linksLead")}</p>
+        <p className="mt-1 text-body-ui text-muted">{t("settings.linksLead")}</p>
       </div>
       {shares.isPending ? (
         <Skeleton className="h-16" />
       ) : shares.isError ? (
         <InlineError>{errorText(shares.error)}</InlineError>
       ) : shares.data.length === 0 ? (
-        <p className="text-sm text-fog-500">{t("settings.noLinks")}</p>
+        <p className="text-body-ui text-muted">{t("settings.noLinks")}</p>
       ) : (
         <ul className="space-y-2">
           {shares.data.map((link) => (
@@ -273,12 +271,12 @@ export default function SettingsPage() {
   const { t } = useI18n();
   const me = useMe();
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6">
-      <p className="eyebrow">{t("settings.eyebrow")}</p>
-      <h1 className="font-display text-4xl">{t("settings.title")}</h1>
-      {me.data && <p className="mt-2 text-sm text-fog-400">{t("settings.signedInAs", { email: me.data.email })}</p>}
+    <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6 lg:px-8">
+      <h1 className="text-page-title">{t("settings.title")}</h1>
+      {me.data && <p className="mt-2 text-body-ui text-muted">{t("settings.signedInAs", { email: me.data.email })}</p>}
       {me.data ? (
         <>
+          <AppearanceSection />
           <SettingsForm user={me.data} />
           <ChangePassword email={me.data.email} />
           <PublicLinks />

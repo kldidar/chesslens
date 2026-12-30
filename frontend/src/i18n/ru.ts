@@ -7,6 +7,7 @@ import type { En } from "./catalogue";
 import { ru as auth } from "./messages/ru/auth";
 import { ru as chess } from "./messages/ru/chess";
 import { ru as common } from "./messages/ru/common";
+import { ru as design } from "./messages/ru/design";
 import { ru as pgnImport } from "./messages/ru/import";
 import { ru as insights } from "./messages/ru/insights";
 import { ru as landing } from "./messages/ru/landing";
@@ -30,6 +31,7 @@ export const RU_AREAS = {
   video,
   insights,
   settings,
+  design,
 } as const;
 
 export const ru: Russian<En> = {
@@ -44,4 +46,5 @@ export const ru: Russian<En> = {
   ...video,
   ...insights,
   ...settings,
+  ...design,
 };

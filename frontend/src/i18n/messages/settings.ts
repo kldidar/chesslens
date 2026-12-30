@@ -1,6 +1,5 @@
 /** Account settings: profile, coaching level, board theme, password and public links. */
 export const en = {
-  "settings.eyebrow": "Account",
   "settings.title": "Settings",
   "settings.signedInAs": "Signed in as {email}",
   "settings.profile": "Profile",

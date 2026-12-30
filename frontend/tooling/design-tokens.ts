@@ -1,5 +1,5 @@
 /**
- * Colour checks for the design-token draft (docs/design/tokens.draft.json).
+ * Colour checks for the design tokens (docs/design/tokens.json).
  *
  * The draft declares its own checks under $extensions["chesslens.checks"]: WCAG contrast pairs and
  * pairs that must stay distinguishable for colour-blind readers. This module resolves token aliases and

@@ -12,8 +12,8 @@ function RequestNewLink({ title, lead }: { title: string; lead: string }) {
   const { t } = useI18n();
   return (
     <AuthCard title={title} lead={lead}>
-      <p className="mt-6 text-center text-sm">
-        <Link to="/forgot-password" className="font-medium text-lens-300 hover:text-lens-400">
+      <p className="mt-6 text-center text-body-ui">
+        <Link to="/forgot-password" className="font-medium text-accent-ink hover:text-accent-ink">
           {t("reset.requestNew")}
         </Link>
       </p>
@@ -57,7 +57,7 @@ export default function ResetPasswordPage() {
     <AuthCard title={t("reset.title")} lead={t("reset.lead")}>
       <form className="mt-6 space-y-4" onSubmit={onSubmit} noValidate>
         <div>
-          <label htmlFor="new-password" className="mb-1.5 block text-sm font-medium">
+          <label htmlFor="new-password" className="mb-1.5 block text-body-ui font-medium">
             {t("reset.newPassword")}
           </label>
           <input
@@ -73,7 +73,7 @@ export default function ResetPasswordPage() {
             aria-describedby={fieldErrors.password ? "password-error" : "password-hint"}
           />
           {!fieldErrors.password && (
-            <p id="password-hint" className="mt-1.5 text-xs text-fog-500">
+            <p id="password-hint" className="mt-1.5 text-caption text-muted">
               {t("auth.passwordHint")}
             </p>
           )}

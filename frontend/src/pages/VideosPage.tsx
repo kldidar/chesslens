@@ -10,9 +10,9 @@ export default function VideosPage() {
   const { t } = useI18n();
   const videos = useVideoLibrary();
   return (
-    <div className="mx-auto max-w-[1280px] px-4 py-5 sm:px-6">
-      <h1 className="font-display text-2xl sm:text-3xl">{t("videos.title")}</h1>
-      <p className="mt-1 text-sm text-fog-400">{t("videos.lead")}</p>
+    <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
+      <h1 className="text-title sm:text-page-title">{t("videos.title")}</h1>
+      <p className="mt-1 text-body-ui text-muted">{t("videos.lead")}</p>
       <div className="mt-6">
         {videos.isPending ? (
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -26,7 +26,7 @@ export default function VideosPage() {
             icon={<Clapperboard size={28} aria-hidden />}
             title={t("videos.empty")}
             action={
-              <Link to="/dashboard" className="text-lens-300 hover:text-lens-200">
+              <Link to="/dashboard" className="text-accent-ink hover:underline">
                 {t("videos.pick")}
               </Link>
             }

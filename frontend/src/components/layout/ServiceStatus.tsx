@@ -22,11 +22,11 @@ export function ServiceStatus() {
   return (
     <div role="status" aria-label={t("status.label")}>
       {problems.length > 0 && (
-        <div className="border-b border-q-inaccuracy/30 bg-q-inaccuracy/10">
-          <ul className="mx-auto flex max-w-[1440px] flex-col gap-1 px-3 py-2 text-sm text-fog-100 sm:px-6">
+        <div className="border-b border-warning bg-warning/10">
+          <ul className="mx-auto flex max-w-content flex-col gap-1 px-4 py-2 text-body-ui text-primary sm:px-6 lg:px-8">
             {problems.map((problem) => (
               <li key={problem} className="flex items-start gap-2">
-                <AlertTriangle size={16} aria-hidden className="mt-0.5 shrink-0 text-q-inaccuracy" />
+                <AlertTriangle size={16} aria-hidden className="mt-0.5 shrink-0 text-q-ink-mistake" />
                 <span>{t(MESSAGE[problem])}</span>
               </li>
             ))}

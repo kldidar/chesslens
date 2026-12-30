@@ -22,8 +22,8 @@ export default defineConfig({
     thirdPartyLicenses({
       // Fonts are imported from CSS and bundler helpers are injected, so neither shows up as a module.
       include: [
-        "@fontsource-variable/inter",
-        "@fontsource-variable/fraunces",
+        "@fontsource-variable/geologica",
+        "@fontsource-variable/literata",
         "@fontsource-variable/jetbrains-mono",
         "vite",
         "rolldown",

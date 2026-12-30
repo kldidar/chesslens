@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef } from "react";
 import { fullmoveNumber, sideToMove } from "../../lib/chess";
 import { useI18n } from "../../i18n/context";
-import { CLASSIFICATION, isError } from "../../lib/classification";
+import { isError } from "../../lib/classification";
 import { cn } from "../../lib/format";
 import type { GameMove, MoveReport } from "../../lib/types";
+import { QualitySymbol } from "../ui/Badge";
 
 interface Row {
   number: number;
@@ -59,9 +60,8 @@ export function MoveList({
   }, [ply]);
 
   function cell(move: GameMove | null) {
-    if (!move) return <span className="px-2 text-fog-500">…</span>;
+    if (!move) return <span className="px-2 text-muted">…</span>;
     const info = analysis.get(move.ply);
-    const meta = info ? CLASSIFICATION[info.classification] : null;
     const flagged = info && isError(info.classification);
     const current = move.ply === ply;
     const label = info ? `${move.san}, ${t(`classification.${info.classification}`)}` : move.san;
@@ -72,21 +72,13 @@ export function MoveList({
         aria-current={current ? "step" : undefined}
         aria-label={label}
         className={cn(
-          "flex w-full items-center justify-between gap-1 rounded-md px-2 py-1 text-left font-mono text-[13px] transition-colors",
-          current ? "bg-lens-400/15 text-lens-300 ring-1 ring-lens-400/40" : "text-fog-200 hover:bg-white/[0.06]",
+          "flex w-full items-center justify-between gap-1 rounded-sm px-2 py-1 text-left font-mono text-mono transition-colors",
+          current ? "bg-raised text-primary ring-1 ring-accent-ink ring-inset" : "text-primary hover:bg-raised",
         )}
       >
         <span>{move.san}</span>
-        {flagged && meta && (
-          <span className="text-xs font-bold" style={{ color: meta.color }} aria-hidden>
-            {meta.symbol}
-          </span>
-        )}
-        {info?.flags.includes("only_move") && !flagged && (
-          <span className="text-xs font-bold text-q-best" aria-hidden title={t("flag.only_move.label")}>
-            !
-          </span>
-        )}
+        {flagged && info && <QualitySymbol value={info.classification} className="text-mono-sm" />}
+        {info?.flags.includes("only_move") && !flagged && <QualitySymbol value="excellent" className="text-mono-sm" />}
       </button>
     );
   }
@@ -103,20 +95,20 @@ export function MoveList({
         onClick={() => onSelect(0)}
         aria-current={ply === 0 ? "step" : undefined}
         className={cn(
-          "mb-1 w-full rounded-md px-2 py-1 text-left text-xs",
-          ply === 0 ? "bg-lens-400/15 text-lens-300" : "text-fog-400 hover:bg-white/[0.06]",
+          "mb-1 w-full rounded-sm px-2 py-1 text-left text-caption",
+          ply === 0 ? "bg-raised text-primary ring-1 ring-accent-ink ring-inset" : "text-muted hover:bg-raised",
         )}
       >
         {t("moves.start")}
       </button>
       {rows.map((row) => (
         <div key={row.number} role="listitem" className="grid grid-cols-[2.5rem_1fr_1fr] items-center gap-1 py-px">
-          <span className="pr-1 text-right font-mono text-xs text-fog-500 tabular">{row.number}.</span>
+          <span className="pr-1 text-right font-mono text-caption text-muted">{row.number}.</span>
           {cell(row.white)}
           {row.black ? cell(row.black) : <span />}
         </div>
       ))}
-      {result && result !== "*" && <p className="mt-2 text-center font-mono text-sm text-fog-300">{result}</p>}
+      {result && result !== "*" && <p className="mt-2 text-center font-mono text-body-ui text-secondary">{result}</p>}
     </div>
   );
 }

@@ -12,10 +12,10 @@ const ASPECT_LABEL = { landscape: "16:9", portrait: "9:16", square: "1:1" } as c
 function StatusBadge({ video }: { video: VideoRender }) {
   const { t } = useI18n();
   if (video.status === "completed")
-    return video.expired ? <Badge>{t("render.expired")}</Badge> : <Badge tone="good">{t("render.ready")}</Badge>;
-  if (video.status === "failed") return <Badge tone="bad">{t("render.failed")}</Badge>;
+    return video.expired ? <Badge>{t("render.expired")}</Badge> : <Badge>{t("render.ready")}</Badge>;
+  if (video.status === "failed") return <Badge tone="critical">{t("render.failed")}</Badge>;
   if (video.status === "cancelled") return <Badge>{t("render.cancelled")}</Badge>;
-  return <Badge tone="lens">{video.status === "queued" ? t("render.queued") : t("render.rendering")}</Badge>;
+  return <Badge tone="accent">{video.status === "queued" ? t("render.queued") : t("render.rendering")}</Badge>;
 }
 
 /** One render job: live progress while rendering, an inline player and a download link once done. */
@@ -29,9 +29,9 @@ export function RenderCard({ video, showGameLink = false }: { video: VideoRender
   const moments = video.plan.moments?.length;
 
   return (
-    <article className="card overflow-hidden" aria-label={t("render.label", { title })} data-testid="render-card">
+    <article className="panel overflow-hidden" aria-label={t("render.label", { title })} data-testid="render-card">
       {video.status === "completed" && video.file_url && (
-        <div className="flex justify-center bg-ink-950">
+        <div className="flex justify-center bg-sunken">
           <video
             controls
             preload="metadata"
@@ -46,10 +46,10 @@ export function RenderCard({ video, showGameLink = false }: { video: VideoRender
       )}
       <div className="flex flex-col gap-3 p-4">
         <div className="flex items-start gap-3">
-          <Film size={18} className="mt-0.5 shrink-0 text-fog-400" aria-hidden />
+          <Film size={18} className="mt-0.5 shrink-0 text-muted" aria-hidden />
           <div className="min-w-0 flex-1">
-            <h3 className="truncate font-medium text-fog-100">{title}</h3>
-            <p className="text-xs text-fog-500">
+            <h3 className="truncate font-medium text-primary">{title}</h3>
+            <p className="text-caption text-muted">
               {[
                 ASPECT_LABEL[video.config.aspect],
                 `${video.width}×${video.height}`,
@@ -70,11 +70,9 @@ export function RenderCard({ video, showGameLink = false }: { video: VideoRender
               value={frames_total ? frames_done / frames_total : 0}
               label={t("render.progress", { title })}
             />
-            <p className="flex justify-between text-xs text-fog-400">
+            <p className="flex justify-between text-caption text-muted">
               <span>{t(`render.stage.${video.stage}`)}</span>
-              <span className="font-mono tabular-nums">
-                {t("render.frames", { done: frames_done, total: frames_total })}
-              </span>
+              <span className="font-mono -nums">{t("render.frames", { done: frames_done, total: frames_total })}</span>
             </p>
           </div>
         )}
@@ -83,7 +81,7 @@ export function RenderCard({ video, showGameLink = false }: { video: VideoRender
           <InlineError>{jobErrorText(video.error.code) ?? t("error.generic")}</InlineError>
         )}
         {video.status === "completed" && video.expired && (
-          <p className="text-sm text-fog-400">{t("render.expiredNote")}</p>
+          <p className="text-body-ui text-muted">{t("render.expiredNote")}</p>
         )}
         {(cancel.error ?? remove.error) && <InlineError>{errorText(cancel.error ?? remove.error)}</InlineError>}
 
@@ -92,14 +90,14 @@ export function RenderCard({ video, showGameLink = false }: { video: VideoRender
             <a
               href={video.download_url}
               download
-              className="inline-flex h-9 items-center gap-2 rounded-xl bg-lens-400 px-3.5 text-sm font-medium text-ink-950 transition-colors hover:bg-lens-300"
+              className="inline-flex h-9 items-center gap-2 rounded-md bg-accent px-3.5 text-body-ui font-medium text-on-accent transition-colors hover:bg-accent"
             >
               <Download size={16} aria-hidden /> {t("render.download")}
-              <span className="font-normal text-ink-950/70">{fmt.bytes(video.file_size)}</span>
+              <span className="font-normal text-on-accent/70">{fmt.bytes(video.file_size)}</span>
             </a>
           )}
           {showGameLink && (
-            <Link to={`/games/${video.game_id}/video`} className="px-2 text-sm text-fog-400 hover:text-fog-100">
+            <Link to={`/games/${video.game_id}/video`} className="px-2 text-body-ui text-muted hover:text-primary">
               {t("render.openStudio")}
             </Link>
           )}
@@ -107,7 +105,7 @@ export function RenderCard({ video, showGameLink = false }: { video: VideoRender
             {active ? (
               <Button
                 size="sm"
-                variant="ghost"
+                variant="quiet"
                 loading={cancel.isPending}
                 onClick={() => cancel.mutate(video.id)}
                 icon={<X size={14} aria-hidden />}
@@ -117,7 +115,7 @@ export function RenderCard({ video, showGameLink = false }: { video: VideoRender
             ) : (
               <Button
                 size="sm"
-                variant="ghost"
+                variant="quiet"
                 loading={remove.isPending}
                 onClick={() => remove.mutate(video.id)}
                 icon={<Trash2 size={14} aria-hidden />}
@@ -129,7 +127,7 @@ export function RenderCard({ video, showGameLink = false }: { video: VideoRender
           </div>
         </div>
         {video.status === "completed" && video.expires_at && !video.expired && (
-          <p className="text-xs text-fog-500">{t("render.keptUntil", { date: fmt.date(video.expires_at) })}</p>
+          <p className="text-caption text-muted">{t("render.keptUntil", { date: fmt.date(video.expires_at) })}</p>
         )}
       </div>
     </article>
