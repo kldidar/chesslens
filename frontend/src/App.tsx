@@ -15,6 +15,8 @@ const VideoStudio = lazy(() => import("./pages/VideoStudio"));
 const VideosPage = lazy(() => import("./pages/VideosPage"));
 const InsightsPage = lazy(() => import("./pages/InsightsPage"));
 const PublicGame = lazy(() => import("./pages/PublicGame"));
+const ForgotPasswordPage = lazy(() => import("./pages/ForgotPasswordPage"));
+const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage"));
 
 function Page({ children }: { children: ReactNode }) {
   return <Suspense fallback={<PageLoader />}>{children}</Suspense>;
@@ -38,6 +40,9 @@ const router = createBrowserRouter([
       { path: "/", element: <Page><Landing /></Page> },
       { path: "/login", element: <AuthPage mode="login" /> },
       { path: "/register", element: <AuthPage mode="register" /> },
+      { path: "/forgot-password", element: <Page><ForgotPasswordPage /></Page> },
+      // The emailed link; its uid and token are in the fragment (ADR-0013).
+      { path: "/reset-password", element: <Page><ResetPasswordPage /></Page> },
       // Public, read-only page behind an explicit share link (no sign-in).
       { path: "/s/:token", element: <Page><PublicGame /></Page> },
       {

@@ -8,7 +8,6 @@ from typing import IO, Any
 from django.core.files.storage import default_storage
 from django.http import HttpRequest, HttpResponse, JsonResponse, StreamingHttpResponse
 from django.http.response import HttpResponseBase
-from django.shortcuts import get_object_or_404
 from django.utils.text import slugify
 from django.views.decorators.http import require_GET
 from pydantic import ValidationError
@@ -22,6 +21,7 @@ from apps.chess_analysis.models import AnalysisRun
 from apps.common.api import current_user, paginated_response
 from apps.common.authentication import AUTH_CHALLENGE
 from apps.common.exceptions import DomainError, error_body, field_errors
+from apps.common.permissions import owned_or_404
 
 from .config import VideoConfig
 from .models import VideoRender
@@ -42,11 +42,11 @@ def parse_config(data: Any) -> VideoConfig:
 
 
 def owned_run(request: Request, run_id: uuid.UUID) -> AnalysisRun:
-    return get_object_or_404(AnalysisRun.objects.select_related("game"), id=run_id, game__owner=request.user)
+    return owned_or_404(AnalysisRun.objects.select_related("game"), request.user, owner="game__owner", id=run_id)
 
 
 def owned_video(request: Request | HttpRequest, video_id: uuid.UUID) -> VideoRender:
-    return get_object_or_404(VideoRender.objects.select_related("run"), id=video_id, owner=request.user)
+    return owned_or_404(VideoRender.objects.select_related("run"), request.user, id=video_id)
 
 
 class AnalysisVideosView(APIView):
@@ -124,7 +124,7 @@ def video_file(request: HttpRequest, video_id: uuid.UUID) -> HttpResponseBase:
         response = JsonResponse(error_body("not_authenticated", "Sign in to access this video."), status=401)
         response["WWW-Authenticate"] = AUTH_CHALLENGE
         return response
-    video = get_object_or_404(VideoRender.objects.select_related("run__game"), id=video_id, owner=request.user)
+    video = owned_or_404(VideoRender.objects.select_related("run__game"), request.user, id=video_id)
     return serve_video_file(request, video, download_name(video))
 
 

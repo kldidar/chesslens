@@ -11,7 +11,6 @@ from typing import Any
 
 from django.db import transaction
 from django.db.models import F
-from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
 from apps.ai_coach.models import CoachExplanation
@@ -20,6 +19,7 @@ from apps.chess_analysis.models import AnalysisRun
 from apps.chess_analysis.serializers import analysis_report
 from apps.common.exceptions import ConflictError, DomainError, NotFoundError, field_errors
 from apps.common.models import JobStatus
+from apps.common.permissions import owned_or_404
 from apps.games.models import Game
 from apps.video_rendering.models import VideoRender
 from apps.video_rendering.services import file_available
@@ -76,7 +76,7 @@ class ShareService:
         hide_names: bool = False,
         expires_in_days: int | None = None,
     ) -> ShareLink:
-        game = get_object_or_404(Game, id=game_id, owner=owner)
+        game = owned_or_404(Game, owner, id=game_id)
         run = self._run(game, run_id)
         video = self._video(owner, run, video_id, hide_names=hide_names)
         if expires_in_days is not None and expires_in_days not in EXPIRY_CHOICES_DAYS:

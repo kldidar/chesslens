@@ -6,6 +6,7 @@ import type {
   CoachExplanation,
   CoachStatus,
   CreateShareInput,
+  EmailLanguage,
   ExplanationLevel,
   GameDetail,
   GameSummary,
@@ -91,6 +92,34 @@ export function useLogout() {
   return useMutation({
     mutationFn: () => api.post<void>("/api/auth/logout/"),
     onSettled: () => {
+      qc.clear();
+      qc.setQueryData(keys.me, null);
+    },
+  });
+}
+
+/** Change the password. This session stays signed in; the server ends the user's other sessions. */
+export function useChangePassword() {
+  return useMutation({
+    mutationFn: (body: { current_password: string; new_password: string }) => api.post<void>("/api/auth/password/", body),
+  });
+}
+
+/** Ask for a reset email. The server answers the same way whether or not the address has an account. */
+export function useRequestPasswordReset() {
+  return useMutation({
+    mutationFn: (body: { email: string; language: EmailLanguage }) =>
+      api.post<{ status: "accepted" }>("/api/auth/password-reset/", body),
+  });
+}
+
+/** Set a new password from a reset link. Every existing session ends, this browser's included. */
+export function useConfirmPasswordReset() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { uid: string; token: string; password: string }) =>
+      api.post<void>("/api/auth/password-reset/confirm/", body),
+    onSuccess: () => {
       qc.clear();
       qc.setQueryData(keys.me, null);
     },

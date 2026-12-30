@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "./api";
 
-const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+const csrfFailed = () => json({ error: { code: "csrf_failed", message: "Reload the page and try again." } }, 403);
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -32,5 +34,49 @@ describe("api.getAll", () => {
     const items = await api.getAll<string>("/api/videos/");
     expect(fetch).toHaveBeenCalledTimes(50);
     expect(items).toHaveLength(50);
+  });
+});
+
+describe("CSRF failures", () => {
+  function server(refuse: (token: string | null) => boolean) {
+    const calls: { url: string; token: string | null }[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = String(input);
+      const token = new Headers(init?.headers).get("X-CSRFToken");
+      calls.push({ url, token });
+      if (url === "/api/auth/csrf/") {
+        document.cookie = "csrftoken=fresh; path=/";
+        return json({ csrfToken: "fresh" });
+      }
+      return refuse(token) ? csrfFailed() : json({ ok: true });
+    });
+    return calls;
+  }
+
+  it("fetches a fresh token and sends an unsafe request once more", async () => {
+    document.cookie = "csrftoken=stale; path=/";
+    const calls = server((token) => token === "stale");
+    await expect(api.post("/api/shares/", { game_id: "g1" })).resolves.toEqual({ ok: true });
+    expect(calls).toEqual([
+      { url: "/api/shares/", token: "stale" },
+      { url: "/api/auth/csrf/", token: null },
+      { url: "/api/shares/", token: "fresh" },
+    ]);
+  });
+
+  it("retries only once", async () => {
+    document.cookie = "csrftoken=stale; path=/";
+    const calls = server(() => true);
+    await expect(api.post("/api/shares/", {})).rejects.toMatchObject({ status: 403, code: "csrf_failed" });
+    expect(calls.filter((c) => c.url === "/api/shares/")).toHaveLength(2);
+  });
+
+  it("does not retry other refusals", async () => {
+    document.cookie = "csrftoken=t; path=/";
+    const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+      json({ error: { code: "permission_denied", message: "No." } }, 403),
+    );
+    await expect(api.delete("/api/shares/s1/")).rejects.toMatchObject({ code: "permission_denied" });
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 });

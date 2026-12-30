@@ -9,11 +9,15 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from django.http import Http404, HttpRequest, JsonResponse
+from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
+from django.views.csrf import csrf_failure as django_csrf_failure
 from rest_framework import exceptions as drf_exceptions
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import exception_handler as drf_exception_handler
+
+# authentication.py must not import this module: DRF loads it while ``rest_framework.views`` is initialising.
+from .authentication import CSRF_FAILED_MESSAGE, CsrfFailed
 
 logger = logging.getLogger("chesslens.api")
 
@@ -66,6 +70,7 @@ def error_body(code: str, message: str, details: Any = None) -> dict[str, Any]:
 
 
 _DRF_CODES: dict[type[Exception], str] = {
+    CsrfFailed: "csrf_failed",  # before PermissionDenied, its parent
     drf_exceptions.ValidationError: "validation_error",
     drf_exceptions.NotAuthenticated: "not_authenticated",
     drf_exceptions.AuthenticationFailed: "authentication_failed",
@@ -97,12 +102,23 @@ def api_exception_handler(exc: Exception, context: dict[str, Any]) -> Response |
     if isinstance(exc, drf_exceptions.ValidationError):
         response.data = error_body(code, "Some of the submitted data is invalid.", response.data)
     elif isinstance(exc, drf_exceptions.Throttled):
-        response.data = error_body(
-            code, "Too many requests. Please slow down.", {"retry_after": getattr(exc, "wait", None)}
-        )
+        message = getattr(exc, "message", "Too many requests. Please slow down.")
+        response.data = error_body(code, message, {"retry_after": getattr(exc, "wait", None)})
     elif isinstance(exc, drf_exceptions.APIException):
         response.data = error_body(code, str(exc.detail))
     return response
+
+
+def csrf_failure(request: HttpRequest, reason: str = "") -> HttpResponse:
+    """``CSRF_FAILURE_VIEW``: Django calls it when its own CSRF check rejects a request.
+
+    That check guards login and register, where DRF skips CSRF because nobody is signed in yet. API paths
+    get the JSON envelope with ``csrf_failed`` (API-4); other paths, such as the admin, keep Django's page.
+    Django has already logged ``reason`` to ``django.security.csrf``.
+    """
+    if request.path.startswith("/api/"):
+        return JsonResponse(error_body("csrf_failed", CSRF_FAILED_MESSAGE), status=403)
+    return django_csrf_failure(request, reason=reason)
 
 
 def handler404(request: HttpRequest, exception: Exception | None = None) -> JsonResponse:

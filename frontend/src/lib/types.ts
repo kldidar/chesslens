@@ -3,6 +3,8 @@
 export type Side = "white" | "black";
 export type ExplanationLevel = "beginner" | "intermediate" | "advanced";
 export type BoardTheme = "ivory" | "walnut" | "slate";
+/** Languages the server writes account emails in (ADR-0009). */
+export type EmailLanguage = "en" | "ru";
 
 export interface User {
   email: string;

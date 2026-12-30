@@ -5,10 +5,12 @@ from typing import Any
 from django.contrib.auth import password_validation
 from rest_framework import serializers
 
+from .emails import LANGUAGES
 from .models import User
 
 MAX_ALIASES = 10
 MAX_ALIAS_LENGTH = 64
+EMAIL_TAKEN = "An account with this email already exists."
 
 
 class UserSerializer(serializers.ModelSerializer[User]):
@@ -44,7 +46,7 @@ class RegisterSerializer(serializers.Serializer[User]):
     def validate_email(self, value: str) -> str:
         value = value.strip().lower()
         if User.objects.filter(email__iexact=value).exists():
-            raise serializers.ValidationError("An account with this email already exists.")
+            raise serializers.ValidationError(EMAIL_TAKEN)
         return value
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
@@ -63,3 +65,19 @@ class RegisterSerializer(serializers.Serializer[User]):
 class LoginSerializer(serializers.Serializer[Any]):
     email = serializers.EmailField(max_length=254)
     password = serializers.CharField(write_only=True, max_length=128, trim_whitespace=False)
+
+
+class PasswordResetRequestSerializer(serializers.Serializer[Any]):
+    email = serializers.EmailField(max_length=254)
+    language = serializers.ChoiceField(choices=list(LANGUAGES), default="en")  # of the email
+
+
+class PasswordResetConfirmSerializer(serializers.Serializer[Any]):
+    uid = serializers.CharField(max_length=64)
+    token = serializers.CharField(max_length=128)
+    password = serializers.CharField(write_only=True, max_length=128, trim_whitespace=False)
+
+
+class PasswordChangeSerializer(serializers.Serializer[Any]):
+    current_password = serializers.CharField(write_only=True, max_length=128, trim_whitespace=False)
+    new_password = serializers.CharField(write_only=True, max_length=128, trim_whitespace=False)

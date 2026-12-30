@@ -3,7 +3,6 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from django.shortcuts import get_object_or_404
 from rest_framework import serializers, status
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -13,6 +12,7 @@ from rest_framework.views import APIView
 from apps.chess_analysis.models import AnalysisRun
 from apps.common.api import current_user
 from apps.common.exceptions import NotFoundError
+from apps.common.permissions import owned_or_404
 from apps.users.models import ExplanationLevel
 
 from .models import CoachExplanation
@@ -29,7 +29,7 @@ class ExplainSerializer(LevelQuerySerializer):
 
 
 def _owned_run(request: Request, run_id: uuid.UUID) -> AnalysisRun:
-    return get_object_or_404(AnalysisRun, id=run_id, game__owner=request.user)
+    return owned_or_404(AnalysisRun, request.user, owner="game__owner", id=run_id)
 
 
 def _level(request: Request, data: dict[str, Any]) -> Any:

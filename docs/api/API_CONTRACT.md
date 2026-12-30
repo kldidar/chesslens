@@ -1,8 +1,8 @@
 # ChessLens — API contract
 
 _Written on roadmap Day 03 (2026-12-26) from the code at `9597f12`; updated on Day 06 (2026-12-30) for the
-conventions in [ADR-0012](../adr/0012-api-conventions-for-release-1.md). The product flows that use these
-endpoints are in [`docs/product/USER_FLOWS.md`](../product/USER_FLOWS.md)._
+conventions in [ADR-0012](../adr/0012-api-conventions-for-release-1.md); updated on Day 07 (2026-12-30) for account
+security in [ADR-0013](../adr/0013-account-security.md). The product flows that use these endpoints are in [`docs/product/USER_FLOWS.md`](../product/USER_FLOWS.md)._
 
 **Kept honest by a test.** `backend/tests/test_api_contract.py` fails when:
 * a route exists in Django but not in the [endpoint index](#2-endpoint-index), or the other way round;
@@ -18,11 +18,13 @@ Field-level shapes are described below. The TypeScript types the SPA uses are in
   the API, and changes stay additive. ADR-0012 says when `/api/v2/` appears.
 * **Format:** JSON in and out (`Content-Type: application/json`). The exceptions are the PGN upload
   (`multipart/form-data`) and video files (`video/mp4` streams).
-* **Authentication:** a Django session cookie (`sessionid`), valid for 14 days. It is HttpOnly and
-  SameSite=Lax, and Secure in production. Every endpoint requires a signed-in user unless the index marks
-  it *public*.
+* **Authentication:** a Django session cookie, valid for 14 days. It is HttpOnly and SameSite=Lax. In
+  production it is also Secure and named `__Host-sessionid`, a prefix that stops another subdomain from
+  setting it; in plain-HTTP development it is `sessionid`. Every endpoint requires a signed-in user unless
+  the index marks it *public*. Changing or resetting the password ends the user's other sessions.
 * **CSRF:** `GET /api/auth/csrf/` sets the `csrftoken` cookie. Every `POST`, `PATCH` and `DELETE` must
-  echo it in the `X-CSRFToken` header, including login and register.
+  echo it in the `X-CSRFToken` header, including the public ones: register, login and password reset. A
+  failed check answers `403 csrf_failed` in the JSON envelope; the client can fetch a new token and retry.
 * **Identifiers:** UUIDs, except `ply` (an integer; 0 is the starting position) and share tokens
   (opaque strings).
 * **Times:** ISO 8601 with a time zone, for example `2026-12-26T10:15:00.123456+00:00`.
@@ -58,20 +60,21 @@ Every error from a JSON endpoint has the same shape:
 |---|---|
 | 200 | OK. Also returned when a POST finds an existing job instead of creating one (analysis, video, explanation). |
 | 201 | Created. |
-| 202 | Accepted: a batch of explanation jobs was queued. |
+| 202 | Accepted: a batch of explanation jobs was queued, or a password-reset email. |
 | 204 | Done, no body (delete, logout, revoke). |
 | 206 | Partial content: a byte range of a video. |
 | 400 | Invalid input or a broken rule; see `error.code`. |
 | 401 | Not signed in (`not_authenticated`) or an invalid session (`authentication_failed`), on every endpoint. The response carries `WWW-Authenticate: Session realm="ChessLens"` (ADR-0012). |
-| 403 | Signed in but not allowed: a CSRF failure (`permission_denied`). Login and register still answer a CSRF failure with Django's HTML page (API-4). |
+| 403 | The CSRF check failed (`csrf_failed`), on every endpoint including the public ones (ADR-0013). `permission_denied` is reserved for any other refused permission. |
 | 404 | Not found, or not yours. |
 | 405 | Method not allowed. |
 | 409 | Conflicts with the current state (`analysis_not_ready`, `too_many_active_videos`, `video_not_ready`, …). |
 | 410 | The video file has expired. |
 | 415 | Unsupported `Content-Type`. |
 | 416 | The byte range cannot be satisfied. |
-| 429 | Throttled (`rate_limited`). |
+| 429 | Throttled (`rate_limited`), including a paused sign-in. |
 | 500 | `internal_error`. Details go to the server log only. |
+| 503 | A dependency is unavailable: password reset without an email provider (`password_reset_unavailable`), or a queue that refused the job (`service_unavailable`). |
 
 ### Pagination
 * **Every list is paginated** (ADR-0012): the game list, the analyses of a game, the videos of an
@@ -81,19 +84,30 @@ Every error from a JSON endpoint has the same shape:
 * Nothing is cut silently: `count` is the real total.
 
 ### Rate limits
-Defaults come from environment variables (`docs/environment.md`); counters are kept in Redis.
+Defaults come from environment variables (`docs/environment.md`); counters are kept in Redis. A client is
+identified by its connecting address. `X-Forwarded-For` is read only through the number of proxies set in
+`TRUSTED_PROXY_COUNT` (default 0), so a client cannot pick a new identity per request (ADR-0013).
 
 | Scope | Default | Applies to |
 |---|---|---|
 | `anon` | 120/min | every anonymous request |
 | `user` | 1200/min | every signed-in request |
-| `auth` | 20/min | register, login |
+| `auth` | 20/min | register, login, password change, password reset and its confirmation |
 | `pgn_import` | 60/hour | import preview |
 | `analysis` | 60/hour | starting an analysis |
 | `engine_probe` | 600/hour | `POST /api/engine/evaluate/` only (API-1) |
 | `ai` | 200/hour | requesting explanations |
 | `video` | 30/hour | starting a render |
 | `public_share` | 120/min | public share views |
+
+Two limits count something other than requests:
+* **Sign-in pause.** After `LOGIN_FAILURE_LIMIT` (10) failed sign-ins for one email address within
+  `LOGIN_FAILURE_WINDOW_SECONDS` (15 minutes), from any number of clients, sign-in for that address answers
+  `429 rate_limited` until the window ends, even with the right password. A wrong current password on
+  `POST /api/auth/password/` counts too. It applies to addresses without an account in the same way, and
+  a successful sign-in or a password reset clears it.
+* **Reset emails.** One address receives at most `PASSWORD_RESET_EMAILS_PER_HOUR` (3) reset emails an
+  hour. Further requests still answer `202`, so the limit reveals nothing.
 
 ## 2. Endpoint index
 
@@ -109,6 +123,9 @@ row format `| METHODS | \`/api/path/\` | access | summary |`.
 | POST | `/api/auth/login/` | public | Sign in |
 | POST | `/api/auth/logout/` | owner | Sign out |
 | GET, PATCH | `/api/auth/me/` | owner | Read or update the profile |
+| POST | `/api/auth/password/` | owner | Change the password |
+| POST | `/api/auth/password-reset/` | public | Email a password-reset link |
+| POST | `/api/auth/password-reset/confirm/` | public | Set a new password from a reset link |
 | POST | `/api/imports/preview/` | owner | Parse PGN and preview its games |
 | POST | `/api/imports/{import_id}/commit/` | owner | Create games from the selected preview entries |
 | GET | `/api/games/` | owner | List games (paginated, searchable) |
@@ -165,13 +182,31 @@ Django's debug page instead.
 
 * `GET /api/auth/csrf/` → `200 {"csrfToken": "…"}`, and sets the cookie.
 * `POST /api/auth/register/` with `{email, password, display_name?}` → `201` User, already signed in.
-  * Errors: `validation_error` (email taken, or password rejected by Django's validators), `rate_limited`.
-* `POST /api/auth/login/` with `{email, password}` → `200` User.
-  * Errors: `invalid_credentials` (without saying which field was wrong), `rate_limited`.
+  * Errors: `validation_error` (email taken, or password rejected by Django's validators), `rate_limited`,
+    `csrf_failed`. Registration says when an address is taken; ADR-0013 explains why.
+* `POST /api/auth/login/` with `{email, password}` → `200` User, with a new session.
+  * Errors: `invalid_credentials` (without saying which field was wrong, and the same for an unknown
+    address and an inactive account), `rate_limited` (the `auth` limit or the sign-in pause; `details`
+    has `retry_after`), `csrf_failed`.
 * `POST /api/auth/logout/` → `204`.
 * `GET /api/auth/me/` → User.
 * `PATCH /api/auth/me/` with any writable fields → User. Changing `player_aliases` also sets the user's
   side in existing games where it was unknown.
+* `POST /api/auth/password/` with `{current_password, new_password}` → `204`. This session stays signed
+  in; the user's other sessions end.
+  * Errors: `validation_error` (`details.current_password` when it is wrong, `details.new_password` when
+    Django's validators reject it), `rate_limited`.
+* `POST /api/auth/password-reset/` with `{email, language?}` → `202 {"status": "accepted"}`, whether or not
+  an account uses the address. `language` (`"en"` or `"ru"`, default `"en"`) is the email's language. A
+  worker sends a plain-text email to an active account with a link to
+  `PUBLIC_BASE_URL/reset-password#uid=…&token=…`. The link works once and for one hour; its parts are in
+  the fragment, which browsers do not send to servers.
+  * Errors: `validation_error`, `rate_limited`, `csrf_failed`, `password_reset_unavailable` (503: no email
+    provider is configured), `service_unavailable` (503: the task queue refused the email).
+* `POST /api/auth/password-reset/confirm/` with `{uid, token, password}` → `204`. The user then signs in
+  with the new password; every existing session has ended.
+  * Errors: `invalid_reset_link` (the same answer for a wrong, used or expired link), `validation_error`
+    (`details.password`), `rate_limited`, `csrf_failed`.
 
 ### 3.3 Import and games
 **Preview.** `POST /api/imports/preview/` takes either a multipart `file` (a `.pgn` up to
@@ -419,6 +454,7 @@ fails the contract test.
 | `malformed_request` | 400 | the body is not valid JSON |
 | `invalid_request` | 400 | generic broken rule (the default for service errors) |
 | `invalid_credentials` | 400 | login |
+| `invalid_reset_link` | 400 | password-reset confirmation: a wrong, used or expired link |
 | `invalid_input` | 400 | import preview: neither or both of file and text |
 | `file_too_large` | 400 | import preview |
 | `unsupported_format` | 400 | import preview: not a `.pgn` file |
@@ -435,7 +471,8 @@ fails the contract test.
 | `corrupt_game` | 400 | video plan: a stored move is illegal (also a job code; should not happen) |
 | `not_authenticated` | 401 | not signed in |
 | `authentication_failed` | 401 | invalid session |
-| `permission_denied` | 403 | CSRF failure on a signed-in endpoint, or another denied permission |
+| `csrf_failed` | 403 | the CSRF token is missing or wrong, on any endpoint (ADR-0013) |
+| `permission_denied` | 403 | another refused permission (none today; kept for DRF's own checks) |
 | `not_found` | 404 | unknown object, or another user's object |
 | `not_generated` | 404 | the explanation was never requested |
 | `share_not_found` | 404 | unknown, expired or revoked share token |
@@ -448,9 +485,10 @@ fails the contract test.
 | `share_limit_reached` | 409 | 100 share links already exist |
 | `video_not_ready` | 409 | the file was requested before the render finished |
 | `video_expired` | 410 | the file was purged after `VIDEO_RETENTION_DAYS` |
-| `rate_limited` | 429 | any throttle; `details.retry_after` is in seconds |
+| `rate_limited` | 429 | any throttle or a paused sign-in; `details.retry_after` is in seconds |
 | `internal_error` | 500 | unexpected error, logged on the server only |
-| `service_unavailable` | 503 | reserved for an unavailable dependency; not raised by any endpoint today |
+| `password_reset_unavailable` | 503 | password reset when no email provider is configured |
+| `service_unavailable` | 503 | an unavailable dependency: the task queue refused a password-reset email |
 | `error` | varies | fallback for an unmapped framework exception (should not happen) |
 
 **Job error codes** do not come back as HTTP errors. They appear in `error.code` of a failed analysis or
@@ -476,7 +514,7 @@ These are recorded so the contract says what the code does today. Each has an ow
 | API-1 | `GET /api/engine/evaluate/` starts engine work just like `POST`, but the `engine_probe` throttle applies only to `POST`. The SPA uses `GET`. | The per-hour probe limit never applies in practice; only the general `user` limit (1200/min) does. Repeating a position is de-duplicated, but distinct positions are not limited, and a GET with side effects breaks HTTP semantics. (R-17) | 25 |
 | API-2 | Only the game list is paginated; the other lists are capped arrays. | Long histories are cut at the cap without telling the client. | **Resolved** on Day 06 (ADR-0012) |
 | API-3 | A request without a session gets 403 from DRF endpoints but 401 from the video file endpoint. | Clients must branch on `error.code`, which the SPA does. | **Resolved** on Day 06 (ADR-0012) |
-| API-4 | A CSRF failure on login or register returns Django's HTML 403 page instead of the JSON envelope. | Users do not see it, because the SPA always fetches the CSRF cookie first; other clients would. | 07 |
+| API-4 | A CSRF failure on login or register returns Django's HTML 403 page instead of the JSON envelope. | Users do not see it, because the SPA always fetches the CSRF cookie first; other clients would. | **Resolved** on Day 07 (ADR-0013) |
 | API-5 | `validation_error.details` is a field→messages object from serializers, but a `[{field, message}]` list from video options and analytics filters. | Clients need two parsers. | **Resolved** on Day 06 (ADR-0012) |
 | API-6 | The API has no version, in the path or in headers. | Breaking changes cannot be rolled out side by side. Day 06 decides whether R1 needs a version; the SPA and the API ship together. | **Resolved** on Day 06 (ADR-0012) |
 | BF-2 | Deleting a game deletes its render rows by cascade, but leaves their MP4 files in storage. The retention purge finds files only through rows, so these are never removed. Verified on 2026-12-26 with a throwaway test: 0 rows, the file still present. | A user who deletes a game keeps a private video, possibly with player names, on the server indefinitely. Nobody can reach it through the API, because nothing references it. | 08 (deletion semantics), or earlier if the owner asks |
