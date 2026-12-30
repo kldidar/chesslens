@@ -3,6 +3,9 @@
 **See beyond the moves.** ChessLens imports your chess games, analyses every move with Stockfish,
 explains your mistakes and renders shareable MP4 videos of the key moments.
 
+- **Accounts**: email and password with Django sessions; every game, analysis and video is private to its
+  owner. Password reset by email (optional: it needs a mail server), password change, and sign-in limits
+  per client and per account ([ADR-0013](docs/adr/0013-account-security.md)).
 - **Import**: paste or upload PGN. It is parsed and validated with python-chess and never executed.
 - **Engine analysis**: real Stockfish evaluations, move classification (best → blunder), tactical
   motifs and real progress reporting.
@@ -69,6 +72,8 @@ API keys are read **only** from the environment and are never logged or stored.
 | `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` | Provider keys (optional; without them the coach is engine-based) |
 | `STOCKFISH_PATH` | Path to the Stockfish binary |
 | `VIDEO_FPS`, `VIDEO_MAX_DURATION_SECONDS`, `VIDEO_RETENTION_DAYS` | Video output and retention |
+| `EMAIL_URL`, `DEFAULT_FROM_EMAIL`, `PUBLIC_BASE_URL` | Mail server for password-reset links (optional; without it reset is switched off) |
+| `TRUSTED_PROXY_COUNT` | Reverse proxies in front of Django, so rate limits see the real client address (default 0) |
 
 ## Tests
 
@@ -80,6 +85,9 @@ cd frontend && npm run e2e           # full journey against the running stack, n
 
 E2E runs against a started stack: either `docker compose up -d` (set `E2E_BASE_URL=http://127.0.0.1:8000`)
 or the local services from [Local development without Docker](#local-development-without-docker).
+The account-recovery test (`e2e/account.spec.ts`) reads the reset email from a folder: start the `default`
+queue worker with `EMAIL_URL=filemail:////absolute/folder` and run with `E2E_MAIL_DIR=/absolute/folder`.
+Without `E2E_MAIL_DIR` it is skipped and says so.
 
 CI (GitHub Actions) runs these checks on every push and pull request:
 - backend: ruff, mypy, a migration check, pytest, bandit, and a dependency audit

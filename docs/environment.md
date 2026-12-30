@@ -44,10 +44,11 @@ value: Docker Compose refuses to start without one, and production must have one
 | `DJANGO_SECRET_KEY` | (none) | **Required** when debug is off. Long and random, unique per deployment. Changing it logs everyone out. |
 | `DJANGO_ALLOWED_HOSTS` | `localhost,127.0.0.1` in debug | **Required** when debug is off: the settings refuse to load without it (Day 06). Comma-separated host names the site is served under, e.g. `chesslens.example.com`. |
 | `CSRF_TRUSTED_ORIGINS` | Vite dev origins in debug | Full origins (`https://chesslens.example.com`) allowed to send forms or API writes. |
-| `SECURE_COOKIES` | `not DEBUG` | Session and CSRF cookies only over HTTPS. Set `false` for plain-HTTP local Docker; `true` in production. |
+| `SECURE_COOKIES` | `not DEBUG` | Session and CSRF cookies only over HTTPS. Set `false` for plain-HTTP local Docker; `true` in production. When `true`, the session cookie is named `__Host-sessionid`, which browsers refuse to accept from another subdomain (ADR-0013). |
 | `SECURE_SSL_REDIRECT` | `false` | Redirect HTTP to HTTPS (production behind TLS). |
 | `SECURE_HSTS_SECONDS` | `0` | HSTS max-age. Enable (e.g. `31536000`) only once HTTPS works everywhere. |
 | `TRUST_X_FORWARDED_PROTO` | `false` | `true` only behind a reverse proxy that sets `X-Forwarded-Proto`. |
+| `TRUSTED_PROXY_COUNT` | `0` | How many reverse proxies in front of Django append to `X-Forwarded-For`. Rate limits identify a client by this address. With `0` they use the connecting address and ignore the header, which any client can forge. Set `1` behind one proxy (nginx, a load balancer), never more than you really have. Docker Compose serves gunicorn directly: keep `0`. |
 | `CORS_ALLOWED_ORIGINS` | empty | Not needed: the SPA is same-origin. Leave empty. |
 | `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING` or `ERROR`. |
 | `LOG_FORMAT` | `plain` | `plain` or `json` (one JSON object per line, for log collectors). Any other value stops startup with a clear error. Secrets are redacted in both. |
@@ -110,6 +111,22 @@ Then restart the backend and the `ai` worker. The coach card shows the provider 
 | `VIDEO_MAX_ACTIVE_PER_USER` | `2` | Concurrent queued or rendering videos per user. |
 | `FFMPEG_PATH` | bundled binary | A system FFmpeg with libx264, if you prefer it. |
 
+### Email and password reset (optional)
+
+Email has one use: password-reset links (ADR-0013). Without `EMAIL_URL`, the app works normally and
+password reset answers that it is not set up on this server; an administrator can still set a password
+with `python manage.py changepassword <email>`.
+
+| Variable | Default | Notes |
+|---|---|---|
+| `EMAIL_URL` | `consolemail://` in debug, empty otherwise | The mail server as a URL: `smtp+tls://user:password@smtp.example.com:587` (STARTTLS) or `smtp+ssl://…:465`. Percent-encode special characters in the password (`@` is `%40`). `consolemail://` prints emails to the worker's log, for development only (the link in it is a live credential). `filemail:////absolute/folder` writes each email to a file; the E2E recovery test uses it. |
+| `DEFAULT_FROM_EMAIL` | `ChessLens <no-reply@localhost>` in debug | The sender. **Required** in production when `EMAIL_URL` is set. |
+| `PUBLIC_BASE_URL` | `http://localhost:5173` in debug | The site's address, used in emailed links, e.g. `https://chesslens.example.com`. Never taken from the request's `Host` header. **Required** in production when `EMAIL_URL` is set. |
+| `PASSWORD_RESET_EMAILS_PER_HOUR` | `3` | Reset emails one address can receive per hour. Further requests get the same answer and send nothing. |
+
+The email is sent by the Celery worker that serves the `default` queue, so set these variables for the
+workers as well as for the web server.
+
 ### Limits and rate limits
 
 | Variable | Default |
@@ -119,6 +136,7 @@ Then restart the backend and the `ai` worker. The coach card shows the provider 
 | `THROTTLE_PGN_IMPORT` / `THROTTLE_ANALYSIS` | `60/hour` / `60/hour` |
 | `THROTTLE_AI` / `THROTTLE_ENGINE_PROBE` / `THROTTLE_VIDEO` | `200/hour` / `600/hour` / `30/hour` |
 | `THROTTLE_PUBLIC_SHARE` (per IP, public shared-game pages) | `120/min` |
+| `LOGIN_FAILURE_LIMIT` / `LOGIN_FAILURE_WINDOW_SECONDS` | `10` / `900`: failed sign-ins for one email address, from any client, before sign-in for it pauses until the window ends |
 | `JOB_STALE_AFTER_SECONDS` | `900` (a job with no heartbeat for this long is retried once, then failed) |
 
 ## Keeping secrets safe
@@ -145,6 +163,12 @@ TRUST_X_FORWARDED_PROTO=true
 # after HTTPS is confirmed working:
 SECURE_HSTS_SECONDS=31536000
 LOG_FORMAT=json
+# behind one reverse proxy that sets X-Forwarded-For (keep 0 without a proxy):
+TRUSTED_PROXY_COUNT=1
+# optional, for password reset by email:
+EMAIL_URL=smtp+tls://user:password@smtp.example.com:587
+DEFAULT_FROM_EMAIL=ChessLens <no-reply@chesslens.example.com>
+PUBLIC_BASE_URL=https://chesslens.example.com
 ```
 
 Also replace the compose file's built-in PostgreSQL password, or use a managed database via `DATABASE_URL`.

@@ -5,7 +5,28 @@ No version has been released or tagged yet.
 
 ## [Unreleased]
 
+### Added
+- Day 07: password reset by email. "Forgot password?" sends a link that works once, for one hour, and
+  the answer is the same whether or not the address has an account. It needs a mail server
+  (`EMAIL_URL`); without one, the page says that reset is not available on this server.
+- Day 07: change the password in Settings. Other devices are signed out; this one stays signed in.
+
+### Security
+- Day 07: rate limits no longer trust a client-supplied `X-Forwarded-For` header, which let any client
+  avoid them. Set `TRUSTED_PROXY_COUNT` when running behind a reverse proxy.
+- Day 07: after 10 failed sign-ins for one address within 15 minutes, sign-in for that address pauses
+  until the 15 minutes are up. A password reset lifts the pause.
+- Day 07: with secure cookies, the session cookie is named `__Host-sessionid`, so a subdomain cannot set
+  it. Everyone is signed out once when this takes effect.
+- Day 07: every private object is fetched through one ownership helper, and a test checks every API
+  route for both anonymous access and another user's identifiers.
+
 ### Changed
+- Day 07: a CSRF failure answers `403 csrf_failed` in the usual JSON error format on every endpoint,
+  including sign-in and registration (it was an HTML page there). The web app retries once with a fresh
+  token.
+- Day 07: two sign-ups with one address at the same moment give a clear error instead of a server error;
+  email addresses are stored in lower case by a database rule.
 - Day 06: a request without a session now gets **401** with a `WWW-Authenticate` challenge on every
   endpoint (it was 403 everywhere but the video file); 403 means a signed-in user who is not allowed.
 - Day 06: every list endpoint is paginated as `{count, next, previous, results}`: the analyses of a game,
@@ -17,6 +38,8 @@ No version has been released or tagged yet.
   answering every request with 400.
 
 ### Documentation
+- Day 07: ADR-0013 (account security). The API contract, user flows, environment guide, `.env.example`,
+  README and risk register (R-19, R-20) follow it.
 - Day 06: ADR-0012 (API conventions for release 1, including why the API has no version in its path yet).
   The API contract, the permission table in the user flows and the environment guide follow it.
 - Day 05: the screen map (`docs/design/SCREEN_MAP.md`), the interaction specification

@@ -6,6 +6,103 @@ A commit cannot contain its own hash, so each day's hash is recorded at the top 
 
 ---
 
+## Day 07 — User identity and authentication
+
+* **Date:** 2026-12-30
+* **Status:** DONE
+* **Previous day's commits:** Day 06 = `2881572`, `6b9cdd7`, `1529fcc`, merged with PR #8 as `79c7409`
+  after backend, frontend and docker passed (the docker job needed the fix in `1529fcc` first).
+* **Commits:**
+  * `day-07: feat(auth): implement secure user authentication`;
+  * `day-07: docs(auth): record account security decisions`.
+
+### Objective
+Make access control real and tested: registration, sign-in, sign-out, password reset, profile basics,
+permission helpers, the cookie decision and rate limits. Close the gaps assigned to this day: no password
+reset, with the email provider kept optional, and API-4 (HTML on a CSRF failure at login or register).
+No social sign-in, because no provider is chosen and no credentials exist.
+
+### Verified as already in place
+* A custom user model with email as the username, session authentication with CSRF, registration and
+  sign-in that rotate the session key, sign-out, `GET/PATCH /api/auth/me/` for the profile basics, Django's
+  password validators, and the `auth` rate limit (20 a minute per client).
+* Owner-scoped lookups in every view. They were correct, but repeated by hand in each app and not covered
+  route by route.
+
+### What changed
+* **Password reset by email, optional (ADR-0013).** `EMAIL_URL` configures it; without it,
+  `POST /api/auth/password-reset/` answers 503 `password_reset_unavailable` and the page says so. Every
+  request gets the same 202 whether the address has an account or not. A Celery task looks the address up
+  and emails active accounts a plain-text link in English or Russian. The link is valid once, for one hour,
+  and carries the uid and token in the URL fragment, so they never reach a server log; the page removes
+  them from the address bar. At most 3 emails an hour per address. The task's log line hides the address.
+* **Password change** at `POST /api/auth/password/` and in Settings. It keeps this session and ends the
+  others; a reset ends them all.
+* **Rate limits can no longer be dodged with `X-Forwarded-For` (R-19).** DRF trusted the whole header,
+  so a client could pick a new address for each request. `NUM_PROXIES` now comes from
+  `TRUSTED_PROXY_COUNT` (default 0).
+* **A per-account sign-in pause (R-20):** 10 failures for one address in 15 minutes, from any client,
+  pause sign-in for it (429 with `retry_after`). Unknown addresses are counted the same way, and wrong
+  current passwords on the change form count too. A reset lifts the pause.
+* **CSRF failures are JSON `csrf_failed` on every endpoint (API-4),** and the SPA fetches a fresh token and
+  retries once. The admin keeps Django's page.
+* **Smaller changes:** the session cookie is `__Host-sessionid` when cookies are Secure; lower-case email is
+  a database check constraint (migration `users.0002`); a concurrent duplicate sign-up answers 400 on
+  `email` instead of 500.
+* **`apps.common.permissions.owned_or_404`** replaces the hand-written owner lookups in every view and in
+  the sharing service. `tests/test_access_control.py` reads every route from Django and its access level
+  from the API contract's index.
+* **Frontend:** "Forgot password?" on the sign-in page, `/forgot-password`, `/reset-password`, a notice
+  after a reset, and a password section in Settings.
+* Docs: ADR-0013; the API contract (three routes, three error codes, rate-limit and cookie conventions,
+  API-4 resolved); `docs/environment.md` and `.env.example` (seven new variables); `docs/product/USER_FLOWS.md`
+  (F-01 with recovery, F-12, the screen list, F-01 ticked); risks R-19 and R-20; README; `CLAUDE.md`
+  (the ownership helper rule); a note in ADR-0012.
+
+### Checks run (results)
+| Check | Result |
+|---|---|
+| Backend ruff / mypy (strict, 89 files) / migrations check / bandit / dependency audit gate | pass / pass / no changes / pass / pass (1 accepted finding, R-03) |
+| Backend pytest | **286 passed** (169 + 34 auth + 70 access-matrix + 13 settings tests) |
+| Frontend typecheck / lint / vitest / build | pass / pass / **76 passed** (62 + 14) / pass |
+| `npm audit --omit=dev --audit-level=high` | 0 vulnerabilities |
+| E2E on a local stack (Django, two Celery workers, Vite) | **2 passed** (32.1 s): the journey, and account recovery with the email written by the real worker |
+| Mutation: `NUM_PROXIES` unset again | the forged-header test fails (`400, 400, 400`); restored |
+| Mutation: `owned_or_404` ignores the owner | 16 access tests fail; restored |
+| Reset email and worker log, read by hand | the link is in the fragment; the worker log has neither the address nor the token |
+| `/login`, `/forgot-password`, `/reset-password` at 1280 and 375 px | no sideways scrolling; screenshots looked at |
+
+### Acceptance
+* **Anonymous users cannot reach private games:** every owner route and method in the contract answers
+  401 with a challenge (`test_anonymous_gets_401_on_every_owner_route`).
+* **User A cannot read or change user B's resources:** for every route with an identifier, every method
+  answers 404 `not_found` with B's game, analysis, video, share link and import unchanged; lists and
+  reports are empty for A; A cannot share B's game.
+* **Auth failures are handled safely:** one answer for a wrong address or password, one for every bad
+  reset link, JSON for CSRF failures, a pause that does not reveal whether an account exists, and no
+  passwords, tokens or addresses in the logs.
+
+### Findings during the day
+* **R-19 was found by testing, not by reading.** A sign-in test sent forged `X-Forwarded-For` headers and
+  was never limited. DRF's default (`NUM_PROXIES = None`) uses the whole header as the client's address.
+* DRF loads the authentication class while `rest_framework.views` is still being imported, so
+  `apps/common/authentication.py` cannot import `apps/common/exceptions.py`. The CSRF and pause exception
+  classes therefore live in `authentication.py`.
+* `email_url_config("filemail:///abs")` drops the leading slash, so an absolute folder needs four
+  slashes. Django 6 encodes the email body as quoted-printable; the E2E test decodes it.
+* The first copy of the "email sent" screen kept the "Enter the email…" lead above the confirmation. The
+  lead now changes with the state.
+* `npx prettier` is not a project tool, and running it reformatted `AuthPage.tsx`. The file was rebuilt
+  from `HEAD` with only the intended changes.
+
+### Remaining / handed on
+* **Day 08:** BF-2 (deleting a game leaves its MP4 files) and the schema diagram.
+* **Day 25:** API-1 (GET probes bypass the probe throttle).
+* **Day 51:** email verification, account export and deletion (USER_FLOWS §6).
+* **Day 53:** state `TRUSTED_PROXY_COUNT` for the documented deployment (R-19).
+
+---
+
 ## Day 06 — Backend foundation
 
 * **Date:** 2026-12-30

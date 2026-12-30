@@ -1,6 +1,7 @@
 # ADR-0012 — API conventions for release 1
 
-**Status:** accepted · 2026-12-30 (roadmap Day 06)
+**Status:** accepted · 2026-12-30 (roadmap Day 06). Refined by ADR-0013: a CSRF failure answers its own code,
+`csrf_failed`, instead of `permission_denied`.
 
 ## Context
 Day 03 wrote the API contract down as implemented and found four inconsistencies that Day 06 owns

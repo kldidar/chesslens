@@ -2,7 +2,8 @@
 
 _Roadmap Day 03 · 2026-12-26. Written from the code at `9597f12`, not from intentions. Every screen and
 flow below names its route, its API data source, and its loading, error and empty states. Resource
-shapes and error codes are defined in [`docs/api/API_CONTRACT.md`](../api/API_CONTRACT.md)._
+shapes and error codes are defined in [`docs/api/API_CONTRACT.md`](../api/API_CONTRACT.md). Updated on Day 07
+(2026-12-30) for password reset and change (ADR-0013)._
 
 ## 1. Who ChessLens is for
 
@@ -47,14 +48,16 @@ A signed-out visit to an owner screen redirects to `/login?next=<path>`, which r
 | Route | Screen | Purpose | Data source | Auth | Loading / error / empty | Scope |
 |---|---|---|---|---|---|---|
 | `/` | Landing | Explain the product; lead to sign-up or into the app | `GET /api/auth/me/` (only to switch the call to action) | public | static content; no error or empty state needed | R1 |
-| `/register`, `/login` | Auth | Create an account or sign in | `POST /api/auth/register/`, `POST /api/auth/login/` | guest | busy button; field and form errors inline; — | R1 |
+| `/register`, `/login` | Auth | Create an account or sign in | `POST /api/auth/register/`, `POST /api/auth/login/` | guest | busy button; field and form errors inline; a notice after a password reset | R1 |
+| `/forgot-password` | Forgot password | Ask for a reset link by email | `POST /api/auth/password-reset/` | public | busy button; inline errors; one confirmation whether or not the address has an account | R1 |
+| `/reset-password#uid=…&token=…` | New password | Set a new password from the emailed link | `POST /api/auth/password-reset/confirm/` | public | busy button; field error; "This link is incomplete" and "This link no longer works", both linking to a new request | R1 |
 | `/dashboard` | Game library | Find, open and delete imported games; see each game's latest analysis | `GET /api/games/?q=&page=` | owner | skeleton rows; error with retry; "No games yet" linking to import; "No games match …" for an empty search | R1 |
 | `/import` | Import | Paste or upload PGN, preview every game, choose which to keep | `POST /api/imports/preview/`, `POST /api/imports/{id}/commit/` | owner | busy buttons; inline errors with the server's message; invalid games shown but not selectable | R1 |
 | `/games/:gameId` | Analysis Studio | Run analysis, replay, investigate mistakes, explore, read coaching, share | game, analyses, report, probe and coach endpoints | owner | skeletons; error with retry for the game and the analysis list; an analysis launcher before the first run | R1 |
 | `/games/:gameId/video` | Video Studio | Configure, preview and render an MP4 of the game | game, analyses, `POST …/videos/plan/`, `…/videos/` | owner | skeletons; error with retry; "Analyse the game first" when no analysis has finished | R1 |
 | `/videos` | Video library | All renders: progress, playback, download, cancel, delete | `GET /api/videos/` | owner | skeletons; error with retry; "No videos yet" | R1 |
 | `/insights` | Insights | Honest analytics across the user's analysed games | `GET /api/analytics/report/?color=&last=` | owner | skeletons; error with retry; "No analysed games yet" or "No games match these filters", linking to Import or, when sides are unknown, to Settings | R1 |
-| `/settings` | Settings | Profile, player names, coaching level, board theme, public links | `GET/PATCH /api/auth/me/`, `GET /api/shares/`, `DELETE /api/shares/{id}/` | owner | skeleton for links; inline errors; "You have no public links" | R1 |
+| `/settings` | Settings | Profile, player names, coaching level, board theme, password, public links | `GET/PATCH /api/auth/me/`, `POST /api/auth/password/`, `GET /api/shares/`, `DELETE /api/shares/{id}/` | owner | skeleton for links; inline errors; "You have no public links" | R1 |
 | `/s/:token` | Shared game | Read-only view of one game its owner chose to share | `GET /api/public/shares/{token}/` (+ `…/video/`) | public | page loader; error with retry; one message for every not-found case | R1 |
 | `*` | Not found | Recover from a wrong link | — | public | — | R1 |
 
@@ -92,21 +95,32 @@ Each flow gives:
 
 Error codes are the `error.code` values from the API contract.
 
-### F-01 Sign up, sign in, sign out
-* **Story:** As a new player, I want an account so that my games and analyses are private to me.
+### F-01 Sign up, sign in, sign out, recover the account
+* **Story:** As a new player, I want an account so that my games and analyses are private to me, and a way
+  back in when I forget the password.
 * **Steps:**
   1. `/register` asks for an email, a password and an optional display name.
   2. The new user is signed in at once and lands on `/dashboard`.
   3. `/login` returns to `next` when it is present.
   4. Sign out from the app shell.
-* **API:** `GET /api/auth/csrf/` once, then `POST /api/auth/register/` or `/login/`; `POST /api/auth/logout/`.
+  5. "Forgot password?" on `/login` opens `/forgot-password`. The page confirms in the same words whether
+     or not the address has an account, and a worker emails active accounts a link valid once, for one
+     hour.
+  6. The link opens `/reset-password`, which removes the link from the address bar, takes a new password
+     and returns to `/login` with a notice. Every existing session has ended.
+* **API:** `GET /api/auth/csrf/` once, then `POST /api/auth/register/` or `/login/`; `POST /api/auth/logout/`;
+  `POST /api/auth/password-reset/` and `/password-reset/confirm/`.
 * **States:**
   * a busy button;
   * inline field errors (`validation_error`: email already taken, weak password);
   * `invalid_credentials`, without saying which field was wrong;
-  * `rate_limited` after repeated attempts.
-* **Scope:** R1. **Later:** password reset by email and email verification. Day 07 decides; both need an
-  email provider, which must stay optional.
+  * `rate_limited` after repeated attempts: 20 a minute per client, and a 15-minute pause for one address
+    after 10 failures from anywhere (ADR-0013);
+  * `csrf_failed`, retried once by the SPA with a fresh token;
+  * `password_reset_unavailable` when the server has no email provider; `invalid_reset_link` for a wrong,
+    used or expired link.
+* **Scope:** R1, password reset included; it works only where an email provider is configured, which stays
+  optional. **Later:** email verification, which would make email mandatory (ADR-0013).
 * **Verified by:** Day 07.
 
 ### F-02 Import PGN (paste or upload)
@@ -309,24 +323,28 @@ Error codes are the `error.code` values from the API contract.
 * **Verified by:** Days 43–48.
 
 ### F-12 Settings
-* **Story:** As a player, I want ChessLens to recognise my side and to speak at my level.
+* **Story:** As a player, I want ChessLens to recognise my side and to speak at my level, and to keep my
+  account safe.
 * **Steps:** `/settings` holds:
   * the display name;
   * the player names the user has on chess sites, up to 10. Adding a name assigns the user's side in
     games imported earlier.
   * the default coaching level;
   * the board theme;
+  * the password, changed with the current one in a separate form. This session stays signed in; the
+    others end;
   * the list of public links, each of which can be revoked.
-* **API:** `GET` and `PATCH /api/auth/me/`, plus the share endpoints from F-10.
-* **States:** inline save errors; "You have no public links".
-* **Scope:** R1. **Later:** change the password, export all data, delete the account. Day 51 decides which
-  of these R1 needs for privacy.
+* **API:** `GET` and `PATCH /api/auth/me/`, `POST /api/auth/password/`, plus the share endpoints from F-10.
+* **States:** inline save errors; "Password changed"; a wrong current password next to its field;
+  "You have no public links".
+* **Scope:** R1, password change included (Day 07). **Later:** export all data, delete the account. Day 51
+  decides which of these R1 needs for privacy.
 
 ## 6. Later enhancements (not in R1 unless promoted)
 
 | Enhancement | Why later | Earliest day it could be reconsidered |
 |---|---|---|
-| Password reset and email verification | Needs an outbound email provider, which must stay optional | 07 |
+| Email verification | Would make an outbound email provider mandatory; password reset shipped on Day 07 without it (ADR-0013) | 51 |
 | Library filters and sorting beyond search | Search covers the core need | 16 |
 | User comments and side variations in the move list | Not needed to understand a mistake | 30 |
 | Video narration (text-to-speech) | Only if it is reliable and optional | 48 |
@@ -363,7 +381,9 @@ Each roadmap day ticks the items it verifies. An item is ticked only with eviden
   drift apart (`backend/tests/test_api_contract.py`).
 
 **Verified later (owner day):**
-- [ ] F-01: sign-up, sign-in and sign-out, including throttling and CSRF (07)
+- [x] F-01: sign-up, sign-in and sign-out, including throttling and CSRF (07). Also password reset and
+  change. Evidence: `backend/tests/test_auth.py`, `backend/tests/test_access_control.py`,
+  `frontend/e2e/account.spec.ts` (Day 07 in `DAY_LOG.md`)
 - [ ] F-02/F-03: import of real multi-game files from at least two sites; limits and malformed input
   (13–17)
 - [ ] F-04: library search, pagination and delete (16)
