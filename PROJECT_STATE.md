@@ -28,7 +28,7 @@ the starting point is recorded in [docs/audits/BASELINE_AUDIT.md](docs/audits/BA
 | Day | Result | Evidence |
 |---|---|---|
 | 01 | Baseline recorded: environment, structure, checks, UI, findings, gaps per day | `docs/audits/BASELINE_AUDIT.md`, `docs/audits/BASELINE_TEST_REPORT.md` |
-| 06 | The backend foundation verified (settings from the environment, health probes, error envelope, request-ID logging with secret redaction, CSRF/CORS, owner-scoped views) and its gaps closed: 401 with a challenge for "not signed in" everywhere (API-3), one shape for validation `details` (API-5), every list paginated with the SPA following pages (API-2), no API version in release 1 by decision (API-6). Production settings now refuse to load without `DJANGO_ALLOWED_HOSTS`. 17 new backend tests and 2 frontend tests; the E2E journey passed against a local stack. | ADR-0012, `backend/apps/common/authentication.py`, `backend/apps/common/api.py`, `backend/tests/test_api_conventions.py`, `backend/tests/test_settings_validation.py`, `frontend/src/lib/api.ts`, `docs/api/API_CONTRACT.md` |
+| 06 | The backend foundation verified (settings from the environment, health probes, error envelope, request-ID logging with secret redaction, CSRF/CORS, owner-scoped views) and its gaps closed: 401 with a challenge for "not signed in" everywhere (API-3), one shape for validation `details` (API-5), every list paginated with the SPA following pages (API-2), no API version in release 1 by decision (API-6). Production settings now refuse to load without `DJANGO_ALLOWED_HOSTS`. 18 new backend tests and 2 frontend tests; the E2E journey passed against a local stack. | ADR-0012, `backend/apps/common/authentication.py`, `backend/apps/common/api.py`, `backend/tests/test_api_conventions.py`, `backend/tests/test_settings_validation.py`, `frontend/src/lib/api.ts`, `docs/api/API_CONTRACT.md` |
 | 05 | The four core screens (landing, game library, Analysis Studio in replay, a critical blunder) prototyped as CSS from the tokens with real Stockfish analyses, captured at 1440, 834 and 390 px in English and Russian, plus Paper at 1280 × 720 for projectors. The renderer fails on sideways scrolling at every breakpoint edge. The navigation model, the three-column Studio and the bottom sheets decided. Nine findings, among them the Paper timeline contrast (1.06:1) and the F shortcut that fails with a Russian keyboard layout. | `docs/design/SCREEN_MAP.md`, `docs/design/INTERACTION_SPEC.md`, ADR-0011, `docs/design/prototypes/`, `docs/design/tools/render-screens.mjs`, `docs/design/tools/export_analysis.py` |
 | 04 | Visual direction "The Chess Observatory": signal-mint accent chosen on colour-vision margins; Graphite and Paper themes; Geologica, Literata and JetBrains Mono with Latin and Cyrillic checked in the font files; the lens reticle as the signature and the new mark; board, icon, chart and motion language. A tested tokens draft (57 stored checks). A reference board with five plates rendered from a real analysis. The piece licence traced to the author's own BSD-3 revisions. | `docs/design/DESIGN_DIRECTION.md`, `docs/design/REFERENCE_BOARD.md`, `docs/design/tokens.draft.json`, `frontend/tooling/design-tokens.test.ts`, `PRODUCT.md`, ADR-0009, ADR-0010 |
 | 03 | Product scope written from the code: 11 screens and 12 flows with purpose, data source, permissions and states; R1 versus later; an initial acceptance checklist. API contract for all 31 routes with resource shapes and an error catalogue, kept in sync by a test. Found API-1…API-6 and BF-2. | `docs/product/USER_FLOWS.md`, `docs/api/API_CONTRACT.md`, `backend/tests/test_api_contract.py` |
@@ -105,12 +105,13 @@ Nothing. Day 06 is closed; Day 07 has not started.
 ## Test status (2026-12-30, Day 06 working tree)
 
 * **Backend:**
-  * 168/168 pytest (real PostgreSQL, Stockfish 17.1 and FFmpeg). The suite includes:
+  * 169/169 pytest (real PostgreSQL, Stockfish 17.1 and FFmpeg). The suite includes:
     * a render-twice SHA-256 determinism check of a real MP4;
     * 7 tests for the pip-audit gate;
     * 3 API-contract tests, checked against deliberate mutations of the contract;
     * 11 tests of the API conventions (401 on eight protected routes, CSRF stays 403, one `details`
-      shape, every list paginated) and 6 of the production settings checks (Day 06);
+      shape, every list paginated) and 7 of the production settings checks, one of them against the
+      Dockerfile's build step (Day 06);
   * ruff and mypy (strict, 85 files) clean, migrations up to date, bandit (`apps config tools`) clean;
   * the dependency audit gate passes, with one accepted finding (R-03).
 * **Frontend:**

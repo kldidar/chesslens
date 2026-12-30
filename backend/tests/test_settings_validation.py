@@ -7,6 +7,7 @@ Variables are passed explicitly, even when empty, so a developer's ``.env`` cann
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 
@@ -48,6 +49,20 @@ def test_a_missing_or_invalid_value_stops_the_process(overrides: dict[str, str],
     result = load_settings(**overrides)
     assert result.returncode != 0
     assert "ImproperlyConfigured" in result.stderr and message in result.stderr
+
+
+def test_the_image_build_step_satisfies_the_checks() -> None:
+    """The Dockerfile runs ``collectstatic`` with production settings while building the image.
+
+    Its placeholder variables must pass every start-up check; on Day 06 a new check broke the image build
+    in CI, where Docker runs, and nowhere else.
+    """
+    dockerfile = (settings.BASE_DIR / "Dockerfile").read_text(encoding="utf-8").replace("\\\n", " ")
+    step = next(line for line in dockerfile.splitlines() if "collectstatic" in line)
+    build_vars = dict(re.findall(r"\b([A-Z][A-Z0-9_]+)=(\S+)", step))
+    assert "DJANGO_SECRET_KEY" in build_vars, step
+    result = load_settings(**{"DJANGO_SECRET_KEY": "", "DJANGO_ALLOWED_HOSTS": "", **build_vars})
+    assert result.returncode == 0, result.stderr
 
 
 def test_debug_still_runs_without_production_values() -> None:

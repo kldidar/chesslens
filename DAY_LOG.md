@@ -15,7 +15,8 @@ A commit cannot contain its own hash, so each day's hash is recorded at the top 
   is green (the owner's standing approval, 2026-12-30).
 * **Commits:**
   * `day-06: feat(backend): settle API conventions and validate production settings`;
-  * `day-06: docs(api): record API conventions for release 1`.
+  * `day-06: docs(api): record API conventions for release 1`;
+  * `day-06: fix(docker): give the image build a placeholder host`.
 
 ### Objective
 Establish a clean Django foundation: verify what exists against the roadmap's list and close the four
@@ -44,7 +45,8 @@ contract gaps Day 03 assigned to this day (API-2, API-3, API-5, API-6).
 * **No version in the path for release 1 (API-6),** decided in ADR-0012 with the rule for when `/api/v2/`
   appears.
 * **Production settings refuse to load without `DJANGO_ALLOWED_HOSTS`;** before, the server started and
-  answered every request with 400. Empty entries are ignored. The CI image smoke test now passes a host.
+  answered every request with 400. Empty entries are ignored. The CI image smoke test and the Dockerfile's
+  `collectstatic` step now pass a host.
 * Docs: ADR-0012; `docs/api/API_CONTRACT.md` (conventions, statuses, pagination, catalogue, §5 marked
   resolved); `docs/product/USER_FLOWS.md` §4; `docs/environment.md`; `PROJECT_STATE.md` (also the standing
   merge approval and a `migrate` step in "Running locally"); `IMPLEMENTATION_PLAN.md`; `CHANGELOG.md`.
@@ -53,7 +55,7 @@ contract gaps Day 03 assigned to this day (API-2, API-3, API-5, API-6).
 | Check | Result |
 |---|---|
 | Backend ruff / mypy (strict, 85 files) / bandit / dependency audit gate | pass / pass / pass / pass (1 accepted finding, R-03) |
-| Backend pytest | **168 passed** (151 + 11 API-convention tests + 6 settings tests) |
+| Backend pytest | **169 passed** (151 + 11 API-convention tests + 7 settings tests) |
 | Frontend typecheck / lint / vitest / build | pass / pass / **62 passed** (60 + 2 for `getAll`) / pass |
 | `npm audit --omit=dev --audit-level=high` | 0 vulnerabilities |
 | E2E journey (local stack: Django, two Celery workers, Vite) | **1 passed** (20.7 s) |
@@ -65,7 +67,12 @@ contract gaps Day 03 assigned to this day (API-2, API-3, API-5, API-6).
 * One new test expectation was wrong: an unsupported share expiry is rejected by the serializer
   (with DRF's own wording) before the service check runs. The test now checks the shape, and a second
   test covers the service-level path (an unavailable video) with its exact message.
-* Docker's WSL integration was still off, so the E2E ran against a local stack instead.
+* Docker's WSL integration was still off, so the E2E ran against a local stack instead. That hid one
+  failure until CI: the image build runs `collectstatic` with production settings, and the new
+  `DJANGO_ALLOWED_HOSTS` check stopped it (PR #8, docker job). The Dockerfile now passes a build-only
+  placeholder host next to the existing placeholder secret, and a new test reads that step from the
+  Dockerfile and loads the settings with its variables, so the next such break fails locally too. It was
+  confirmed to fail against the old Dockerfile.
 
 ### Remaining / handed on
 * **Day 07:** password reset (optional email provider), and API-4 (HTML on a CSRF failure at login).
