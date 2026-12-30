@@ -43,7 +43,16 @@ const cp = (value: number): Eval => ({ cp: value, mate: null, winner: null });
 
 /** Synthetic report (test data only): 3…Nf6 is a blunder that allows mate in one. */
 export function scholarReport(game: GameDetail = scholarGame()): AnalysisReport {
-  const evals: Eval[] = [cp(20), cp(30), cp(25), cp(10), cp(40), cp(-30), { cp: null, mate: 1, winner: null }, { cp: null, mate: 0, winner: "white" }];
+  const evals: Eval[] = [
+    cp(20),
+    cp(30),
+    cp(25),
+    cp(10),
+    cp(40),
+    cp(-30),
+    { cp: null, mate: 1, winner: null },
+    { cp: null, mate: 0, winner: "white" },
+  ];
   const best = [null, "e7e5", null, "g7g6", null, "d8e7", "h5f7", null];
   const positions: PositionReport[] = evals.map((e, ply) => ({
     ply,
@@ -52,7 +61,12 @@ export function scholarReport(game: GameDetail = scholarGame()): AnalysisReport 
     best_move: best[ply] ?? (ply < 7 ? "e2e4" : null),
     depth: ply === 7 ? 0 : 16,
     terminal: ply === 7 ? "checkmate" : null,
-    lines: ply === 6 ? [{ rank: 1, eval: { cp: null, mate: 1, winner: null }, moves_uci: ["h5f7"], moves_san: ["Qxf7#"], depth: 16 }] : ply === 5 ? [{ rank: 1, eval: cp(-30), moves_uci: ["g7g6", "h5f3"], moves_san: ["g6", "Qf3"], depth: 16 }] : [],
+    lines:
+      ply === 6
+        ? [{ rank: 1, eval: { cp: null, mate: 1, winner: null }, moves_uci: ["h5f7"], moves_san: ["Qxf7#"], depth: 16 }]
+        : ply === 5
+          ? [{ rank: 1, eval: cp(-30), moves_uci: ["g7g6", "h5f3"], moves_san: ["g6", "Qf3"], depth: 16 }]
+          : [],
   }));
   const moves: MoveReport[] = game.moves.map((m) => {
     const blunder = m.ply === 6;
@@ -74,11 +88,27 @@ export function scholarReport(game: GameDetail = scholarGame()): AnalysisReport 
       flags: blunder ? ["allowed_mate"] : [],
       phase: "opening",
       annotations: blunder
-        ? [{ motif: "allowed_mate", line: "played", confidence: "engine_confirmed", description: "Allows mate in 1.", squares: ["f7"], arrows: [["h5", "f7"]], evidence: {} }]
+        ? [
+            {
+              motif: "allowed_mate",
+              line: "played",
+              confidence: "engine_confirmed",
+              description: "Allows mate in 1.",
+              squares: ["f7"],
+              arrows: [["h5", "f7"]],
+              evidence: {},
+            },
+          ]
         : [],
     };
   });
-  const side = { moves: 3, accuracy: 70, acpl: 30, acpl_sample: 3, counts: { best: 3, excellent: 0, good: 0, inaccuracy: 0, mistake: 0, blunder: 1, forced: 0 } };
+  const side = {
+    moves: 3,
+    accuracy: 70,
+    acpl: 30,
+    acpl_sample: 3,
+    counts: { best: 3, excellent: 0, good: 0, inaccuracy: 0, mistake: 0, blunder: 1, forced: 0 },
+  };
   return {
     id: "r1",
     game_id: game.id,

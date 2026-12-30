@@ -34,7 +34,7 @@ product cannot ship).
 | R-15 | Browser bundle shipped without third-party notices | — | — | Closed 2026-12-23 | 02 |
 | R-16 | Queued (not yet running) jobs are lost if Redis restarts | Medium | Medium | Open | 24 |
 | R-17 | Engine probes are effectively unthrottled (`GET` enqueues work; the throttle covers only `POST`) | Medium | Medium | Open | 25 |
-| R-18 | Two interface languages (EN, RU) in release 1 widen the scope of many days (ADR-0009) | Medium | Medium | Open (Russian layouts measured on Day 05) | 09, 11, 28, 38, 39, 44, 49, 52 |
+| R-18 | Two interface languages (EN, RU) in release 1 widen the scope of many days (ADR-0009) | Medium | Medium | Open (the whole interface in both languages since Day 09) | 09, 11, 28, 38, 39, 44, 49, 52 |
 | R-19 | Rate limits keyed on a client-chosen `X-Forwarded-For` | Medium | High | Mitigated 2026-12-30 (ADR-0013); depends on `TRUSTED_PROXY_COUNT` | 07, 53 |
 | R-20 | Someone keeps another person's sign-in paused by failing on purpose | Low | Medium | Accepted (ADR-0013) | 07 → revisit if reported |
 | R-21 | The shared engine cache (`PositionEvaluation`) never expires and grows with every distinct position | Medium | Medium | Open | 25 |
@@ -157,6 +157,13 @@ product cannot ship).
   nothing has a fixed width (SCREEN_MAP §9). Two language defects were found before any code: the F
   shortcut fails with a Russian keyboard layout (UI-3, Day 28), and numbers need a rule (evaluations keep
   the point; accuracy and percentages follow the locale; Day 09).
+* **Progress (Day 09, 2026-12-30):** every interface string is in a typed English and Russian catalogue
+  (664 messages, ADR-0015). A missing key or plural form fails the typecheck; a hard-coded string fails the
+  lint; the catalogue tests check placeholders, tags and that nothing is left untranslated. Numbers and dates
+  follow the locale, evaluations keep the point. A walk through ten screens in Russian found no English
+  interface text. Still English: messages the server writes (field validation until Day 11, coach text until
+  Days 38–39, motif descriptions and video text until Day 44). The Russian copy has not had a fluent
+  review yet.
 
 ### R-10 — Tablet overflow (UI-1)
 * **Risk:** at 768 px every signed-in page overflows horizontally by 254 px, caused by the AppShell

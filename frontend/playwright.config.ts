@@ -15,11 +15,11 @@ export default defineConfig({
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
     baseURL: process.env.E2E_BASE_URL ?? "http://127.0.0.1:5173",
+    // The specs read English text; pin the browser language so a machine set to Russian runs them the same.
+    locale: "en-GB",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     video: "off",
   },
-  projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
-  ],
+  projects: [{ name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } }],
 });

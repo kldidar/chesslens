@@ -1,0 +1,37 @@
+/** Sign-in, sign-up and password reset. */
+export const en = {
+  "auth.register.title": "Create your account",
+  "auth.register.lead": "Your games stay private unless you choose to share them.",
+  "auth.login.title": "Welcome back",
+  "auth.login.lead": "Sign in to continue analysing your games.",
+  "auth.passwordChanged": "Your password has been changed. Sign in with the new one.",
+  "auth.name": "Name",
+  "auth.optional": "(optional)",
+  "auth.email": "Email",
+  "auth.password": "Password",
+  "auth.forgot": "Forgot password?",
+  "auth.passwordHint": "At least 10 characters, not a common password.",
+  "auth.createAccount": "Create account",
+  "auth.signIn": "Sign in",
+  "auth.haveAccount": "Already have an account? <link>Sign in</link>",
+  "auth.newHere": "New to ChessLens? <link>Create an account</link>",
+
+  "forgot.title": "Reset your password",
+  "forgot.lead": "Enter the email you signed up with, and we will send you a link to choose a new password.",
+  "forgot.leadSent": "Open the link in the email to choose a new password.",
+  "forgot.checkInbox": "Check your inbox.",
+  "forgot.sent":
+    "If an account uses <email>{email}</email>, an email with a reset link is on its way. The link works once, for one hour. Nothing after a few minutes? Check the spam folder, or request a new link.",
+  "forgot.another": "Use another address",
+  "forgot.send": "Send reset link",
+  "forgot.backToSignIn": "Back to sign in",
+
+  "reset.requestNew": "Request a new link",
+  "reset.incomplete.title": "This link is incomplete",
+  "reset.incomplete.lead": "Open the link from the email again, or ask for a new one.",
+  "reset.expired.title": "This link no longer works",
+  "reset.title": "Choose a new password",
+  "reset.lead": "You will sign in with it afterwards. Every device signed in to your account is signed out.",
+  "reset.newPassword": "New password",
+  "reset.submit": "Set new password",
+} as const;

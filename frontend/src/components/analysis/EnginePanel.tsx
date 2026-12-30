@@ -1,4 +1,6 @@
 import { Cpu } from "lucide-react";
+import { useI18n } from "../../i18n/context";
+import { enumLabel } from "../../i18n/labels";
 import { formatEval } from "../../lib/eval";
 import { cn } from "../../lib/format";
 import type { Eval, ProbeResult } from "../../lib/types";
@@ -44,6 +46,7 @@ export function EnginePanel({
   probeError?: string | null;
   emptyHint?: string;
 }) {
+  const { t } = useI18n();
   let body;
   const probing = probe && (probe.loading || probe.result?.status === "pending");
   if (probeError) {
@@ -51,11 +54,11 @@ export function EnginePanel({
   } else if (probing) {
     body = (
       <p className="flex items-center gap-2 text-sm text-fog-300" role="status">
-        <Spinner size={14} /> Stockfish is evaluating this position…
+        <Spinner size={14} /> {t("engine.evaluating")}
       </p>
     );
   } else if (terminal) {
-    body = <p className="text-sm text-fog-300">Game over — {terminal.replaceAll("_", " ")}.</p>;
+    body = <p className="text-sm text-fog-300">{t("engine.gameOver", { reason: enumLabel("final", terminal, t) })}</p>;
   } else if (lines && lines.length) {
     body = (
       <ol className="space-y-2">
@@ -68,7 +71,7 @@ export function EnginePanel({
       </ol>
     );
   } else {
-    body = <p className="text-sm text-fog-400">{emptyHint ?? "No engine lines for this position yet."}</p>;
+    body = <p className="text-sm text-fog-400">{emptyHint ?? t("engine.empty")}</p>;
   }
 
   const depth = lines?.[0]?.depth;
@@ -76,10 +79,12 @@ export function EnginePanel({
     <section className="card p-4" aria-labelledby="engine-heading">
       <div className="mb-3 flex items-center justify-between">
         <h2 id="engine-heading" className="flex items-center gap-2 text-sm font-semibold">
-          <Cpu size={15} className="text-lens-400" aria-hidden /> Engine lines
+          <Cpu size={15} className="text-lens-400" aria-hidden /> {t("engine.title")}
         </h2>
         <span className="text-xs text-fog-500">
-          {[engine, depth ? `depth ${depth}` : null, probe ? "live probe" : null].filter(Boolean).join(" · ")}
+          {[engine, depth ? t("engine.depth", { depth }) : null, probe ? t("engine.liveProbe") : null]
+            .filter(Boolean)
+            .join(" · ")}
         </span>
       </div>
       {body}

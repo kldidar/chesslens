@@ -1,6 +1,8 @@
 # ADR-0009 — Interface languages: English and Russian in release 1
 
-**Status:** accepted · 2026-12-26 (roadmap Day 04)
+**Status:** accepted · 2026-12-26 (roadmap Day 04). The catalogue chosen under §3 and the language order
+used until the account setting exists are recorded in [ADR-0015](0015-frontend-foundation-and-i18n.md)
+(Day 09).
 
 ## Context
 On 2026-12-26 the owner decided that release 1 ships in **English and Russian**. Today ChessLens is

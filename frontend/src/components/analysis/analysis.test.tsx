@@ -12,7 +12,16 @@ const analysis = new Map(report.moves.map((m) => [m.ply, m]));
 
 describe("MoveList", () => {
   it("renders numbered moves, marks errors and the current move", () => {
-    render(<MoveList moves={game.moves} initialFen={game.initial_fen} analysis={analysis} ply={6} onSelect={() => {}} result="1-0" />);
+    render(
+      <MoveList
+        moves={game.moves}
+        initialFen={game.initial_fen}
+        analysis={analysis}
+        ply={6}
+        onSelect={() => {}}
+        result="1-0"
+      />,
+    );
     const rows = screen.getAllByRole("listitem");
     expect(rows).toHaveLength(4);
     expect(within(rows[2]!).getByText("3.")).toBeInTheDocument();
@@ -24,7 +33,9 @@ describe("MoveList", () => {
 
   it("selects a move on click", async () => {
     const onSelect = vi.fn();
-    render(<MoveList moves={game.moves} initialFen={game.initial_fen} analysis={new Map()} ply={0} onSelect={onSelect} />);
+    render(
+      <MoveList moves={game.moves} initialFen={game.initial_fen} analysis={new Map()} ply={0} onSelect={onSelect} />,
+    );
     await userEvent.click(screen.getByRole("button", { name: "Qh5" }));
     expect(onSelect).toHaveBeenCalledWith(3);
     await userEvent.click(screen.getByRole("button", { name: "Starting position" }));
@@ -35,7 +46,16 @@ describe("MoveList", () => {
 describe("EvalGraph", () => {
   it("is a keyboard-operable slider synced with the current ply", () => {
     const onSeek = vi.fn();
-    render(<EvalGraph positions={report.positions} moves={report.moves} sans={game.moves.map((m) => m.san)} initialFen={game.initial_fen} ply={6} onSeek={onSeek} />);
+    render(
+      <EvalGraph
+        positions={report.positions}
+        moves={report.moves}
+        sans={game.moves.map((m) => m.san)}
+        initialFen={game.initial_fen}
+        ply={6}
+        onSeek={onSeek}
+      />,
+    );
     const slider = screen.getByRole("slider");
     expect(slider).toHaveAttribute("aria-valuenow", "6");
     expect(slider).toHaveAttribute("aria-valuemax", "7");
@@ -53,7 +73,15 @@ describe("SummaryStrip", () => {
   it("shows per-side accuracy and jumps to key moments", async () => {
     const onSeek = vi.fn();
     render(
-      <SummaryStrip summary={report.summary!} white="Alice" black="Bob" userColor="white" moves={analysis} initialFen={game.initial_fen} onSeek={onSeek} />,
+      <SummaryStrip
+        summary={report.summary!}
+        white="Alice"
+        black="Bob"
+        userColor="white"
+        moves={analysis}
+        initialFen={game.initial_fen}
+        onSeek={onSeek}
+      />,
     );
     expect(screen.getAllByText("70.0")).toHaveLength(2);
     await userEvent.click(screen.getByRole("button", { name: "3… Nf6, Blunder" }));

@@ -1,15 +1,24 @@
 /// <reference types="vitest/config" />
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
+import { clientEnvGuard } from "./tooling/client-env-guard.ts";
 import { thirdPartyLicenses } from "./tooling/third-party-licenses.ts";
 
 const backend = process.env.CHESSLENS_BACKEND_URL ?? "http://127.0.0.1:8000";
+const frontendDir = fileURLToPath(new URL(".", import.meta.url));
+const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 
 export default defineConfig({
+  // Client variables come only from frontend/.env* with the VITE_ prefix; the backend's .env at the repository
+  // root is never exposed. The guard below allows none today and scans the bundle for the backend's secrets.
+  envDir: frontendDir,
+  envPrefix: "VITE_",
   plugins: [
     react(),
     tailwindcss(),
+    clientEnvGuard({ allow: [], secretEnvDirs: [repoRoot] }),
     thirdPartyLicenses({
       // Fonts are imported from CSS and bundler helpers are injected, so neither shows up as a module.
       include: [
@@ -19,7 +28,12 @@ export default defineConfig({
         "vite",
         "rolldown",
       ],
-      extras: [{ title: "Chess pieces in /pieces/cburnett/ (separate files, not bundled code)", file: "public/pieces/cburnett/LICENSE.md" }],
+      extras: [
+        {
+          title: "Chess pieces in /pieces/cburnett/ (separate files, not bundled code)",
+          file: "public/pieces/cburnett/LICENSE.md",
+        },
+      ],
     }),
   ],
   server: {

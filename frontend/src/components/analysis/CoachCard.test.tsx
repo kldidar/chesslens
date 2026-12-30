@@ -82,7 +82,9 @@ describe("CoachCard", () => {
     expect(await screen.findByText(/Black played .*\(beginner\)/)).toBeInTheDocument();
     expect(screen.getByText("Engine-based")).toBeInTheDocument();
     expect(screen.getByText("What was overlooked")).toBeInTheDocument();
-    expect(screen.getByText(/checked against the Stockfish analysis \(3 moves, 2 lines, 1 number\)/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/checked against the Stockfish analysis \(3 moves, 2 lines, 1 number\)/),
+    ).toBeInTheDocument();
     // No AI configured: the "no provider" fallback note is not repeated as a warning.
     expect(screen.queryByText("No AI provider is configured.")).not.toBeInTheDocument();
     expect(posts).toEqual([{ level: "beginner", force: false }]);

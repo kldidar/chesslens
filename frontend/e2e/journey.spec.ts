@@ -70,13 +70,21 @@ test("import, analyse, navigate, inspect a key moment and explore", async ({ pag
   const coach = page.locator("section", { has: page.locator("#coach-heading") });
   await expect(coach).toBeVisible();
   await coach.getByRole("button", { name: "Explain this move" }).click();
-  for (const title of ["What happened", "Why it was a mistake", "What to play instead", "What was overlooked", "How to improve"]) {
+  for (const title of [
+    "What happened",
+    "Why it was a mistake",
+    "What to play instead",
+    "What was overlooked",
+    "How to improve",
+  ]) {
     await expect(coach.getByText(title, { exact: true })).toBeVisible();
   }
   await expect(coach.getByText(/Difficulty to spot:/)).toBeVisible();
   await expect(coach.getByText(/checked against the Stockfish analysis/)).toBeVisible();
   await coach.getByRole("radio", { name: "Advanced" }).click();
-  await expect(coach.getByText(/^Black played 15… Nxd7\. Before the move the engine rated the position as [+−-]?\d/)).toBeVisible();
+  await expect(
+    coach.getByText(/^Black played 15… Nxd7\. Before the move the engine rated the position as [+−-]?\d/),
+  ).toBeVisible();
 
   // Explore: play 1. d4 from the starting position (click-click) and get a live Stockfish probe.
   await page.keyboard.press("Home");
@@ -127,7 +135,10 @@ test("import, analyse, navigate, inspect a key moment and explore", async ({ pag
 
   // Claim White in the game, then the single game shows up — as observations, never as a pattern.
   await page.getByRole("link", { name: "Games" }).click();
-  await page.getByRole("link", { name: /Paul Morphy/ }).first().click();
+  await page
+    .getByRole("link", { name: /Paul Morphy/ })
+    .first()
+    .click();
   const sides = page.getByRole("radiogroup", { name: "Which side you played" });
   await sides.getByRole("radio", { name: "White" }).click();
   await expect(sides.getByRole("radio", { name: "White" })).toHaveAttribute("aria-checked", "true");
@@ -141,7 +152,10 @@ test("import, analyse, navigate, inspect a key moment and explore", async ({ pag
 
   // Sharing: private until the owner makes a link; the public page works signed-out; turning it off is immediate.
   await page.getByRole("link", { name: "Games" }).click();
-  await page.getByRole("link", { name: /Paul Morphy/ }).first().click();
+  await page
+    .getByRole("link", { name: /Paul Morphy/ })
+    .first()
+    .click();
   await page.getByRole("button", { name: "Share" }).click();
   const panel = page.locator("#share-panel");
   await expect(panel.getByText("No public links for this game. It is private.")).toBeVisible();

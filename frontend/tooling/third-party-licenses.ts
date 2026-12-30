@@ -14,7 +14,15 @@ import type { Plugin } from "vite";
  * bundle (GPL, LGPL, AGPL, MPL, …) fails the build.
  */
 
-export const ALLOWED_LICENSES = new Set(["MIT", "ISC", "BSD-2-Clause", "BSD-3-Clause", "0BSD", "Apache-2.0", "OFL-1.1"]);
+export const ALLOWED_LICENSES = new Set([
+  "MIT",
+  "ISC",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "0BSD",
+  "Apache-2.0",
+  "OFL-1.1",
+]);
 
 const LICENSE_FILE = /^(licen[cs]e|copying)([.-].*)?$/i;
 
@@ -107,7 +115,13 @@ function readNotice(root: string): PackageNotice {
   const text = file
     ? readFileSync(join(root, file), "utf8").trim()
     : `(The package ships no license file; package.json declares "${license}".)`;
-  return { name: pkg.name, version: pkg.version, license, url: (repo ?? pkg.homepage ?? "").replace(/^git\+/, ""), text };
+  return {
+    name: pkg.name,
+    version: pkg.version,
+    license,
+    url: (repo ?? pkg.homepage ?? "").replace(/^git\+/, ""),
+    text,
+  };
 }
 
 export function renderNotices(packages: PackageNotice[], extras: { title: string; text: string }[]): string {
@@ -161,7 +175,9 @@ export function thirdPartyLicenses(options: { include?: string[]; extras?: Extra
         const notice = readNotice(root);
         byId.set(`${notice.name}@${notice.version}`, notice);
       }
-      const packages = [...byId.values()].sort((a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version));
+      const packages = [...byId.values()].sort(
+        (a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version),
+      );
 
       const rejected = packages.filter((p) => !isAllowed(p.license));
       if (rejected.length > 0) {

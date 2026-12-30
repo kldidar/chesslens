@@ -1,29 +1,64 @@
 import { Gauge, RefreshCw, X } from "lucide-react";
 import { useState } from "react";
-import { errorMessage } from "../../lib/api";
-import { formatRelative } from "../../lib/format";
+import { en } from "../../i18n/catalogue";
+import { useI18n, type I18n } from "../../i18n/context";
 import { useCancelAnalysis, usePresets, useStartAnalysis } from "../../lib/queries";
-import type { AnalysisBrief } from "../../lib/types";
+import type { AnalysisBrief, Preset } from "../../lib/types";
 import { Button } from "../ui/Button";
 import { InlineError, ProgressBar } from "../ui/Feedback";
 import { Segmented } from "../ui/Segmented";
 
+const DEFAULT_PRESETS = ["quick", "standard", "deep"] as const;
+type KnownPreset = (typeof DEFAULT_PRESETS)[number];
+
+function isKnownPreset(name: string): name is KnownPreset {
+  return `analysis.preset.${name}` in en;
+}
+
+/** A preset's name in the interface language; a preset the client does not know keeps the server's label. */
+function presetLabel(name: string, t: I18n["t"], serverLabel?: string): string {
+  return isKnownPreset(name) ? t(`analysis.preset.${name}`) : (serverLabel ?? name);
+}
+
+/** "Balanced · depth 16 · 3 lines", built from the server's real depth and line count. */
+function presetDescription(preset: Preset, t: I18n["t"]): string {
+  return isKnownPreset(preset.name)
+    ? t(`analysis.preset.${preset.name}.description`, { depth: preset.depth, count: preset.multipv })
+    : preset.description;
+}
+
 function PresetPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const { t } = useI18n();
   const presets = usePresets();
-  const options = (presets.data ?? [{ name: "quick", label: "Quick" }, { name: "standard", label: "Standard" }, { name: "deep", label: "Deep" }]).map(
-    (p) => ({ value: p.name, label: p.label, description: "description" in p ? p.description : undefined }),
-  );
+  const options = presets.data
+    ? presets.data.map((p) => ({
+        value: p.name,
+        label: presetLabel(p.name, t, p.label),
+        description: presetDescription(p, t),
+      }))
+    : DEFAULT_PRESETS.map((name) => ({ value: name, label: presetLabel(name, t) }));
   const selected = presets.data?.find((p) => p.name === value);
   return (
     <div>
-      <Segmented label="Analysis depth" value={value} onChange={onChange} options={options} className="w-full" />
-      {selected && <p className="mt-1.5 text-xs text-fog-500">{selected.description}</p>}
+      <Segmented label={t("analysis.depth")} value={value} onChange={onChange} options={options} className="w-full" />
+      {selected && <p className="mt-1.5 text-xs text-fog-500">{presetDescription(selected, t)}</p>}
     </div>
   );
 }
 
 /** Start / follow / cancel / retry an engine analysis. Progress shown is the server's real count. */
-export function AnalysisLauncher({ gameId, active, completed, latest }: { gameId: string; active: AnalysisBrief | null; completed: AnalysisBrief | null; latest: AnalysisBrief | null }) {
+export function AnalysisLauncher({
+  gameId,
+  active,
+  completed,
+  latest,
+}: {
+  gameId: string;
+  active: AnalysisBrief | null;
+  completed: AnalysisBrief | null;
+  latest: AnalysisBrief | null;
+}) {
+  const { t, fmt, errorText, jobErrorText } = useI18n();
   const start = useStartAnalysis(gameId);
   const cancel = useCancelAnalysis();
   const [preset, setPreset] = useState(completed?.preset === "standard" ? "deep" : "standard");
@@ -36,49 +71,74 @@ export function AnalysisLauncher({ gameId, active, completed, latest }: { gameId
         <div className="mb-2 flex items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-sm font-semibold">
             <Gauge size={15} className="text-lens-400" aria-hidden />
-            {queued ? "Waiting for an engine worker…" : "Stockfish is analysing"}
+            {queued ? t("analysis.waiting") : t("analysis.running")}
           </h2>
-          <Button size="sm" variant="ghost" icon={<X size={14} aria-hidden />} loading={cancel.isPending} onClick={() => cancel.mutate(active.id)}>
-            Cancel
+          <Button
+            size="sm"
+            variant="ghost"
+            icon={<X size={14} aria-hidden />}
+            loading={cancel.isPending}
+            onClick={() => cancel.mutate(active.id)}
+          >
+            {t("common.cancel")}
           </Button>
         </div>
-        <ProgressBar value={active.progress} label="Analysis progress" />
+        <ProgressBar value={active.progress} label={t("analysis.progress")} />
         <p className="mt-2 text-xs text-fog-400 tabular">
           {active.positions_total > 0
-            ? `${active.positions_done} of ${active.positions_total} positions evaluated`
-            : "Preparing positions…"}
-          {active.cache_hits > 0 && ` · ${active.cache_hits} from cache`}
+            ? t("analysis.evaluated", { done: active.positions_done, total: active.positions_total })
+            : t("analysis.preparing")}
+          {active.cache_hits > 0 && ` · ${t("analysis.fromCache", { count: active.cache_hits })}`}
         </p>
-        <InlineError>{cancel.error ? errorMessage(cancel.error) : null}</InlineError>
+        <InlineError>{cancel.error ? errorText(cancel.error) : null}</InlineError>
       </section>
     );
   }
 
-  const failed = latest && (latest.status === "failed" || latest.status === "cancelled") && latest.id !== completed?.id ? latest : null;
+  const failed =
+    latest && (latest.status === "failed" || latest.status === "cancelled") && latest.id !== completed?.id
+      ? latest
+      : null;
+  const failure = failed?.status === "failed" ? (jobErrorText(failed.error?.code) ?? t("error.generic")) : "";
 
   if (completed && !showRerun) {
+    const done = {
+      engine: completed.engine || "Stockfish",
+      preset: presetLabel(completed.preset, t),
+    };
     return (
       <section className="card flex flex-wrap items-center justify-between gap-2 p-3 px-4 text-xs text-fog-400">
         <span>
-          {completed.engine || "Stockfish"} · {completed.preset} · analysed {completed.finished_at ? formatRelative(completed.finished_at) : ""}
+          {completed.finished_at
+            ? t("analysis.done", { ...done, when: fmt.relative(completed.finished_at) })
+            : t("analysis.doneUndated", done)}
         </span>
         <Button size="sm" variant="ghost" icon={<RefreshCw size={13} aria-hidden />} onClick={() => setShowRerun(true)}>
-          Re-analyse
+          {t("analysis.reanalyse")}
         </Button>
-        {failed && <p className="w-full text-q-mistake">The latest re-analysis {failed.status === "cancelled" ? "was cancelled" : `failed: ${failed.error?.message ?? "unknown error"}`}.</p>}
+        {failed && (
+          <p className="w-full text-q-mistake">
+            {failed.status === "cancelled"
+              ? t("analysis.latestCancelled")
+              : t("analysis.latestFailed", { reason: failure })}
+          </p>
+        )}
       </section>
     );
   }
 
   return (
     <section className="card p-4">
-      <h2 className="text-sm font-semibold">{completed ? "Re-analyse this game" : "Analyse with Stockfish"}</h2>
-      <p className="mt-1 mb-3 text-xs text-fog-400">
-        Every position is evaluated by the engine. Mistakes, best moves and the graph come from these evaluations — nothing is guessed.
-      </p>
+      <h2 className="text-sm font-semibold">{completed ? t("analysis.titleRerun") : t("analysis.title")}</h2>
+      <p className="mt-1 mb-3 text-xs text-fog-400">{t("analysis.lead")}</p>
       {failed && (
-        <p role="alert" className="mb-3 rounded-lg border border-q-blunder/25 bg-q-blunder/[0.06] p-2.5 text-xs text-q-blunder">
-          {failed.status === "cancelled" ? "The previous analysis was cancelled." : `The previous analysis failed: ${failed.error?.message ?? "unknown error"}`}
+        <p
+          role="alert"
+          className="mb-3 rounded-lg border border-q-blunder/25 bg-q-blunder/[0.06] p-2.5 text-xs text-q-blunder"
+        >
+          {failed.status === "cancelled"
+            ? t("analysis.previousCancelled")
+            : t("analysis.previousFailed", { reason: failure })}
         </p>
       )}
       <PresetPicker value={preset} onChange={setPreset} />
@@ -89,15 +149,15 @@ export function AnalysisLauncher({ gameId, active, completed, latest }: { gameId
           loading={start.isPending}
           onClick={() => start.mutate({ preset, force: Boolean(completed) }, { onSuccess: () => setShowRerun(false) })}
         >
-          {completed ? "Run again" : "Analyse game"}
+          {completed ? t("analysis.runAgain") : t("analysis.start")}
         </Button>
         {completed && (
           <Button variant="ghost" onClick={() => setShowRerun(false)}>
-            Close
+            {t("common.close")}
           </Button>
         )}
       </div>
-      <InlineError>{start.error ? errorMessage(start.error) : null}</InlineError>
+      <InlineError>{start.error ? errorText(start.error) : null}</InlineError>
     </section>
   );
 }

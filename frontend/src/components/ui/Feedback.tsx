@@ -1,6 +1,6 @@
 import { AlertTriangle, RotateCcw } from "lucide-react";
 import type { ReactNode } from "react";
-import { errorMessage } from "../../lib/api";
+import { useI18n } from "../../i18n/context";
 import { cn } from "../../lib/format";
 
 export function Spinner({ size = 20, className }: { size?: number; className?: string }) {
@@ -19,18 +19,19 @@ export function Spinner({ size = 20, className }: { size?: number; className?: s
   );
 }
 
-export function PageLoader({ label = "Loading…" }: { label?: string }) {
+export function PageLoader({ label }: { label?: string }) {
+  const { t } = useI18n();
   return (
     <div className="flex min-h-[40vh] items-center justify-center gap-3 text-fog-300" role="status">
       <Spinner />
-      <span>{label}</span>
+      <span>{label ?? t("common.loading")}</span>
     </div>
   );
 }
 
 export function ErrorState({
   error,
-  title = "Something went wrong",
+  title,
   onRetry,
   className,
 }: {
@@ -39,20 +40,21 @@ export function ErrorState({
   onRetry?: () => void;
   className?: string;
 }) {
+  const { t, errorText } = useI18n();
   return (
     <div role="alert" className={cn("card flex flex-col items-start gap-3 p-6", className)}>
       <div className="flex items-center gap-2 text-q-blunder">
         <AlertTriangle size={18} aria-hidden />
-        <h2 className="font-semibold">{title}</h2>
+        <h2 className="font-semibold">{title ?? t("common.somethingWrong")}</h2>
       </div>
-      <p className="text-sm text-fog-300">{errorMessage(error)}</p>
+      <p className="text-sm text-fog-300">{errorText(error)}</p>
       {onRetry && (
         <button
           type="button"
           onClick={onRetry}
           className="inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm text-fog-100 hover:bg-white/5"
         >
-          <RotateCcw size={14} aria-hidden /> Try again
+          <RotateCcw size={14} aria-hidden /> {t("common.tryAgain")}
         </button>
       )}
     </div>

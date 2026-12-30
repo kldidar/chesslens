@@ -72,6 +72,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
+      - run: npm run format:check
       - run: npm test
       - run: npm run build
       # The build fails on a copyleft package in the bundle; also make sure the notices file shipped.

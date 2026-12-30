@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useI18n } from "../../i18n/context";
 import { CLASSIFICATION } from "../../lib/classification";
 import { cn } from "../../lib/format";
 import type { Classification } from "../../lib/types";
@@ -36,6 +37,7 @@ export function Badge({
 }
 
 export function ClassificationBadge({ value, className }: { value: Classification; className?: string }) {
+  const { t } = useI18n();
   const meta = CLASSIFICATION[value];
   return (
     <span
@@ -43,12 +45,16 @@ export function ClassificationBadge({ value, className }: { value: Classificatio
         "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap",
         className,
       )}
-      style={{ color: meta.color, borderColor: `color-mix(in oklab, ${meta.color} 35%, transparent)`, background: `color-mix(in oklab, ${meta.color} 12%, transparent)` }}
+      style={{
+        color: meta.color,
+        borderColor: `color-mix(in oklab, ${meta.color} 35%, transparent)`,
+        background: `color-mix(in oklab, ${meta.color} 12%, transparent)`,
+      }}
     >
       <span aria-hidden className="font-mono">
         {meta.symbol}
       </span>
-      {meta.label}
+      {t(`classification.${value}`)}
     </span>
   );
 }

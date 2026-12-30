@@ -13,14 +13,43 @@ const PREVIEW: ImportPreview = {
   max_games: 50,
   games: [
     {
-      index: 0, white: "Alice", black: "Bob", white_elo: 1500, black_elo: 1450, event: "Club", site: "", date: "2026.01.02",
-      result: "1-0", eco: "", opening: "", time_control: "", ply_count: 7, final_status: "checkmate", has_clock: false,
-      is_valid: true, issues: [], preview_san: ["e4", "e5"],
+      index: 0,
+      white: "Alice",
+      black: "Bob",
+      white_elo: 1500,
+      black_elo: 1450,
+      event: "Club",
+      site: "",
+      date: "2026.01.02",
+      result: "1-0",
+      eco: "",
+      opening: "",
+      time_control: "",
+      ply_count: 7,
+      final_status: "checkmate",
+      has_clock: false,
+      is_valid: true,
+      issues: [],
+      preview_san: ["e4", "e5"],
     },
     {
-      index: 1, white: "Carol", black: "Dan", white_elo: null, black_elo: null, event: "", site: "", date: "????.??.??",
-      result: "*", eco: "", opening: "", time_control: "", ply_count: 4, final_status: "ongoing", has_clock: false,
-      is_valid: false, issues: [{ severity: "error", message: "Move 3. 'Ke3' is not a legal move in that position.", ply: 5 }],
+      index: 1,
+      white: "Carol",
+      black: "Dan",
+      white_elo: null,
+      black_elo: null,
+      event: "",
+      site: "",
+      date: "????.??.??",
+      result: "*",
+      eco: "",
+      opening: "",
+      time_control: "",
+      ply_count: 4,
+      final_status: "ongoing",
+      has_clock: false,
+      is_valid: false,
+      issues: [{ severity: "error", message: "Move 3. 'Ke3' is not a legal move in that position.", ply: 5 }],
       preview_san: [],
     },
   ],
@@ -82,9 +111,11 @@ describe("ImportPage", () => {
     expect(JSON.parse(String(start?.init?.body))).toEqual({ preset: "standard" });
   });
 
-  it("shows the server's error message when the PGN is rejected", async () => {
+  it("explains a rejected PGN by its error code", async () => {
     document.cookie = "csrftoken=test-token; path=/";
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(json({ error: { code: "no_games_found", message: "No chess games were found in this text." } }, 400));
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      json({ error: { code: "no_games_found", message: "Server wording, shown to developers only." } }, 400),
+    );
     setup();
     await userEvent.type(screen.getByLabelText("PGN text"), "hello");
     await userEvent.click(screen.getByRole("button", { name: "Preview games" }));
@@ -96,7 +127,9 @@ describe("ImportPage", () => {
     setup();
     await userEvent.click(screen.getByRole("radio", { name: "Upload file" }));
     const input = screen.getByLabelText("PGN file");
-    await userEvent.upload(input, new File(["x"], "evil.exe", { type: "application/octet-stream" }), { applyAccept: false });
+    await userEvent.upload(input, new File(["x"], "evil.exe", { type: "application/octet-stream" }), {
+      applyAccept: false,
+    });
     expect(await screen.findByRole("alert")).toHaveTextContent("Choose a .pgn or .txt file.");
     expect(fetchSpy).not.toHaveBeenCalled();
   });

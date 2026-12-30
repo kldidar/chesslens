@@ -1,9 +1,19 @@
+import { useI18n } from "../../i18n/context";
 import { describeEval, formatEval, whiteWinPercent } from "../../lib/eval";
 import { cn } from "../../lib/format";
 import type { Eval, Side } from "../../lib/types";
 
 /** Vertical evaluation bar; the white share is White's expected score (same scale as the graph). */
-export function EvalBar({ evaluation, orientation, pending = false }: { evaluation: Eval | null; orientation: Side; pending?: boolean }) {
+export function EvalBar({
+  evaluation,
+  orientation,
+  pending = false,
+}: {
+  evaluation: Eval | null;
+  orientation: Side;
+  pending?: boolean;
+}) {
+  const { t } = useI18n();
   const white = evaluation ? whiteWinPercent(evaluation) : 50;
   const whiteAtBottom = orientation === "white";
   const label = evaluation ? formatEval(evaluation) : "";
@@ -18,7 +28,7 @@ export function EvalBar({ evaluation, orientation, pending = false }: { evaluati
         pending && "opacity-60",
       )}
       role="img"
-      aria-label={evaluation ? `Evaluation: ${describeEval(evaluation)}` : "No evaluation yet"}
+      aria-label={evaluation ? t("eval.label", { text: describeEval(evaluation, t) }) : t("eval.notYet")}
     >
       <div
         className={cn(

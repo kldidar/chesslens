@@ -6,6 +6,113 @@ A commit cannot contain its own hash, so each day's hash is recorded at the top 
 
 ---
 
+## Day 09 — Frontend foundation
+
+* **Date:** 2026-12-30
+* **Status:** DONE
+* **Previous day's commits:** Day 08 = `663b851`, `fd687a9`, merged with PR #10 as `ab57f34` after
+  backend, frontend and docker passed.
+* **Commits:**
+  * `day-09: style(frontend): adopt Prettier and format the code` (`1ca1d99`, formatting only; listed in
+    `.git-blame-ignore-revs`);
+  * `day-09: feat(frontend): establish React TypeScript foundation`;
+  * `day-09: docs(frontend): record the frontend foundation`.
+
+### Objective
+A maintainable React and TypeScript app: Vite, strict TypeScript, routing, an API client, environment
+configuration, an error boundary, query and UI-state strategies, tests, lint and format rules, route-level
+lazy loading. Deliverable: a frontend shell connected to the backend health endpoint. Acceptance: typecheck,
+tests and production build pass; no secrets in client variables. The plan row adds the i18n foundation of
+ADR-0009 (a typed EN/RU catalogue, `Intl` formatting, error codes mapped to messages) and the number rule
+F-05-3.
+
+### Verified as already in place
+* Vite 8; TypeScript 6 with `strict` and `noUncheckedIndexedAccess`; `tsc -b` over the app, the tooling
+  and the Playwright code.
+* A data router with every page except sign-in and "not found" loaded lazily, and a route error element.
+* A same-origin API client with CSRF handling and the error envelope as `ApiError` (Days 06–07).
+* TanStack Query with keys in one place, no retry on 4xx, polling only while a job runs, and
+  `not_authenticated` clearing the cached user; one zustand store for the workspace.
+* Vitest, Testing Library, Playwright and ESLint.
+
+### What changed
+* **Prettier** (print width 120) formats the frontend; `npm run format:check` runs in CI. The formatting
+  is one separate commit.
+* **A typed message catalogue of our own** (`src/i18n/`, ADR-0015), with no new dependency:
+  * 664 messages in eleven areas; English in `messages/<area>.ts`, Russian in `messages/ru/<area>.ts`;
+  * template-literal types check keys, `{values}` and `<tag>` renderers; `Russian<>` requires every key
+    and the four Russian plural forms;
+  * Russian is its own chunk, loaded before the first paint; the provider never shows two languages at
+    once;
+  * the language comes from a stored choice, then `?lang=`, then the browser, then English.
+* **Every screen moved to the catalogue:** library, import, workspace, coach, sharing, the public page,
+  video studio and library, Insights, settings, landing, sign-in and the shell. Labels for server values
+  (game endings, motifs, presets, insight categories) are keys, with readable server text for values the
+  client does not know. The English tables in components (`insights/labels.ts`, the label maps in
+  `lib/classification.ts`, `lib/format.ts` and `lib/theme.ts`) are gone.
+* **Formatting through `Intl`** in the reader's locale (`fmt`): numbers, percentages, dates, relative times,
+  calendar days without a time-zone shift, PGN dates, sizes and lists. Evaluations stay notation with a
+  point in both languages (F-05-3).
+* **Errors by code.** `errorText()` maps `ApiError.code` to a message; `errorMessage()`, which showed the
+  server's English, is removed.
+* **Insights sentences** are rebuilt from the report's numbers (`components/insights/text.ts`) with the
+  rules of `report.py`, so they follow the language.
+* **A lint rule, `chesslens/no-ui-literals`,** fails on words in JSX text, text attributes, label
+  properties and `confirm()`/`alert()`.
+* **The shell reads `/api/health/ready/`.** `ServiceStatus` lists what is unavailable (the server, the
+  database, Redis, the engine, FFmpeg) in a polite status region, rechecking every minute while healthy and
+  every 20 seconds otherwise.
+* **A client environment guard** (`tooling/client-env-guard.ts`): `envDir` pinned to `frontend/`, only the
+  `VITE_` prefix, an empty allow list, secret-looking names refused, and every emitted file searched for
+  secret values from the environment and the backend's `.env`. Messages name variables, never values.
+* **Tests:** the shared setup runs in Node for tooling tests and loads Russian before test files;
+  Playwright pins `locale: "en-GB"`.
+* **Docs:** ADR-0015, `docs/frontend/FOUNDATION.md`, ADR-0009 (link to ADR-0015), INTERACTION_SPEC §14
+  (the localisation gap resolved), R-18, README, `CLAUDE.md`, `.git-blame-ignore-revs`.
+
+### Checks run (results)
+| Check | Result |
+|---|---|
+| Frontend typecheck / lint / `format:check` | pass / pass / pass |
+| Frontend vitest | **1,543 passed** in 28 files (1,329 per-message catalogue checks; 76 before the day) |
+| Production build | pass; entry chunk 431.2 kB (136.5 kB gzip), was 385.7 kB (121.7 kB); Russian chunk 66.4 kB (16.8 kB gzip) |
+| Licence gate / `npm audit` (production, high) | 35 packages, all permissive / 0 vulnerabilities |
+| Guard on the real config: `VITE_API_KEY=abc` / `VITE_FEATURE_X=1` | build fails, naming the variable / build fails, "not on the allow list" |
+| Guard in a real build: a secret value from the environment in the code | build fails, names the variable and file, does not print the value |
+| Mutation: a Russian key removed | typecheck fails |
+| Mutation: "Page not found" written into a component | lint fails (`no-ui-literals`) |
+| E2E on a local stack (Django, two Celery workers, Vite) | journey **passed** (22.9 s); `account.spec.ts` skipped (no `E2E_MAIL_DIR`) |
+| Manual: ten screens in Russian (browser set to ru-RU), from sign-up to an analysed game | no English interface text; Latin only in notation, site names, the e-mail address, the PGN's opening name and key names (Home, End, Esc); no overflow at 1440 px |
+| Backend | not run: no backend change (CI runs it) |
+
+### Acceptance
+* **A working shell connected to the health endpoint:** the banner reads `/api/health/ready/`; tests cover a
+  healthy server, a missing engine, a 503 body, an HTML error page, a network failure and an abort.
+* **Typecheck, tests and production build pass:** see the table.
+* **No secrets in client variables:** the app reads no `VITE_*` variable; the build refuses one that is not
+  allow-listed or looks secret, and refuses a bundle that contains a secret value.
+
+### Findings during the day
+* Without a split, both languages put the entry chunk at 497 kB (152 kB gzip); moving Russian to its own
+  chunk brought it to 431 kB.
+* Tests that build translators at module level run before a `beforeAll`, so the setup loads Russian with a
+  top-level `await`.
+* The import page asserted the server's error text; it now asserts the catalogue message for the code,
+  and the catalogue's English matches the server's wording.
+* The "server unreachable" message said "every minute", but an unreachable server is rechecked every
+  20 seconds; the text now says so.
+* Still English from the server (I18N-1): DRF field validation (Day 11), coach text (Days 38–39), motif
+  descriptions and video text (Day 44). A client-side Insights sentence can differ from the server's by one
+  in the last digit at a .5 boundary.
+* The E2E run and the Russian walk-through added test accounts and games to the local database.
+
+### Remaining
+* Day 10: design system implementation. New strings go in the catalogue in both languages.
+* Day 11: the language switch and the account language, and `Accept-Language` for server messages.
+* A fluent review of the Russian copy before release (ADR-0009).
+
+---
+
 ## Day 08 — Core database schema
 
 * **Date:** 2026-12-30

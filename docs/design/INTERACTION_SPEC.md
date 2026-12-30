@@ -208,4 +208,4 @@ in a minute.").
 | No keyboard exploration or SAN input | 33 |
 | The timeline has no phase band, Paper colours (F-05-1), "#" for mate (F-05-4) or table view | 31 |
 | No live region for ply changes and moments | 28 / 36 |
-| Numbers and dates are not localised; strings are hard-coded | 09 |
+| ~~Numbers and dates are not localised; strings are hard-coded~~ Resolved on Day 09: every string is in the English and Russian catalogue, and numbers and dates go through `Intl` (ADR-0015) | 09 ✓ |

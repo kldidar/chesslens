@@ -2,7 +2,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
-import { formatBytes, formatDuration } from "../../lib/format";
+import { createFormatters } from "../../i18n/format";
+import { createTranslator } from "../../i18n/translate";
+import { formatDuration } from "../../lib/format";
 import type { VideoRender } from "../../lib/types";
 import { RenderCard } from "./RenderCard";
 
@@ -15,8 +17,17 @@ function video(overrides: Partial<VideoRender> = {}): VideoRender {
     stage: "rendering",
     progress: { frames_done: 300, frames_total: 1200, percent: 25 },
     config: {
-      aspect: "square", title: "Opera recap", theme: "walnut", speed: "fast", orientation: "auto", moments: null,
-      max_moments: 4, target_duration: 90, explanations: true, best_line: true, level: "intermediate",
+      aspect: "square",
+      title: "Opera recap",
+      theme: "walnut",
+      speed: "fast",
+      orientation: "auto",
+      moments: null,
+      max_moments: 4,
+      target_duration: 90,
+      explanations: true,
+      best_line: true,
+      level: "intermediate",
     },
     plan: { moments: [30] },
     width: 1080,
@@ -59,8 +70,12 @@ describe("RenderCard", () => {
   it("offers an inline player and a download link once completed", () => {
     const { container } = setup(
       video({
-        status: "completed", stage: "done", progress: { frames_done: 1200, frames_total: 1200, percent: 100 },
-        file_size: 1_758_604, file_url: "/api/videos/v1/file/", download_url: "/api/videos/v1/file/?download=1",
+        status: "completed",
+        stage: "done",
+        progress: { frames_done: 1200, frames_total: 1200, percent: 100 },
+        file_size: 1_758_604,
+        file_url: "/api/videos/v1/file/",
+        download_url: "/api/videos/v1/file/?download=1",
         expires_at: "2027-01-15T07:00:00Z",
       }),
     );
@@ -73,7 +88,7 @@ describe("RenderCard", () => {
   });
 
   it("explains failures and expiry without offering a broken download", () => {
-    setup(video({ status: "failed", error: { code: "encoder_failed", message: "The video could not be encoded." } }));
+    setup(video({ status: "failed", error: { code: "encoder_failed", message: "Server wording, not shown." } }));
     expect(screen.getByRole("alert")).toHaveTextContent("The video could not be encoded.");
     expect(screen.queryByRole("link", { name: /Download/ })).not.toBeInTheDocument();
   });
@@ -81,7 +96,8 @@ describe("RenderCard", () => {
   it("formats durations and sizes", () => {
     expect(formatDuration(43.53)).toBe("0:43");
     expect(formatDuration(125)).toBe("2:05");
-    expect(formatBytes(2048)).toBe("2 KB");
-    expect(formatBytes(1_758_604)).toBe("1.7 MB");
+    const fmt = createFormatters("en", ["en-GB"], createTranslator("en").t);
+    expect(fmt.bytes(2048)).toBe("2 KB");
+    expect(fmt.bytes(1_758_604)).toBe("1.7 MB");
   });
 });

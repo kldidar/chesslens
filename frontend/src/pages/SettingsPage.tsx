@@ -3,14 +3,18 @@ import { useState, type FormEvent } from "react";
 import { Button } from "../components/ui/Button";
 import { InlineError, PageLoader, Skeleton } from "../components/ui/Feedback";
 import { Segmented } from "../components/ui/Segmented";
-import { ApiError, errorMessage } from "../lib/api";
+import { useI18n } from "../i18n/context";
+import { ApiError } from "../lib/api";
 import { cn } from "../lib/format";
 import { BOARD_THEMES } from "../lib/theme";
 import { useChangePassword, useMe, useRevokeShare, useShares, useUpdateMe } from "../lib/queries";
 import { ShareLinkRow } from "../components/sharing/ShareLinkRow";
 import type { BoardTheme, ExplanationLevel, User } from "../lib/types";
 
+const LEVELS = ["beginner", "intermediate", "advanced"] as const satisfies readonly ExplanationLevel[];
+
 function SettingsForm({ user }: { user: User }) {
+  const { t, errorText } = useI18n();
   const update = useUpdateMe();
   const [displayName, setDisplayName] = useState(user.display_name);
   const [aliases, setAliases] = useState(user.player_aliases.join(", "));
@@ -25,7 +29,10 @@ function SettingsForm({ user }: { user: User }) {
     update.mutate(
       {
         display_name: displayName.trim(),
-        player_aliases: aliases.split(/[,\n]/).map((a) => a.trim()).filter(Boolean),
+        player_aliases: aliases
+          .split(/[,\n]/)
+          .map((a) => a.trim())
+          .filter(Boolean),
         explanation_level: level,
         board_theme: theme,
       },
@@ -36,57 +43,63 @@ function SettingsForm({ user }: { user: User }) {
   return (
     <form onSubmit={onSubmit} className="mt-8 space-y-8">
       <section className="card space-y-5 p-6">
-        <h2 className="text-lg font-semibold">Profile</h2>
+        <h2 className="text-lg font-semibold">{t("settings.profile")}</h2>
         <div>
           <label htmlFor="display_name" className="mb-1.5 block text-sm font-medium">
-            Display name
+            {t("settings.displayName")}
           </label>
-          <input id="display_name" className="input" maxLength={80} value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
+          <input
+            id="display_name"
+            className="input"
+            maxLength={80}
+            value={displayName}
+            onChange={(e) => setDisplayName(e.target.value)}
+          />
           <InlineError>{fieldErrors.display_name}</InlineError>
         </div>
         <div>
           <label htmlFor="aliases" className="mb-1.5 block text-sm font-medium">
-            Your player names
+            {t("settings.aliases")}
           </label>
           <input
             id="aliases"
             className="input"
-            placeholder="e.g. magnus_fan, Jane Doe"
+            placeholder={t("settings.aliasesPlaceholder")}
             value={aliases}
             onChange={(e) => setAliases(e.target.value)}
             aria-describedby="aliases-hint"
           />
           <p id="aliases-hint" className="mt-1.5 text-xs text-fog-500">
-            Comma-separated usernames as they appear in your PGNs. ChessLens uses them to know which side you played.
+            {t("settings.aliasesHint")}
           </p>
           <InlineError>{fieldErrors.player_aliases}</InlineError>
         </div>
       </section>
 
       <section className="card space-y-5 p-6">
-        <h2 className="text-lg font-semibold">Coaching</h2>
+        <h2 className="text-lg font-semibold">{t("settings.coaching")}</h2>
         <div>
           <p className="mb-2 text-sm font-medium" id="level-label">
-            Explanation level
+            {t("coach.level")}
           </p>
           <Segmented
-            label="Explanation level"
+            label={t("coach.level")}
             value={level}
             onChange={setLevel}
-            options={[
-              { value: "beginner", label: "Beginner", description: "Plain language, one idea at a time" },
-              { value: "intermediate", label: "Intermediate", description: "Concrete lines and plans" },
-              { value: "advanced", label: "Advanced", description: "Dense, variation-heavy" },
-            ]}
+            options={LEVELS.map((value) => ({
+              value,
+              label: t(`level.${value}`),
+              description: t(`settings.level.${value}.hint`),
+            }))}
           />
         </div>
       </section>
 
       <section className="card space-y-4 p-6">
-        <h2 className="text-lg font-semibold">Board</h2>
-        <div role="radiogroup" aria-label="Board theme" className="flex flex-wrap gap-3">
+        <h2 className="text-lg font-semibold">{t("settings.board")}</h2>
+        <div role="radiogroup" aria-label={t("studio.theme")} className="flex flex-wrap gap-3">
           {(Object.keys(BOARD_THEMES) as BoardTheme[]).map((key) => {
-            const t = BOARD_THEMES[key];
+            const colours = BOARD_THEMES[key];
             const active = key === theme;
             return (
               <button
@@ -101,12 +114,12 @@ function SettingsForm({ user }: { user: User }) {
                 )}
               >
                 <span className="grid h-10 w-10 grid-cols-2 overflow-hidden rounded-md" aria-hidden>
-                  <span style={{ background: t.light }} />
-                  <span style={{ background: t.dark }} />
-                  <span style={{ background: t.dark }} />
-                  <span style={{ background: t.light }} />
+                  <span style={{ background: colours.light }} />
+                  <span style={{ background: colours.dark }} />
+                  <span style={{ background: colours.dark }} />
+                  <span style={{ background: colours.light }} />
                 </span>
-                <span className="text-sm">{t.label}</span>
+                <span className="text-sm">{t(`boardTheme.${key}`)}</span>
                 {active && <Check size={15} className="text-lens-400" aria-hidden />}
               </button>
             );
@@ -116,14 +129,14 @@ function SettingsForm({ user }: { user: User }) {
 
       <div className="flex items-center gap-4">
         <Button type="submit" variant="primary" loading={update.isPending}>
-          Save settings
+          {t("settings.save")}
         </Button>
         {saved && !update.isPending && (
           <span role="status" className="flex items-center gap-1.5 text-sm text-q-best">
-            <Check size={15} aria-hidden /> Saved
+            <Check size={15} aria-hidden /> {t("common.saved")}
           </span>
         )}
-        {update.error && Object.keys(fieldErrors).length === 0 && <InlineError>{errorMessage(update.error)}</InlineError>}
+        {update.error && Object.keys(fieldErrors).length === 0 && <InlineError>{errorText(update.error)}</InlineError>}
       </div>
     </form>
   );
@@ -131,12 +144,13 @@ function SettingsForm({ user }: { user: User }) {
 
 /** A separate form, so saving settings never sends a password. Other devices are signed out on success. */
 export function ChangePassword({ email }: { email: string }) {
+  const { t, errorText } = useI18n();
   const change = useChangePassword();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [done, setDone] = useState(false);
   const fieldErrors = change.error instanceof ApiError ? change.error.fieldErrors : {};
-  const generalError = change.error && Object.keys(fieldErrors).length === 0 ? errorMessage(change.error) : null;
+  const generalError = change.error && Object.keys(fieldErrors).length === 0 ? errorText(change.error) : null;
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -157,15 +171,15 @@ export function ChangePassword({ email }: { email: string }) {
     <form onSubmit={onSubmit} className="card mt-8 space-y-5 p-6" aria-labelledby="password-heading" noValidate>
       <div>
         <h2 id="password-heading" className="text-lg font-semibold">
-          Password
+          {t("settings.password")}
         </h2>
-        <p className="mt-1 text-sm text-fog-400">Changing it signs you out on every other device.</p>
+        <p className="mt-1 text-sm text-fog-400">{t("settings.passwordLead")}</p>
       </div>
       {/* Lets password managers tie the new password to this account. */}
       <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />
       <div>
         <label htmlFor="current-password" className="mb-1.5 block text-sm font-medium">
-          Current password
+          {t("settings.currentPassword")}
         </label>
         <input
           id="current-password"
@@ -182,7 +196,7 @@ export function ChangePassword({ email }: { email: string }) {
       </div>
       <div>
         <label htmlFor="new-password" className="mb-1.5 block text-sm font-medium">
-          New password
+          {t("reset.newPassword")}
         </label>
         <input
           id="new-password"
@@ -198,18 +212,18 @@ export function ChangePassword({ email }: { email: string }) {
         />
         {!fieldErrors.new_password && (
           <p id="new-password-hint" className="mt-1.5 text-xs text-fog-500">
-            At least 10 characters, not a common password.
+            {t("auth.passwordHint")}
           </p>
         )}
         <InlineError id="new-password-error">{fieldErrors.new_password}</InlineError>
       </div>
       <div className="flex items-center gap-4">
         <Button type="submit" variant="secondary" loading={change.isPending}>
-          Change password
+          {t("settings.changePassword")}
         </Button>
         {done && !change.isPending && (
           <span role="status" className="flex items-center gap-1.5 text-sm text-q-best">
-            <Check size={15} aria-hidden /> Password changed
+            <Check size={15} aria-hidden /> {t("settings.passwordChanged")}
           </span>
         )}
         <InlineError>{generalError}</InlineError>
@@ -220,25 +234,23 @@ export function ChangePassword({ email }: { email: string }) {
 
 /** Every public link the user has made, so they can be reviewed and turned off in one place. */
 function PublicLinks() {
+  const { t, errorText } = useI18n();
   const shares = useShares(null);
   const revoke = useRevokeShare();
   return (
     <section className="card mt-8 space-y-4 p-6" aria-labelledby="links-heading">
       <div>
         <h2 id="links-heading" className="text-lg font-semibold">
-          Public links
+          {t("settings.links")}
         </h2>
-        <p className="mt-1 text-sm text-fog-400">
-          Games are private. These links show one analysed game, read-only, to anyone who has them. Turning a link off
-          takes effect at once.
-        </p>
+        <p className="mt-1 text-sm text-fog-400">{t("settings.linksLead")}</p>
       </div>
       {shares.isPending ? (
         <Skeleton className="h-16" />
       ) : shares.isError ? (
-        <InlineError>{errorMessage(shares.error)}</InlineError>
+        <InlineError>{errorText(shares.error)}</InlineError>
       ) : shares.data.length === 0 ? (
-        <p className="text-sm text-fog-500">You have no public links. Create one from a game's Share button.</p>
+        <p className="text-sm text-fog-500">{t("settings.noLinks")}</p>
       ) : (
         <ul className="space-y-2">
           {shares.data.map((link) => (
@@ -252,18 +264,19 @@ function PublicLinks() {
           ))}
         </ul>
       )}
-      {revoke.isError && <InlineError>{errorMessage(revoke.error)}</InlineError>}
+      {revoke.isError && <InlineError>{errorText(revoke.error)}</InlineError>}
     </section>
   );
 }
 
 export default function SettingsPage() {
+  const { t } = useI18n();
   const me = useMe();
   return (
     <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6">
-      <p className="eyebrow">Account</p>
-      <h1 className="font-display text-4xl">Settings</h1>
-      <p className="mt-2 text-sm text-fog-400">Signed in as {me.data?.email}</p>
+      <p className="eyebrow">{t("settings.eyebrow")}</p>
+      <h1 className="font-display text-4xl">{t("settings.title")}</h1>
+      {me.data && <p className="mt-2 text-sm text-fog-400">{t("settings.signedInAs", { email: me.data.email })}</p>}
       {me.data ? (
         <>
           <SettingsForm user={me.data} />

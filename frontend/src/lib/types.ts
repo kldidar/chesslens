@@ -76,13 +76,7 @@ export interface PositionReport {
 export type Classification = "best" | "excellent" | "good" | "inaccuracy" | "mistake" | "blunder" | "forced";
 
 export type MoveFlag =
-  | "missed_mate"
-  | "allowed_mate"
-  | "missed_opportunity"
-  | "critical"
-  | "only_move"
-  | "defensive_resource"
-  | "swing";
+  "missed_mate" | "allowed_mate" | "missed_opportunity" | "critical" | "only_move" | "defensive_resource" | "swing";
 
 export type Phase = "opening" | "middlegame" | "endgame";
 
@@ -428,7 +422,14 @@ export interface PlayerReport {
     game_ids: string[];
   }[];
   categories: InsightCategory[];
-  priorities: { key: string; label: string; evidence: Evidence; summary: string; advice: string; examples: InsightExample[] }[];
+  priorities: {
+    key: string;
+    label: string;
+    evidence: Evidence;
+    summary: string;
+    advice: string;
+    examples: InsightExample[];
+  }[];
 }
 
 /* ---------------------------------------------------------------- sharing */

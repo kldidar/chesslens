@@ -2,6 +2,9 @@ import { QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-qu
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { loadMessages } from "./i18n/catalogue";
+import { I18nProvider } from "./i18n/I18nProvider";
+import { initialLocale } from "./i18n/locales";
 import { ApiError } from "./lib/api";
 import { keys } from "./lib/queries";
 import "./styles/index.css";
@@ -24,11 +27,21 @@ const queryClient: QueryClient = new QueryClient({
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Root element missing");
+const container = root;
 
-createRoot(root).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <App />
-    </QueryClientProvider>
-  </StrictMode>,
-);
+// The reader's language is fetched before the first paint, so a Russian reader never sees English flash by.
+// If the download fails the app starts in English and the provider tries again on the next switch.
+const locale = initialLocale();
+void loadMessages(locale)
+  .catch(() => undefined)
+  .then(() =>
+    createRoot(container).render(
+      <StrictMode>
+        <I18nProvider locale={locale}>
+          <QueryClientProvider client={queryClient}>
+            <App />
+          </QueryClientProvider>
+        </I18nProvider>
+      </StrictMode>,
+    ),
+  );

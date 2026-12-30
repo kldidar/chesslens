@@ -29,7 +29,12 @@ export function Segmented<T extends string>({
   const enabled = options.filter((o) => !o.disabled);
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const delta = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 0;
+    const delta =
+      event.key === "ArrowRight" || event.key === "ArrowDown"
+        ? 1
+        : event.key === "ArrowLeft" || event.key === "ArrowUp"
+          ? -1
+          : 0;
     if (!delta) return;
     event.preventDefault();
     event.stopPropagation();
@@ -66,7 +71,9 @@ export function Segmented<T extends string>({
             className={cn(
               "flex-1 rounded-lg font-medium whitespace-nowrap transition-colors duration-150 disabled:opacity-40",
               size === "sm" ? "px-2.5 py-1 text-xs" : "px-3.5 py-1.5 text-sm",
-              checked ? "bg-white/[0.1] text-fog-100 shadow-[0_1px_0_0_rgb(255_255_255/0.08)_inset]" : "text-fog-400 hover:text-fog-200",
+              checked
+                ? "bg-white/[0.1] text-fog-100 shadow-[0_1px_0_0_rgb(255_255_255/0.08)_inset]"
+                : "text-fog-400 hover:text-fog-200",
             )}
           >
             {option.label}

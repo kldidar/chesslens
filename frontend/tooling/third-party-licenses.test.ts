@@ -26,7 +26,15 @@ describe("isAllowed", () => {
   });
 
   it("rejects copyleft, unknown and mixed AND expressions", () => {
-    for (const bad of ["GPL-3.0-or-later", "LGPL-3.0-only", "AGPL-3.0", "MPL-2.0", "UNKNOWN", "", "MIT AND GPL-3.0-only"]) {
+    for (const bad of [
+      "GPL-3.0-or-later",
+      "LGPL-3.0-only",
+      "AGPL-3.0",
+      "MPL-2.0",
+      "UNKNOWN",
+      "",
+      "MIT AND GPL-3.0-only",
+    ]) {
       expect(isAllowed(bad), bad).toBe(false);
     }
   });
@@ -34,7 +42,15 @@ describe("isAllowed", () => {
 
 describe("renderNotices", () => {
   it("is deterministic and lists every package with its licence text", () => {
-    const pkgs = [{ name: "react", version: "19.3.1", license: "MIT", url: "https://github.com/react/react", text: "MIT License …" }];
+    const pkgs = [
+      {
+        name: "react",
+        version: "19.3.1",
+        license: "MIT",
+        url: "https://github.com/react/react",
+        text: "MIT License …",
+      },
+    ];
     const extras = [{ title: "Pieces", text: "GPL-2.0-or-later" }];
     const once = renderNotices(pkgs, extras);
     expect(renderNotices(pkgs, extras)).toBe(once);

@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { useI18n } from "../../i18n/context";
 import { cn } from "../../lib/format";
 
 /** Lens mark: a ring over a 2×2 board fragment. */
@@ -27,8 +28,9 @@ export function LogoMark({ size = 28, className }: { size?: number; className?: 
 }
 
 export function Logo({ to = "/", className }: { to?: string; className?: string }) {
+  const { t } = useI18n();
   return (
-    <Link to={to} className={cn("inline-flex items-center gap-2.5 rounded-lg", className)} aria-label="ChessLens home">
+    <Link to={to} className={cn("inline-flex items-center gap-2.5 rounded-lg", className)} aria-label={t("app.home")}>
       <LogoMark />
       <span className="font-display text-xl font-semibold tracking-tight">
         Chess<span className="text-lens-400">Lens</span>

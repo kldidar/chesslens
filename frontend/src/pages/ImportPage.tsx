@@ -5,12 +5,20 @@ import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { InlineError } from "../components/ui/Feedback";
 import { Segmented } from "../components/ui/Segmented";
-import { api, errorMessage } from "../lib/api";
-import { cn, finalStatusLabel, formatPgnDate } from "../lib/format";
+import { useI18n } from "../i18n/context";
+import { enumLabel } from "../i18n/labels";
+import type { SimpleKey } from "../i18n/translate";
+import { api } from "../lib/api";
+import { cn } from "../lib/format";
 import { useCommitImport, usePreviewImport } from "../lib/queries";
 import type { ImportPreview, PreviewGame } from "../lib/types";
 
 const MAX_BYTES = 1_000_000;
+/** PGN syntax, the same in every language: tag names and moves are standard notation (ADR-0009 §5). */
+const PGN_PLACEHOLDER = '[Event "…"]\n[White "…"]\n[Black "…"]\n\n1. e4 e5 2. Nf3 Nc6 …';
+
+/** On this page an unknown import means the preview expired, not that something was deleted. */
+const COMMIT_ERRORS = { not_found: "import.error.expired" } as const;
 
 // "The Opera Game", Morphy vs. Duke Karl / Count Isouard, Paris 1858 (historical game record).
 const SAMPLE_PGN = `[Event "Paris"]
@@ -31,10 +39,17 @@ const SAMPLE_PGN = `[Event "Paris"]
 function GameCard({ game, checked, onToggle }: { game: PreviewGame; checked: boolean; onToggle: () => void }) {
   const errors = game.issues.filter((i) => i.severity === "error");
   const warnings = game.issues.filter((i) => i.severity === "warning");
-  const date = formatPgnDate(game.date);
+  const { t, fmt } = useI18n();
+  const date = fmt.pgnDate(game.date);
   const id = `game-${game.index}`;
   return (
-    <li className={cn("card p-4 transition-colors", checked && "border-lens-400/40 bg-lens-400/[0.03]", !game.is_valid && "opacity-80")}>
+    <li
+      className={cn(
+        "card p-4 transition-colors",
+        checked && "border-lens-400/40 bg-lens-400/[0.03]",
+        !game.is_valid && "opacity-80",
+      )}
+    >
       <div className="flex items-start gap-3">
         <input
           id={id}
@@ -49,18 +64,27 @@ function GameCard({ game, checked, onToggle }: { game: PreviewGame; checked: boo
           <label htmlFor={id} className="block cursor-pointer font-medium">
             {game.white}
             {game.white_elo ? <span className="text-fog-500"> {game.white_elo}</span> : null}
-            <span className="text-fog-500"> vs </span>
+            <span className="text-fog-500"> {t("common.versus")} </span>
             {game.black}
             {game.black_elo ? <span className="text-fog-500"> {game.black_elo}</span> : null}
             <span className="ml-2 font-mono text-sm text-fog-300">{game.result}</span>
           </label>
           <p id={`${id}-meta`} className="mt-0.5 text-sm text-fog-400">
-            {[game.event && game.event !== "?" ? game.event : null, date, game.opening || game.eco || null, `${game.ply_count} plies`, finalStatusLabel(game.final_status)]
+            {[
+              game.event && game.event !== "?" ? game.event : null,
+              date,
+              game.opening || game.eco || null,
+              t("import.plies", { count: game.ply_count }),
+              enumLabel("final", game.final_status, t),
+            ]
               .filter(Boolean)
               .join(" · ")}
           </p>
           {game.preview_san.length > 0 && (
-            <p className="mt-2 truncate font-mono text-xs text-fog-500">{game.preview_san.join(" ")}{game.ply_count > game.preview_san.length ? " …" : ""}</p>
+            <p className="mt-2 truncate font-mono text-xs text-fog-500">
+              {game.preview_san.join(" ")}
+              {game.ply_count > game.preview_san.length ? " …" : ""}
+            </p>
           )}
           {(errors.length > 0 || warnings.length > 0) && (
             <ul className="mt-2 space-y-1 text-sm">
@@ -81,10 +105,10 @@ function GameCard({ game, checked, onToggle }: { game: PreviewGame; checked: boo
         </div>
         {game.is_valid ? (
           <Badge tone="good">
-            <CheckCircle2 size={12} aria-hidden /> Valid
+            <CheckCircle2 size={12} aria-hidden /> {t("import.valid")}
           </Badge>
         ) : (
-          <Badge tone="bad">Cannot import</Badge>
+          <Badge tone="bad">{t("import.invalid")}</Badge>
         )}
       </div>
     </li>
@@ -92,15 +116,16 @@ function GameCard({ game, checked, onToggle }: { game: PreviewGame; checked: boo
 }
 
 export default function ImportPage() {
+  const { t, errorText } = useI18n();
   const navigate = useNavigate();
   const [mode, setMode] = useState<"paste" | "upload">("paste");
   const [text, setText] = useState("");
   const [dragging, setDragging] = useState(false);
-  const [clientError, setClientError] = useState<string | null>(null);
+  const [clientError, setClientError] = useState<SimpleKey | null>(null);
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [autoAnalyse, setAutoAnalyse] = useState(true);
-  const [analyseError, setAnalyseError] = useState<string | null>(null);
+  const [analyseError, setAnalyseError] = useState<unknown>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const previewMutation = usePreviewImport();
   const commit = useCommitImport();
@@ -113,11 +138,11 @@ export default function ImportPage() {
   function previewText() {
     setClientError(null);
     if (!text.trim()) {
-      setClientError("Paste a PGN first.");
+      setClientError("import.error.empty");
       return;
     }
     if (new Blob([text]).size > MAX_BYTES) {
-      setClientError("That PGN is larger than 1 MB. Split it into smaller files.");
+      setClientError("import.error.textTooLarge");
       return;
     }
     previewMutation.mutate({ text }, { onSuccess: receive });
@@ -127,11 +152,11 @@ export default function ImportPage() {
     setClientError(null);
     if (!file) return;
     if (!/\.(pgn|txt)$/i.test(file.name)) {
-      setClientError("Choose a .pgn or .txt file.");
+      setClientError("import.error.fileType");
       return;
     }
     if (file.size > MAX_BYTES) {
-      setClientError("That file is larger than 1 MB. Split it into smaller files.");
+      setClientError("import.error.fileTooLarge");
       return;
     }
     previewMutation.mutate({ file }, { onSuccess: receive });
@@ -169,7 +194,7 @@ export default function ImportPage() {
               await api.post(`/api/games/${only.id}/analyses/`, { preset: "standard" });
             } catch (err) {
               // The game is imported; the workspace lets the user retry the analysis.
-              setAnalyseError(errorMessage(err));
+              setAnalyseError(err);
             }
           }
           void navigate(`/games/${only.id}`);
@@ -179,46 +204,44 @@ export default function ImportPage() {
   }
 
   const validCount = preview?.games.filter((g) => g.is_valid).length ?? 0;
-  const error = clientError ?? (previewMutation.error ? errorMessage(previewMutation.error) : null);
+  const error = clientError ? t(clientError) : previewMutation.error ? errorText(previewMutation.error) : null;
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
-      <p className="eyebrow">Import</p>
-      <h1 className="font-display text-4xl">Bring in a game</h1>
-      <p className="mt-2 text-fog-300">
-        Paste PGN text or upload a .pgn file. Files can hold up to 50 games; you choose which ones to keep.
-      </p>
+      <p className="eyebrow">{t("import.eyebrow")}</p>
+      <h1 className="font-display text-4xl">{t("import.title")}</h1>
+      <p className="mt-2 text-fog-300">{t("import.lead")}</p>
 
       {!preview && (
         <div className="mt-6">
           <Segmented
-            label="Import method"
+            label={t("import.method")}
             value={mode}
             onChange={setMode}
             options={[
-              { value: "paste", label: "Paste PGN" },
-              { value: "upload", label: "Upload file" },
+              { value: "paste", label: t("import.paste") },
+              { value: "upload", label: t("import.upload") },
             ]}
           />
           {mode === "paste" ? (
             <div className="mt-4">
               <label htmlFor="pgn-text" className="sr-only">
-                PGN text
+                {t("import.pgnText")}
               </label>
               <textarea
                 id="pgn-text"
                 className="input min-h-[260px] resize-y font-mono text-[13px] leading-relaxed"
-                placeholder={'[Event "…"]\n[White "…"]\n[Black "…"]\n\n1. e4 e5 2. Nf3 Nc6 …'}
+                placeholder={PGN_PLACEHOLDER}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 spellCheck={false}
               />
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <Button variant="primary" onClick={previewText} loading={previewMutation.isPending}>
-                  Preview games
+                  {t("import.preview")}
                 </Button>
                 <Button variant="ghost" onClick={() => setText(SAMPLE_PGN)}>
-                  Use a sample game
+                  {t("import.sample")}
                 </Button>
               </div>
             </div>
@@ -236,23 +259,27 @@ export default function ImportPage() {
               )}
             >
               <FileUp size={32} className="text-lens-400" aria-hidden />
-              <p className="text-fog-200">Drop a .pgn file here</p>
-              <p className="text-sm text-fog-500">or</p>
-              <Button variant="secondary" onClick={() => fileInput.current?.click()} loading={previewMutation.isPending}>
-                Choose file
+              <p className="text-fog-200">{t("import.drop")}</p>
+              <p className="text-sm text-fog-500">{t("import.or")}</p>
+              <Button
+                variant="secondary"
+                onClick={() => fileInput.current?.click()}
+                loading={previewMutation.isPending}
+              >
+                {t("import.choose")}
               </Button>
               <input
                 ref={fileInput}
                 type="file"
                 accept=".pgn,.txt,application/x-chess-pgn,text/plain"
                 className="sr-only"
-                aria-label="PGN file"
+                aria-label={t("import.file")}
                 onChange={(e) => {
                   previewFile(e.target.files?.[0]);
                   e.target.value = "";
                 }}
               />
-              <p className="text-xs text-fog-500">Up to 1 MB · the file is parsed, never executed</p>
+              <p className="text-xs text-fog-500">{t("import.fileNote")}</p>
             </div>
           )}
           <InlineError>{error}</InlineError>
@@ -263,20 +290,30 @@ export default function ImportPage() {
         <div className="mt-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-fog-300">
-              {preview.games.length} game{preview.games.length === 1 ? "" : "s"} found
-              {preview.filename ? ` in ${preview.filename}` : ""} · {validCount} importable
+              {preview.filename
+                ? t("import.foundIn", { count: preview.games.length, file: preview.filename })
+                : t("import.found", { count: preview.games.length })}{" "}
+              · {t("import.importable", { count: validCount })}
             </p>
-            <Button variant="ghost" size="sm" onClick={() => { setPreview(null); previewMutation.reset(); commit.reset(); }}>
-              Start over
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setPreview(null);
+                previewMutation.reset();
+                commit.reset();
+              }}
+            >
+              {t("import.startOver")}
             </Button>
           </div>
           {preview.truncated && (
             <p className="mb-4 flex gap-2 rounded-xl border border-q-inaccuracy/25 bg-q-inaccuracy/[0.06] p-3 text-sm text-q-inaccuracy">
               <Info size={16} className="mt-0.5 shrink-0" aria-hidden />
-              Only the first {preview.max_games} games are shown. Split larger collections into several files.
+              {t("import.truncated", { count: preview.max_games })}
             </p>
           )}
-          <ul className="space-y-3" aria-label="Games in this PGN">
+          <ul className="space-y-3" aria-label={t("import.list")}>
             {preview.games.map((g) => (
               <GameCard key={g.index} game={g} checked={selected.has(g.index)} onToggle={() => toggle(g.index)} />
             ))}
@@ -284,13 +321,28 @@ export default function ImportPage() {
           <div className="sticky bottom-4 mt-6">
             <div className="card flex flex-wrap items-center gap-4 p-4">
               <label className="flex items-center gap-2 text-sm text-fog-300">
-                <input type="checkbox" className="h-4 w-4 accent-lens-400" checked={autoAnalyse} onChange={(e) => setAutoAnalyse(e.target.checked)} disabled={selected.size !== 1} />
-                Analyse with Stockfish right away {selected.size > 1 && <span className="text-fog-500">(single game only)</span>}
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 accent-lens-400"
+                  checked={autoAnalyse}
+                  onChange={(e) => setAutoAnalyse(e.target.checked)}
+                  disabled={selected.size !== 1}
+                />
+                {t("import.autoAnalyse")}{" "}
+                {selected.size > 1 && <span className="text-fog-500">{t("import.singleOnly")}</span>}
               </label>
-              <Button variant="primary" className="ml-auto" disabled={selected.size === 0} loading={commit.isPending} onClick={onCommit}>
-                Import {selected.size || ""} game{selected.size === 1 ? "" : "s"}
+              <Button
+                variant="primary"
+                className="ml-auto"
+                disabled={selected.size === 0}
+                loading={commit.isPending}
+                onClick={onCommit}
+              >
+                {selected.size > 0 ? t("import.commit", { count: selected.size }) : t("import.commitNone")}
               </Button>
-              <InlineError>{commit.error ? errorMessage(commit.error) : analyseError}</InlineError>
+              <InlineError>
+                {commit.error ? errorText(commit.error, COMMIT_ERRORS) : analyseError ? errorText(analyseError) : null}
+              </InlineError>
             </div>
           </div>
         </div>

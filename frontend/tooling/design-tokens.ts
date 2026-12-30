@@ -125,7 +125,13 @@ export function contrastRatio(a: string, b: string): number {
 export function composite(fg: string, bg: string, alpha: number): string {
   const channels = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
   const [f, b] = [channels(fg), channels(bg)];
-  return `#${f.map((c, i) => Math.round(alpha * c + (1 - alpha) * b[i]).toString(16).padStart(2, "0")).join("")}`;
+  return `#${f
+    .map((c, i) =>
+      Math.round(alpha * c + (1 - alpha) * b[i])
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
 }
 
 function simulate(rgb: Rgb, vision: Vision): Rgb {
@@ -176,7 +182,9 @@ export function failures(tokens: unknown, checks: TokenChecks): string[] {
     const a = d.alpha === undefined ? resolveColor(tokens, d.a) : composite(resolveColor(tokens, d.a), b, d.alpha);
     const worst = worstDeltaE(a, b);
     if (worst.value < d.minDeltaE) {
-      out.push(`distinct ${d.a} vs ${d.b} = ${worst.value.toFixed(1)} (${worst.vision}), needs >= ${d.minDeltaE} (${d.why})`);
+      out.push(
+        `distinct ${d.a} vs ${d.b} = ${worst.value.toFixed(1)} (${worst.vision}), needs >= ${d.minDeltaE} (${d.why})`,
+      );
     }
   }
   return out;

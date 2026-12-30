@@ -6,7 +6,7 @@ import { Badge, ClassificationBadge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { EmptyState, ErrorState, InlineError, PageLoader, Skeleton } from "../components/ui/Feedback";
 import { Segmented } from "../components/ui/Segmented";
-import { errorMessage } from "../lib/api";
+import { useI18n } from "../i18n/context";
 import { cn, formatDuration } from "../lib/format";
 import { useGame, useGameAnalyses, useMe, useRunVideos, useStartVideo, useVideoPlan } from "../lib/queries";
 import type { BoardTheme, ExplanationLevel, GameDetail, VideoConfig, VideoPlanResponse } from "../lib/types";
@@ -26,7 +26,17 @@ function useDebounced<T>(value: T, ms: number): T {
   return debounced;
 }
 
-function Field({ label, hint, children, htmlFor }: { label: string; hint?: string; children: ReactNode; htmlFor?: string }) {
+function Field({
+  label,
+  hint,
+  children,
+  htmlFor,
+}: {
+  label: string;
+  hint?: string;
+  children: ReactNode;
+  htmlFor?: string;
+}) {
   return (
     <div className="flex flex-col gap-2">
       {htmlFor ? (
@@ -42,7 +52,17 @@ function Field({ label, hint, children, htmlFor }: { label: string; hint?: strin
   );
 }
 
-function Toggle({ checked, onChange, label, description }: { checked: boolean; onChange: (v: boolean) => void; label: string; description: string }) {
+function Toggle({
+  checked,
+  onChange,
+  label,
+  description,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  label: string;
+  description: string;
+}) {
   const id = useId();
   return (
     <div className="flex items-start gap-3">
@@ -76,48 +96,56 @@ function FormatLabel({ ratio, size }: { ratio: string; size: string }) {
 }
 
 function PlanSummary({ data, pending }: { data: VideoPlanResponse | undefined; pending: boolean }) {
+  const { t, fmt, jobErrorText } = useI18n();
   if (!data) return <Skeleton className="h-28" />;
   if (data.error || !data.plan) {
-    return <InlineError>{data.error?.message ?? "This configuration cannot be rendered."}</InlineError>;
+    return <InlineError>{jobErrorText(data.error?.code) ?? t("studio.cannotRender")}</InlineError>;
   }
   const plan = data.plan;
   const notes: string[] = [];
-  if (plan.condensed) notes.push("only the moves leading into each moment are played");
-  if (plan.dropped_moments.length) notes.push(`${plan.dropped_moments.length} lower-priority moment(s) left out to fit the length`);
+  if (plan.condensed) notes.push(t("studio.condensed"));
+  if (plan.dropped_moments.length) notes.push(t("studio.dropped", { count: plan.dropped_moments.length }));
   return (
     <div className={cn("flex flex-col gap-3 transition-opacity", pending && "opacity-60")} aria-busy={pending}>
       <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
         <p>
           <span className="font-mono text-3xl text-fog-100 tabular-nums">{formatDuration(plan.duration_seconds)}</span>
-          <span className="ml-2 text-sm text-fog-500">long</span>
+          <span className="ml-2 text-sm text-fog-500">{t("studio.long")}</span>
         </p>
         <p className="text-sm text-fog-400">
-          {plan.frames.toLocaleString()} frames at {plan.fps} fps · {plan.seconds_per_move.toFixed(2)} s per move
+          {t("studio.frames", {
+            count: plan.frames,
+            fps: plan.fps,
+            seconds: fmt.number(plan.seconds_per_move, TWO_DECIMALS),
+          })}
         </p>
       </div>
       {notes.length > 0 && (
         <p className="flex gap-2 text-xs text-fog-400">
-          <Info size={14} className="mt-px shrink-0" aria-hidden /> To fit the target length, {notes.join(" and ")}.
+          <Info size={14} className="mt-px shrink-0" aria-hidden /> {t("studio.toFit", { notes: fmt.list(notes) })}
         </p>
       )}
       {plan.featured.length > 0 ? (
-        <ul className="flex flex-col gap-1.5" aria-label="Featured moments">
+        <ul className="flex flex-col gap-1.5" aria-label={t("studio.featured")}>
           {plan.featured.map((m) => (
             <li key={m.ply} className="flex items-center gap-2 text-sm">
               <span className="w-24 shrink-0 font-mono text-fog-100">{m.label}</span>
               <span className="text-fog-400">{m.kind}</span>
               <Badge className="ml-auto" tone={m.source === "ai" ? "lens" : "neutral"}>
-                {m.source === "ai" ? "AI coach, engine-checked" : "Engine-based text"}
+                {m.source === "ai" ? t("studio.sourceAi") : t("studio.sourceEngine")}
               </Badge>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-fog-400">No key moments will be featured — the video replays the game with the evaluation graph.</p>
+        <p className="text-sm text-fog-400">{t("studio.noFeatured")}</p>
       )}
     </div>
   );
 }
+
+const TWO_DECIMALS = { minimumFractionDigits: 2, maximumFractionDigits: 2 } as const;
+const LEVELS = ["beginner", "intermediate", "advanced"] as const satisfies readonly ExplanationLevel[];
 
 const DEFAULT_CONFIG: VideoConfig = {
   aspect: "landscape",
@@ -134,6 +162,7 @@ const DEFAULT_CONFIG: VideoConfig = {
 };
 
 export default function VideoStudio() {
+  const { t } = useI18n();
   const { gameId = "" } = useParams();
   const game = useGame(gameId);
   const runs = useGameAnalyses(gameId);
@@ -142,7 +171,7 @@ export default function VideoStudio() {
   if (game.isError) {
     return (
       <div className="mx-auto max-w-lg p-8">
-        <ErrorState error={game.error} title="Game not available" />
+        <ErrorState error={game.error} title={t("studio.gameError")} />
       </div>
     );
   }
@@ -152,64 +181,94 @@ export default function VideoStudio() {
       gameId={gameId}
       game={game.data}
       runId={run?.id ?? null}
-      initial={{ ...DEFAULT_CONFIG, theme: me.data?.board_theme ?? "walnut", level: me.data?.explanation_level ?? "intermediate" }}
+      initial={{
+        ...DEFAULT_CONFIG,
+        theme: me.data?.board_theme ?? "walnut",
+        level: me.data?.explanation_level ?? "intermediate",
+      }}
     />
   );
 }
 
-function Studio({ gameId, game: g, runId, initial }: { gameId: string; game: GameDetail; runId: string | null; initial: VideoConfig }) {
+function Studio({
+  gameId,
+  game: g,
+  runId,
+  initial,
+}: {
+  gameId: string;
+  game: GameDetail;
+  runId: string | null;
+  initial: VideoConfig;
+}) {
+  const { t, fmt, errorText } = useI18n();
   const videos = useRunVideos(runId);
   const start = useStartVideo(runId ?? "");
   const [config, setConfig] = useState<VideoConfig>(initial);
-  const set = <K extends keyof VideoConfig>(key: K, value: VideoConfig[K]) => setConfig((c) => ({ ...c, [key]: value }));
+  const set = <K extends keyof VideoConfig>(key: K, value: VideoConfig[K]) =>
+    setConfig((c) => ({ ...c, [key]: value }));
   const debounced = useDebounced(config, 350);
   const plan = useVideoPlan(runId, debounced);
   const candidates = plan.data?.candidates ?? [];
   const maxDuration = plan.data?.max_duration_seconds ?? 240;
   const selected = useMemo(() => new Set(config.moments ?? []), [config.moments]);
   const titleId = useId();
-  const placeholder = `${g.white} vs ${g.black}`;
+  const placeholder = t("common.vs", { white: g.white, black: g.black });
 
   function toggleMoment(ply: number) {
     const next = new Set(selected);
     if (next.has(ply)) next.delete(ply);
     else next.add(ply);
-    set("moments", [...next].sort((a, b) => a - b));
+    set(
+      "moments",
+      [...next].sort((a, b) => a - b),
+    );
   }
 
-  const canRender = runId !== null && Boolean(plan.data?.plan) && !plan.data?.error && (config.moments === null || config.moments.length > 0);
+  const canRender =
+    runId !== null &&
+    Boolean(plan.data?.plan) &&
+    !plan.data?.error &&
+    (config.moments === null || config.moments.length > 0);
 
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-5 sm:px-6">
-      <Link to={`/games/${gameId}`} className="mb-2 inline-flex items-center gap-1.5 text-sm text-fog-400 hover:text-fog-100">
-        <ArrowLeft size={14} aria-hidden /> Back to analysis
+      <Link
+        to={`/games/${gameId}`}
+        className="mb-2 inline-flex items-center gap-1.5 text-sm text-fog-400 hover:text-fog-100"
+      >
+        <ArrowLeft size={14} aria-hidden /> {t("studio.backToAnalysis")}
       </Link>
-      <h1 className="font-display text-2xl sm:text-3xl">Video studio</h1>
+      <h1 className="font-display text-2xl sm:text-3xl">{t("studio.title")}</h1>
       <p className="mt-1 text-sm text-fog-400">
-        {g.white} vs {g.black} · Renders a real MP4 from the Stockfish analysis: the game, its key moments and the engine's lines.
+        {placeholder} · {t("studio.lead")}
       </p>
 
       {runId === null ? (
         <div className="mt-6">
           <EmptyState
             icon={<Clapperboard size={28} aria-hidden />}
-            title="Analyse the game first"
-            action={<Link to={`/games/${gameId}`} className="text-lens-300 hover:text-lens-200">Open the analysis</Link>}
+            title={t("studio.needAnalysis")}
+            action={
+              <Link to={`/games/${gameId}`} className="text-lens-300 hover:text-lens-200">
+                {t("studio.openAnalysis")}
+              </Link>
+            }
           >
-            Videos are built from a finished engine analysis, so every evaluation and line in them is real.
+            {t("studio.needAnalysisBody")}
           </EmptyState>
         </div>
       ) : (
         <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <form
             className="card flex flex-col gap-6 p-5"
-            aria-label="Video options"
+            aria-label={t("studio.options")}
             onSubmit={(e) => {
               e.preventDefault();
               if (canRender) start.mutate(config);
             }}
           >
-            <Field label="Title" htmlFor={titleId} hint="Shown on the title card and in the file name.">
+            <Field label={t("studio.videoTitle")} htmlFor={titleId} hint={t("studio.videoTitleHint")}>
               <input
                 id={titleId}
                 className="input"
@@ -219,65 +278,84 @@ function Studio({ gameId, game: g, runId, initial }: { gameId: string; game: Gam
                 onChange={(e) => set("title", e.target.value)}
               />
             </Field>
-            <Field label="Format">
+            <Field label={t("studio.format")}>
               <Segmented
-                label="Format"
+                label={t("studio.format")}
                 value={config.aspect}
                 onChange={(v) => set("aspect", v)}
                 options={[
-                  { value: "landscape", label: <FormatLabel ratio="16:9" size="1920×1080" />, description: "YouTube, desktop" },
-                  { value: "portrait", label: <FormatLabel ratio="9:16" size="1080×1920" />, description: "Shorts, Reels, TikTok" },
-                  { value: "square", label: <FormatLabel ratio="1:1" size="1080×1080" />, description: "Feeds" },
+                  {
+                    value: "landscape",
+                    label: <FormatLabel ratio="16:9" size="1920×1080" />,
+                    description: t("studio.format.landscape"),
+                  },
+                  {
+                    value: "portrait",
+                    label: <FormatLabel ratio="9:16" size="1080×1920" />,
+                    description: t("studio.format.portrait"),
+                  },
+                  {
+                    value: "square",
+                    label: <FormatLabel ratio="1:1" size="1080×1080" />,
+                    description: t("studio.format.square"),
+                  },
                 ]}
               />
             </Field>
             <div className="grid gap-6 sm:grid-cols-2">
-              <Field label="Board theme">
+              <Field label={t("studio.theme")}>
                 <Segmented
-                  label="Board theme"
+                  label={t("studio.theme")}
                   value={config.theme}
                   onChange={(v) => set("theme", v)}
-                  options={(Object.keys(THEME_SWATCH) as BoardTheme[]).map((t) => ({
-                    value: t,
+                  options={(Object.keys(THEME_SWATCH) as BoardTheme[]).map((theme) => ({
+                    value: theme,
                     label: (
-                      <span className="inline-flex items-center gap-1.5 capitalize">
+                      <span className="inline-flex items-center gap-1.5">
                         <span className="inline-flex overflow-hidden rounded-sm" aria-hidden>
-                          <span className="h-3 w-2" style={{ background: THEME_SWATCH[t][0] }} />
-                          <span className="h-3 w-2" style={{ background: THEME_SWATCH[t][1] }} />
+                          <span className="h-3 w-2" style={{ background: THEME_SWATCH[theme][0] }} />
+                          <span className="h-3 w-2" style={{ background: THEME_SWATCH[theme][1] }} />
                         </span>
-                        {t}
+                        {t(`boardTheme.${theme}`)}
                       </span>
                     ),
                   }))}
                 />
               </Field>
-              <Field label="Board orientation">
+              <Field label={t("studio.orientation")}>
                 <Segmented
-                  label="Board orientation"
+                  label={t("studio.orientation")}
                   value={config.orientation}
                   onChange={(v) => set("orientation", v)}
                   options={[
-                    { value: "auto", label: "Auto", description: "Your side when known, otherwise White" },
-                    { value: "white", label: "White" },
-                    { value: "black", label: "Black" },
+                    {
+                      value: "auto",
+                      label: t("studio.orientation.auto"),
+                      description: t("studio.orientation.autoHint"),
+                    },
+                    { value: "white", label: t("common.white") },
+                    { value: "black", label: t("common.black") },
                   ]}
                 />
               </Field>
             </div>
             <div className="grid gap-6 sm:grid-cols-2">
-              <Field label="Playback speed">
+              <Field label={t("studio.speed")}>
                 <Segmented
-                  label="Playback speed"
+                  label={t("studio.speed")}
                   value={config.speed}
                   onChange={(v) => set("speed", v)}
                   options={[
-                    { value: "slow", label: "Slow" },
-                    { value: "normal", label: "Normal" },
-                    { value: "fast", label: "Fast" },
+                    { value: "slow", label: t("studio.speed.slow") },
+                    { value: "normal", label: t("studio.speed.normal") },
+                    { value: "fast", label: t("studio.speed.fast") },
                   ]}
                 />
               </Field>
-              <Field label={`Target length: ${formatDuration(config.target_duration)}`} hint={`Up to ${formatDuration(maxDuration)}. Longer games are condensed to fit.`}>
+              <Field
+                label={t("studio.length", { duration: formatDuration(config.target_duration) })}
+                hint={t("studio.lengthHint", { duration: formatDuration(maxDuration) })}
+              >
                 <input
                   type="range"
                   min={20}
@@ -285,112 +363,126 @@ function Studio({ gameId, game: g, runId, initial }: { gameId: string; game: Gam
                   step={5}
                   value={Math.min(config.target_duration, maxDuration)}
                   onChange={(e) => set("target_duration", Number(e.target.value))}
-                  aria-label="Target length in seconds"
+                  aria-label={t("studio.lengthAria")}
                   className="accent-[var(--color-lens-400)]"
                 />
               </Field>
             </div>
 
             <fieldset className="flex flex-col gap-3">
-              <legend className="mb-2 text-sm font-medium text-fog-200">Key moments</legend>
+              <legend className="mb-2 text-sm font-medium text-fog-200">{t("summary.keyMoments")}</legend>
               <Segmented
-                label="How moments are chosen"
+                label={t("studio.momentsMode")}
                 size="sm"
                 value={config.moments === null ? "auto" : "manual"}
                 onChange={(v) => set("moments", v === "auto" ? null : (plan.data?.plan?.moments ?? []))}
                 options={[
-                  { value: "auto", label: "Most important" },
-                  { value: "manual", label: "Choose myself" },
+                  { value: "auto", label: t("studio.momentsAuto") },
+                  { value: "manual", label: t("studio.momentsManual") },
                 ]}
                 className="self-start"
               />
               {config.moments === null ? (
-                <Field label={`Feature up to ${config.max_moments} moment${config.max_moments === 1 ? "" : "s"}`} hint="Ranked by severity, then by how much winning chance was lost.">
+                <Field label={t("studio.maxMoments", { count: config.max_moments })} hint={t("studio.maxMomentsHint")}>
                   <input
                     type="range"
                     min={0}
                     max={8}
                     value={config.max_moments}
                     onChange={(e) => set("max_moments", Number(e.target.value))}
-                    aria-label="Maximum number of moments"
+                    aria-label={t("studio.maxMomentsAria")}
                     className="accent-[var(--color-lens-400)]"
                   />
                 </Field>
               ) : candidates.length === 0 ? (
-                <p className="text-sm text-fog-400">The engine found no inaccuracies, mistakes or blunders to feature in this game.</p>
+                <p className="text-sm text-fog-400">{t("studio.noCandidates")}</p>
               ) : (
-                <ul className="flex max-h-64 flex-col gap-1 overflow-y-auto pr-1" aria-label="Moments to feature">
+                <ul className="flex max-h-64 flex-col gap-1 overflow-y-auto pr-1" aria-label={t("studio.momentsList")}>
                   {candidates.map((c) => (
                     <li key={c.ply}>
                       <label className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-white/[0.04]">
-                        <input type="checkbox" checked={selected.has(c.ply)} onChange={() => toggleMoment(c.ply)} className="h-4 w-4 accent-[var(--color-lens-400)]" />
+                        <input
+                          type="checkbox"
+                          checked={selected.has(c.ply)}
+                          onChange={() => toggleMoment(c.ply)}
+                          className="h-4 w-4 accent-[var(--color-lens-400)]"
+                        />
                         <span className="w-24 shrink-0 font-mono text-sm text-fog-100">{c.label}</span>
                         <ClassificationBadge value={c.classification} />
-                        <span className="truncate text-xs text-fog-500">−{c.win_loss.toFixed(0)}% winning chances</span>
+                        <span className="truncate text-xs text-fog-500">
+                          {t("studio.chanceLost", { percent: `−${fmt.percent(c.win_loss, 0)}` })}
+                        </span>
                       </label>
                     </li>
                   ))}
                 </ul>
               )}
               {config.moments !== null && config.moments.length === 0 && candidates.length > 0 && (
-                <p className="text-xs text-fog-500">Select at least one moment, or switch back to “Most important”.</p>
+                <p className="text-xs text-fog-500">{t("studio.selectOne")}</p>
               )}
             </fieldset>
 
             <fieldset className="flex flex-col gap-3">
-              <legend className="mb-2 text-sm font-medium text-fog-200">Explanations</legend>
+              <legend className="mb-2 text-sm font-medium text-fog-200">{t("studio.explanations")}</legend>
               <Toggle
                 checked={config.explanations}
                 onChange={(v) => set("explanations", v)}
-                label="Show the coach's explanation for each moment"
-                description="Uses an AI explanation only if it passed the engine checks; otherwise the engine-based text."
+                label={t("studio.showCoach")}
+                description={t("studio.showCoachHint")}
               />
               <Toggle
                 checked={config.best_line}
                 onChange={(v) => set("best_line", v)}
-                label="Play the engine's better line"
-                description="After the punishing reply, also show what Stockfish preferred."
+                label={t("studio.bestLine")}
+                description={t("studio.bestLineHint")}
               />
               <Segmented<ExplanationLevel>
-                label="Explanation level"
+                label={t("coach.level")}
                 size="sm"
                 value={config.level}
                 onChange={(v) => set("level", v)}
-                options={[
-                  { value: "beginner", label: "Beginner" },
-                  { value: "intermediate", label: "Intermediate" },
-                  { value: "advanced", label: "Advanced" },
-                ]}
+                options={LEVELS.map((value) => ({ value, label: t(`level.${value}`) }))}
                 className="self-start"
               />
             </fieldset>
 
             <div className="flex flex-col gap-2 border-t border-white/[0.06] pt-5">
-              {start.isError && <InlineError>{errorMessage(start.error)}</InlineError>}
-              <Button type="submit" variant="primary" size="lg" loading={start.isPending} disabled={!canRender} icon={<Clapperboard size={18} aria-hidden />}>
-                Render MP4
+              {start.isError && <InlineError>{errorText(start.error)}</InlineError>}
+              <Button
+                type="submit"
+                variant="primary"
+                size="lg"
+                loading={start.isPending}
+                disabled={!canRender}
+                icon={<Clapperboard size={18} aria-hidden />}
+              >
+                {t("studio.render")}
               </Button>
-              <p className="text-xs text-fog-500">Videos are private to you and kept for a limited time.</p>
+              <p className="text-xs text-fog-500">{t("studio.privacy")}</p>
             </div>
           </form>
 
           <div className="flex flex-col gap-6">
             <section className="card p-5" aria-labelledby="plan-heading">
               <h2 id="plan-heading" className="eyebrow mb-3">
-                What this video will contain
+                {t("studio.planTitle")}
               </h2>
-              {plan.isError ? <InlineError>{errorMessage(plan.error)}</InlineError> : <PlanSummary data={plan.data} pending={plan.isFetching} />}
+              {plan.isError ? (
+                <InlineError>{errorText(plan.error)}</InlineError>
+              ) : (
+                <PlanSummary data={plan.data} pending={plan.isFetching} />
+              )}
             </section>
             <section aria-labelledby="renders-heading" className="flex flex-col gap-3">
               <h2 id="renders-heading" className="eyebrow">
-                Your renders
+                {t("studio.rendersTitle")}
               </h2>
               {videos.isPending ? (
                 <Skeleton className="h-24" />
               ) : videos.isError ? (
                 <ErrorState error={videos.error} onRetry={() => void videos.refetch()} />
               ) : videos.data.length === 0 ? (
-                <p className="text-sm text-fog-400">No videos yet. Choose your options and press “Render MP4”.</p>
+                <p className="text-sm text-fog-400">{t("studio.noRenders")}</p>
               ) : (
                 videos.data.map((v) => <RenderCard key={v.id} video={v} />)
               )}

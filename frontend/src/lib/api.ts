@@ -58,7 +58,8 @@ async function ensureCsrf(refresh = false): Promise<string> {
     csrfRequest = null;
   }
   token = readCookie("csrftoken");
-  if (!token) throw new ApiError(0, "csrf_unavailable", "Could not establish a secure session. Please reload the page.");
+  if (!token)
+    throw new ApiError(0, "csrf_unavailable", "Could not establish a secure session. Please reload the page.");
   return token;
 }
 
@@ -91,7 +92,13 @@ export async function request<T>(method: string, path: string, body?: unknown, s
   const send = async (refreshCsrf: boolean): Promise<Response> => {
     if (UNSAFE.has(method)) headers["X-CSRFToken"] = await ensureCsrf(refreshCsrf);
     try {
-      return await fetch(path, { method, headers, body: payload ?? null, credentials: "same-origin", signal: signal ?? null });
+      return await fetch(path, {
+        method,
+        headers,
+        body: payload ?? null,
+        credentials: "same-origin",
+        signal: signal ?? null,
+      });
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") throw err;
       throw new ApiError(0, "network_error", "Network error — check your connection and try again.");
@@ -140,9 +147,3 @@ export const api = {
   patch: <T>(path: string, body: unknown) => request<T>("PATCH", path, body),
   delete: (path: string) => request<void>("DELETE", path),
 };
-
-export function errorMessage(err: unknown): string {
-  if (err instanceof ApiError) return err.message;
-  if (err instanceof Error) return "Something went wrong. Please try again.";
-  return "Something went wrong.";
-}

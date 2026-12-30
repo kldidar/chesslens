@@ -1,7 +1,7 @@
 # ChessLens — Project State
 
-_Last updated: 2026-12-30 · after **Day 08** of the 54-day roadmap · `main` on GitHub at `9960201`
-(Days 01–07 merged: PR #5 to #9); Day 08 is on the branch `roadmap/day-08`_
+_Last updated: 2026-12-30 · after **Day 09** of the 54-day roadmap · `main` on GitHub at `ab57f34`
+(Days 01–08 merged: PR #5 to #10); Day 09 is on the branch `roadmap/day-09`_
 
 This is the single current status source. The plan and per-day status are in
 [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md), the daily history is in [DAY_LOG.md](DAY_LOG.md), and
@@ -9,11 +9,14 @@ the starting point is recorded in [docs/audits/BASELINE_AUDIT.md](docs/audits/BA
 
 ## Current position
 
-* **Roadmap:** Days 01–08 are **DONE**. **Next: Day 09**, frontend foundation.
+* **Roadmap:** Days 01–09 are **DONE**. **Next: Day 10**, design system implementation.
 * **Distribution intent (owner, 2026-12-23):** a portfolio project published as open source. ChessLens's
   own code is MIT; third-party licences and open legal questions are in `docs/licensing.md` (ADR-0008).
 * **Audience and languages (owner, 2026-12-26):** coaches are a primary audience next to players;
   release 1 ships in English and Russian (ADR-0009). Product facts for design work are in `PRODUCT.md`.
+* **Interface languages (Day 09):** the whole interface is in English and Russian (ADR-0015). The language
+  follows the browser; `?lang=ru` or `?lang=en` in the address picks one and remembers it on the device until
+  Day 11 adds the switch and the account setting. How to add a string: `docs/frontend/FOUNDATION.md` §7.
 * **Visual direction (Day 04):** `docs/design/DESIGN_DIRECTION.md` and ADR-0010. The token values in
   `docs/design/tokens.draft.json` are a tested draft until Day 10 implements them.
 * **Screen layouts and behaviour (Day 05):** `docs/design/SCREEN_MAP.md`, `docs/design/INTERACTION_SPEC.md`
@@ -28,6 +31,7 @@ the starting point is recorded in [docs/audits/BASELINE_AUDIT.md](docs/audits/BA
 | Day | Result | Evidence |
 |---|---|---|
 | 01 | Baseline recorded: environment, structure, checks, UI, findings, gaps per day | `docs/audits/BASELINE_AUDIT.md`, `docs/audits/BASELINE_TEST_REPORT.md` |
+| 09 | The frontend foundation verified (Vite 8, strict TypeScript, lazy routes, route error element, API client, TanStack Query rules, one zustand store) and its gaps closed. Prettier formats the code and CI checks it. A typed message catalogue of our own (664 messages, no new dependency): a misspelt key, a missing value or a missing Russian plural form fails the typecheck, and `chesslens/no-ui-literals` fails a hard-coded string. Every screen moved to it, so the app works fully in Russian; Russian loads as its own 16.8 kB (gzip) chunk before the first paint. Numbers and dates through `Intl` in the reader's locale, evaluations keep the point. API errors are shown by code, never the server's English. Insights sentences are rebuilt from the numbers in the reader's language. The shell shows what part of the server is down, from `/api/health/ready/`. The build fails on an exposed `VITE_*` variable or a secret value in the bundle. Frontend tests 76 → 1,543 (1,329 per-message catalogue checks); the E2E journey passed. | ADR-0015, `docs/frontend/FOUNDATION.md`, `frontend/src/i18n/`, `frontend/tooling/eslint-plugin-chesslens.js`, `frontend/tooling/client-env-guard.ts`, `frontend/src/components/layout/ServiceStatus.tsx`, `frontend/.prettierrc.json` |
 | 08 | The schema documented and tightened. `docs/database/SCHEMA.md` has a diagram generated from the models (a test fails on drift), ownership, deletion and retention, constraints, indexes, copied values with their reasons, measured sizes and the migration rules. BF-2 fixed: a video file is removed when its row goes, by any cascade, once the delete commits; the hourly purge removes older orphans. 25 check constraints, among them the evaluation invariants and "engine-checked only on finished text", which found a real bug on its first run: a re-queued explanation kept presenting its old text as checked. Indexes 63 → 45, tested so every foreign key leads an index and none repeats another. Seven cross-table ownership rules, with `manage.py check_ownership`. Migrations round-tripped in a throwaway database. PGN imports stored at 31% of their size. 39 new backend tests; E2E passed. | ADR-0014, `docs/database/SCHEMA.md`, `backend/tests/test_schema.py`, `backend/tools/schema_diagram.py`, `backend/apps/video_rendering/signals.py`, `backend/apps/common/integrity.py` |
 | 07 | User access made real and tested. Password reset by email, optional (`EMAIL_URL`; 503 without it): a link valid once for one hour, token in the URL fragment, the same answer for every address, at most 3 emails an hour per address, plain-text EN/RU. Password change in Settings; a reset or change ends the other sessions. Rate limits no longer trust a client-chosen `X-Forwarded-For` (R-19), and 10 failures pause sign-in for an address for 15 minutes (R-20). A CSRF failure is JSON `csrf_failed` everywhere (API-4) and the SPA retries once with a fresh token. `__Host-sessionid` with Secure cookies; lower-case email as a DB constraint; a concurrent duplicate sign-up is a 400, not a 500. Every view fetches private objects with `owned_or_404`, and an access matrix checks every route in the contract: anonymous → 401, another user's identifiers → 404 with nothing changed. 117 new backend and 14 frontend tests; the recovery E2E passed against a real worker. | ADR-0013, `backend/apps/users/services.py`, `backend/apps/common/permissions.py`, `backend/tests/test_auth.py`, `backend/tests/test_access_control.py`, `frontend/src/pages/ForgotPasswordPage.tsx`, `frontend/src/pages/ResetPasswordPage.tsx`, `frontend/e2e/account.spec.ts` |
 | 06 | The backend foundation verified (settings from the environment, health probes, error envelope, request-ID logging with secret redaction, CSRF/CORS, owner-scoped views) and its gaps closed: 401 with a challenge for "not signed in" everywhere (API-3), one shape for validation `details` (API-5), every list paginated with the SPA following pages (API-2), no API version in release 1 by decision (API-6). Production settings now refuse to load without `DJANGO_ALLOWED_HOSTS`. 18 new backend tests and 2 frontend tests; the E2E journey passed against a local stack. | ADR-0012, `backend/apps/common/authentication.py`, `backend/apps/common/api.py`, `backend/tests/test_api_conventions.py`, `backend/tests/test_settings_validation.py`, `frontend/src/lib/api.ts`, `docs/api/API_CONTRACT.md` |
@@ -67,7 +71,7 @@ the starting point is recorded in [docs/audits/BASELINE_AUDIT.md](docs/audits/BA
 
 ## In progress
 
-Nothing. Day 08 is closed; Day 09 has not started.
+Nothing. Day 09 is closed; Day 10 has not started.
 
 ## Blocked / decisions needed from the owner
 
@@ -76,8 +80,9 @@ Nothing. Day 08 is closed; Day 09 has not started.
 * **Q3, publishing:** each day's commits are pushed to a `roadmap/…` branch and opened as a pull request,
   so CI runs on GitHub. **Standing approval (owner, 2026-12-30):** once every CI check of a day's pull
   request is green, it is merged without asking again (a merge commit; the branch is kept). A red check is
-  fixed first; nothing is merged red. PR #6 (Days 03–04), PR #7 (Day 05), PR #8 (Day 06) and PR #9
-  (Day 07) were merged this way, as `5fb7eb5`, `1fcf19b`, `79c7409` and `9960201`. The connection to GitHub from this machine is unreliable (refused or TLS resets
+  fixed first; nothing is merged red. PR #6 (Days 03–04), PR #7 (Day 05), PR #8 (Day 06), PR #9
+  (Day 07) and PR #10 (Day 08) were merged this way, as `5fb7eb5`, `1fcf19b`, `79c7409`, `9960201` and
+  `ab57f34`. The connection to GitHub from this machine is unreliable (refused or TLS resets
   at times), so pushes and API calls are retried.
 * **Q4 and the design questions were decided on 2026-12-27** (the owner delegated them): mark B; the
   projector or shared screen is a supported setting, with a Paper pass at 1280×720 in the Day 49 audit;
@@ -97,6 +102,7 @@ Nothing. Day 08 is closed; Day 09 has not started.
 | UI-3 | The F (flip) shortcut tests `event.key`, so it does nothing with a Russian keyboard layout. Found on Day 05 (F-05-2) | Day 28 |
 | D-1/D-2 | **Partly fixed on Day 02:** `ARCHITECTURE.md` corrected, `docs/licensing.md` written, and the dangling `docs/testing.md` reference removed. Still missing: a consolidated `docs/security.md`. | Day 51 / 53 |
 | BF-2 | **Fixed on Day 08 (ADR-0014).** Deleting a game used to leave its MP4 files in storage. Files now follow their rows on every cascade, and the hourly purge removes files orphaned before the fix (the local database had one, from 2026-12-16). | — |
+| I18N-1 | Text written by the server is still English in a Russian interface: DRF field validation messages such as the password rules, coach explanations and their difficulty reason, motif descriptions in a moment, featured-moment kinds in the video studio and the text inside a rendered video (ADR-0015). | Day 11 / 38–39 / 44 |
 | R-21 | The shared engine cache (`PositionEvaluation`) never expires; about 730 bytes per distinct position (Day 08). | Day 25 |
 | API-1 | Contract issue found on Day 03 (details in `docs/api/API_CONTRACT.md` §5): GET probes bypass the probe throttle (R-17). API-2, 3, 5 and 6 were resolved on Day 06 (ADR-0012), API-4 on Day 07 (ADR-0013). | Day 25 |
 | R-16 | A job that is still *queued* when Redis restarts is never recovered (Redis runs without persistence; the reaper only handles *running* jobs). Found on Day 02. | Day 24 |
@@ -105,10 +111,11 @@ Nothing. Day 08 is closed; Day 09 has not started.
 | — | No live LLM call has been made (no API key in this environment); providers are tested with mocked clients | Day 37 / 38 |
 | — | python-chess's engine thread is non-daemon. Scripts using the engine must call `shutdown_engine()`; Celery does this on worker shutdown, and pytest uses a session fixture. | — |
 
-## Test status (2026-12-30, Day 08 working tree)
+## Test status (2026-12-30, Day 09 working tree)
 
 * **Backend:**
-  * 325/325 pytest (real PostgreSQL, Stockfish 17.1 and FFmpeg). The suite includes:
+  * 325/325 pytest on Day 08 (real PostgreSQL, Stockfish 17.1 and FFmpeg); Day 09 changed no backend
+    code, and CI runs the suite on the pull request. The suite includes:
     * a render-twice SHA-256 determinism check of a real MP4;
     * 7 tests for the pip-audit gate;
     * 3 API-contract tests, checked against deliberate mutations of the contract;
@@ -127,14 +134,18 @@ Nothing. Day 08 is closed; Day 09 has not started.
   * ruff and mypy (strict, 97 files) clean, migrations up to date, bandit (`apps config tools`) clean;
   * the dependency audit gate passes, with one accepted finding (R-03).
 * **Frontend:**
-  * 76/76 vitest, including 5 for the licence-notice tooling, 8 for the design tokens (colour maths,
-    alias resolution, all 57 stored checks, a mutation that must fail, the mint-versus-lime margin), 2
-    for `api.getAll` (Day 06), and 14 for the CSRF retry, the reset-link parsing and the three account
-    screens (Day 07);
-  * typecheck, lint and build clean;
+  * 1,543/1,543 vitest in 28 files. 1,329 are per-message catalogue checks (same keys, placeholders and
+    tags in both languages, `{count}` in every Russian plural form, nothing left untranslated). The rest
+    include 5 for the licence-notice tooling, 8 for the design tokens, 2 for `api.getAll` (Day 06), 14 for
+    the CSRF retry, the reset-link parsing and the account screens (Day 07), and from Day 09: the
+    translator, formatters, error mapping, language choice and provider, 21 for the lint rule, 8 for the
+    client environment guard (three of them real builds), 10 for the health check and banner, and Russian
+    renderings of the workspace captions, evaluations and Insights;
+  * typecheck, lint, `format:check` and build clean;
   * `npm audit` (production, high) clean;
   * the build writes `third-party-licenses.txt` (35 packages, all permissive).
-* **E2E:** both specs passed on Day 08 (27.8 s; on Day 07 in 32.1 s) against a local stack: Django, both Celery workers and the
+* **E2E:** on Day 09 the journey passed (22.9 s) and `account.spec.ts` was skipped (no `E2E_MAIL_DIR`).
+  Both specs passed on Day 08 (27.8 s; on Day 07 in 32.1 s) against a local stack: Django, both Celery workers and the
   Vite dev server, because Docker's WSL integration was off. `account.spec.ts` (Day 07) reads the reset
   email the real worker wrote to a folder (`E2E_MAIL_DIR`), and is skipped, saying why, without one. On Day 02 it also passed against the Docker stack,
   which served `/third-party-licenses.txt` and the piece licence files. The journey:
@@ -145,8 +156,8 @@ Nothing. Day 08 is closed; Day 09 has not started.
   5. MP4 render and download;
   6. claim a side, Insights;
   7. public share opened signed-out, then revoked.
-* **CI:** PR #5 (Days 01–02) to PR #9 (Day 07) passed backend, frontend and docker, and were merged as
-  `9597f12`, `5fb7eb5`, `1fcf19b`, `79c7409` and `9960201`.
+* **CI:** PR #5 (Days 01–02) to PR #10 (Day 08) passed backend, frontend and docker, and were merged as
+  `9597f12`, `5fb7eb5`, `1fcf19b`, `79c7409`, `9960201` and `ab57f34`.
 
 ## Environment
 
@@ -175,16 +186,20 @@ Nothing. Day 08 is closed; Day 09 has not started.
 
    In debug, reset emails are printed to the first worker's log. For the account E2E, start that worker
    with `EMAIL_URL=filemail:////absolute/folder` and run Playwright with `E2E_MAIL_DIR=/absolute/folder`.
-4. In `frontend/`, run `npx vite`.
+4. In `frontend/`, run `npx vite`. Open http://127.0.0.1:5173/?lang=ru for the Russian interface
+   (`?lang=en` switches back).
 
 ## Next task
 
-**Day 09 — Frontend foundation.** Goal: a maintainable React and TypeScript app, verified against the
-existing SPA (Vite, strict TypeScript, react-router, TanStack Query, vitest, ESLint).
-* Routing, the API client, environment config, an error boundary, the query and cache strategy, transient
-  UI state, testing, lint and format configuration, route-level lazy loading.
-* Known gaps: no formatter configuration is enforced. The i18n foundation (ADR-0009): a typed EN/RU
-  catalogue, `Intl` formatting, and a mapping from error codes to messages. Evaluations stay notation
-  with a point; accuracy and percentages follow the locale (F-05-3).
-* Deliverables: a working frontend shell connected to the backend health endpoint.
-* Acceptance: typecheck, tests and production build pass; no secrets in client variables.
+**Day 10 — Design system implementation.** Goal: turn the visual direction into reusable UI foundations.
+* Tokens, typography, buttons, fields, menus, tooltips, tabs, panels, dialogs, badges, skeletons, empty and
+  error states, responsive layout primitives; a board theme preview and chart styling; focus states and a
+  reduced-motion policy.
+* Known gaps: primitives exist, but there is no `DESIGN_SYSTEM.md` or gallery, and the video renderer
+  repeats the colours (DUP-1). Implement `docs/design/tokens.draft.json` (both themes, an Appearance
+  setting); Geologica and Literata replace Inter and Fraunces; remove `.eyebrow` and the ★ ✓ glyph icons;
+  the final mark and favicon from draft B. Add `type.lead` (F-05-5) and `layout.studio-moves`;
+  `layout.studio-panel` becomes a minimum (F-05-9). New strings go in the catalogue in both languages.
+* Deliverables: `DESIGN_SYSTEM.md` and a component gallery page.
+* Acceptance: components use shared tokens; keyboard focus and contrast are checked; the system looks
+  cohesive at all three viewport sizes.

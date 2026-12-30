@@ -20,7 +20,8 @@ Read these first, in order: `PROJECT_STATE.md` (current position and next task),
 scripts/dev-services.sh start                 # Postgres :5433 + Redis :6380 (rootless, from .runtime/)
 cd backend && uv run ruff check . && uv run mypy . && uv run pytest
 cd backend && uv run bandit -q -ll -r apps config tools && uv run python tools/pip_audit_gate.py
-cd frontend && npm run typecheck && npm run lint && npm test && npm run build
+cd frontend && npm run typecheck && npm run lint && npm run format:check && npm test && npm run build
+cd frontend && npm run format                  # Prettier writes; CI runs format:check
 docker compose up -d --build                  # full stack on :8000
 cd frontend && E2E_BASE_URL=http://127.0.0.1:8000 npm run e2e
 ```
@@ -50,8 +51,14 @@ cd frontend && E2E_BASE_URL=http://127.0.0.1:8000 npm run e2e
   its access level (`public` or `owner`) there.
 * Design work follows `PRODUCT.md` and `docs/design/DESIGN_DIRECTION.md`. Colour and type values come from
   `docs/design/tokens.draft.json`, whose contrast and colour-vision checks run in `npm test`
-  (`tooling/design-tokens.test.ts`). Change a threshold only with a recorded reason. Release 1 ships in
-  English and Russian (ADR-0009): no hard-coded UI strings in new code from Day 09 on.
+  (`tooling/design-tokens.test.ts`). Change a threshold only with a recorded reason.
+* Release 1 ships in English and Russian (ADR-0009, ADR-0015). Interface text lives only in
+  `frontend/src/i18n/messages/<area>.ts` and `messages/ru/<area>.ts`, used through `useI18n()`;
+  `chesslens/no-ui-literals` fails the lint on a hard-coded string. Show API errors with `errorText()`, never
+  `error.message`. Numbers and dates go through `fmt`; evaluations keep a decimal point. How-to:
+  `docs/frontend/FOUNDATION.md` §7.
+* The browser bundle gets no `VITE_*` variables: the build fails on one that is not allow-listed or looks
+  secret, and on a secret value found in the bundle (`frontend/tooling/client-env-guard.ts`).
 * Screens are built to `docs/design/SCREEN_MAP.md` (layout per breakpoint) and
   `docs/design/INTERACTION_SPEC.md` (keyboard, focus, panels, motion, states). Letter shortcuts test
   `event.code`, not `event.key`, so they work with a Russian keyboard layout. Re-render the prototypes with
