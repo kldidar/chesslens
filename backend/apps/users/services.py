@@ -14,6 +14,7 @@ from django.core.mail import send_mail
 from django.utils.crypto import salted_hmac
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
+from django.utils.translation import gettext, gettext_noop
 
 from apps.common.authentication import LoginPaused
 from apps.common.exceptions import DomainError, ServiceUnavailableError, field_errors
@@ -24,7 +25,7 @@ from .models import User
 logger = logging.getLogger("chesslens.auth")
 
 INVALID_RESET_LINK = "This reset link is invalid or has expired. Request a new one."
-WRONG_CURRENT_PASSWORD = "The current password is incorrect."  # noqa: S105 - a message, not a secret
+WRONG_CURRENT_PASSWORD = gettext_noop("The current password is incorrect.")
 
 
 def normalise_email(email: str) -> str:
@@ -96,7 +97,7 @@ def change_password(user: User, current_password: str, new_password: str) -> Non
         record_login_failure(user.email)
         raise DomainError(
             "Some of the submitted data is invalid.", code="validation_error",
-            details=field_errors(("current_password", WRONG_CURRENT_PASSWORD)),
+            details=field_errors(("current_password", gettext(WRONG_CURRENT_PASSWORD))),
         )
     _validate_new_password(new_password, user, "new_password")
     user.set_password(new_password)
