@@ -19,7 +19,12 @@ export default defineConfig({
         "vite",
         "rolldown",
       ],
-      extras: [{ title: "Chess pieces in /pieces/cburnett/ (separate files, not bundled code)", file: "public/pieces/cburnett/LICENSE.md" }],
+      extras: [
+        {
+          title: "Chess pieces in /pieces/cburnett/ (separate files, not bundled code)",
+          file: "public/pieces/cburnett/LICENSE.md",
+        },
+      ],
     }),
   ],
   server: {

@@ -31,7 +31,9 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
 
   const fieldErrors = mutation.error instanceof ApiError ? mutation.error.fieldErrors : {};
   const generalError =
-    mutation.error && !(mutation.error instanceof ApiError && Object.keys(fieldErrors).length > 0) ? errorMessage(mutation.error) : null;
+    mutation.error && !(mutation.error instanceof ApiError && Object.keys(fieldErrors).length > 0)
+      ? errorMessage(mutation.error)
+      : null;
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -44,7 +46,11 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
   return (
     <AuthCard
       title={isRegister ? "Create your account" : "Welcome back"}
-      lead={isRegister ? "Your games stay private unless you choose to share them." : "Sign in to continue analysing your games."}
+      lead={
+        isRegister
+          ? "Your games stay private unless you choose to share them."
+          : "Sign in to continue analysing your games."
+      }
     >
       {afterReset && !isRegister && (
         <p role="status" className="mt-5 rounded-lg border border-q-best/30 bg-q-best/[0.06] px-3 py-2 text-sm">
@@ -57,7 +63,14 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
             <label htmlFor="display_name" className="mb-1.5 block text-sm font-medium">
               Name <span className="font-normal text-fog-500">(optional)</span>
             </label>
-            <input id="display_name" className="input" autoComplete="nickname" maxLength={80} value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
+            <input
+              id="display_name"
+              className="input"
+              autoComplete="nickname"
+              maxLength={80}
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+            />
             <InlineError>{fieldErrors.display_name}</InlineError>
           </div>
         )}

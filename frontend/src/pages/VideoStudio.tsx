@@ -26,7 +26,17 @@ function useDebounced<T>(value: T, ms: number): T {
   return debounced;
 }
 
-function Field({ label, hint, children, htmlFor }: { label: string; hint?: string; children: ReactNode; htmlFor?: string }) {
+function Field({
+  label,
+  hint,
+  children,
+  htmlFor,
+}: {
+  label: string;
+  hint?: string;
+  children: ReactNode;
+  htmlFor?: string;
+}) {
   return (
     <div className="flex flex-col gap-2">
       {htmlFor ? (
@@ -42,7 +52,17 @@ function Field({ label, hint, children, htmlFor }: { label: string; hint?: strin
   );
 }
 
-function Toggle({ checked, onChange, label, description }: { checked: boolean; onChange: (v: boolean) => void; label: string; description: string }) {
+function Toggle({
+  checked,
+  onChange,
+  label,
+  description,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  label: string;
+  description: string;
+}) {
   const id = useId();
   return (
     <div className="flex items-start gap-3">
@@ -83,7 +103,8 @@ function PlanSummary({ data, pending }: { data: VideoPlanResponse | undefined; p
   const plan = data.plan;
   const notes: string[] = [];
   if (plan.condensed) notes.push("only the moves leading into each moment are played");
-  if (plan.dropped_moments.length) notes.push(`${plan.dropped_moments.length} lower-priority moment(s) left out to fit the length`);
+  if (plan.dropped_moments.length)
+    notes.push(`${plan.dropped_moments.length} lower-priority moment(s) left out to fit the length`);
   return (
     <div className={cn("flex flex-col gap-3 transition-opacity", pending && "opacity-60")} aria-busy={pending}>
       <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
@@ -113,7 +134,9 @@ function PlanSummary({ data, pending }: { data: VideoPlanResponse | undefined; p
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-fog-400">No key moments will be featured — the video replays the game with the evaluation graph.</p>
+        <p className="text-sm text-fog-400">
+          No key moments will be featured — the video replays the game with the evaluation graph.
+        </p>
       )}
     </div>
   );
@@ -152,16 +175,31 @@ export default function VideoStudio() {
       gameId={gameId}
       game={game.data}
       runId={run?.id ?? null}
-      initial={{ ...DEFAULT_CONFIG, theme: me.data?.board_theme ?? "walnut", level: me.data?.explanation_level ?? "intermediate" }}
+      initial={{
+        ...DEFAULT_CONFIG,
+        theme: me.data?.board_theme ?? "walnut",
+        level: me.data?.explanation_level ?? "intermediate",
+      }}
     />
   );
 }
 
-function Studio({ gameId, game: g, runId, initial }: { gameId: string; game: GameDetail; runId: string | null; initial: VideoConfig }) {
+function Studio({
+  gameId,
+  game: g,
+  runId,
+  initial,
+}: {
+  gameId: string;
+  game: GameDetail;
+  runId: string | null;
+  initial: VideoConfig;
+}) {
   const videos = useRunVideos(runId);
   const start = useStartVideo(runId ?? "");
   const [config, setConfig] = useState<VideoConfig>(initial);
-  const set = <K extends keyof VideoConfig>(key: K, value: VideoConfig[K]) => setConfig((c) => ({ ...c, [key]: value }));
+  const set = <K extends keyof VideoConfig>(key: K, value: VideoConfig[K]) =>
+    setConfig((c) => ({ ...c, [key]: value }));
   const debounced = useDebounced(config, 350);
   const plan = useVideoPlan(runId, debounced);
   const candidates = plan.data?.candidates ?? [];
@@ -174,19 +212,30 @@ function Studio({ gameId, game: g, runId, initial }: { gameId: string; game: Gam
     const next = new Set(selected);
     if (next.has(ply)) next.delete(ply);
     else next.add(ply);
-    set("moments", [...next].sort((a, b) => a - b));
+    set(
+      "moments",
+      [...next].sort((a, b) => a - b),
+    );
   }
 
-  const canRender = runId !== null && Boolean(plan.data?.plan) && !plan.data?.error && (config.moments === null || config.moments.length > 0);
+  const canRender =
+    runId !== null &&
+    Boolean(plan.data?.plan) &&
+    !plan.data?.error &&
+    (config.moments === null || config.moments.length > 0);
 
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-5 sm:px-6">
-      <Link to={`/games/${gameId}`} className="mb-2 inline-flex items-center gap-1.5 text-sm text-fog-400 hover:text-fog-100">
+      <Link
+        to={`/games/${gameId}`}
+        className="mb-2 inline-flex items-center gap-1.5 text-sm text-fog-400 hover:text-fog-100"
+      >
         <ArrowLeft size={14} aria-hidden /> Back to analysis
       </Link>
       <h1 className="font-display text-2xl sm:text-3xl">Video studio</h1>
       <p className="mt-1 text-sm text-fog-400">
-        {g.white} vs {g.black} · Renders a real MP4 from the Stockfish analysis: the game, its key moments and the engine's lines.
+        {g.white} vs {g.black} · Renders a real MP4 from the Stockfish analysis: the game, its key moments and the
+        engine's lines.
       </p>
 
       {runId === null ? (
@@ -194,7 +243,11 @@ function Studio({ gameId, game: g, runId, initial }: { gameId: string; game: Gam
           <EmptyState
             icon={<Clapperboard size={28} aria-hidden />}
             title="Analyse the game first"
-            action={<Link to={`/games/${gameId}`} className="text-lens-300 hover:text-lens-200">Open the analysis</Link>}
+            action={
+              <Link to={`/games/${gameId}`} className="text-lens-300 hover:text-lens-200">
+                Open the analysis
+              </Link>
+            }
           >
             Videos are built from a finished engine analysis, so every evaluation and line in them is real.
           </EmptyState>
@@ -225,8 +278,16 @@ function Studio({ gameId, game: g, runId, initial }: { gameId: string; game: Gam
                 value={config.aspect}
                 onChange={(v) => set("aspect", v)}
                 options={[
-                  { value: "landscape", label: <FormatLabel ratio="16:9" size="1920×1080" />, description: "YouTube, desktop" },
-                  { value: "portrait", label: <FormatLabel ratio="9:16" size="1080×1920" />, description: "Shorts, Reels, TikTok" },
+                  {
+                    value: "landscape",
+                    label: <FormatLabel ratio="16:9" size="1920×1080" />,
+                    description: "YouTube, desktop",
+                  },
+                  {
+                    value: "portrait",
+                    label: <FormatLabel ratio="9:16" size="1080×1920" />,
+                    description: "Shorts, Reels, TikTok",
+                  },
                   { value: "square", label: <FormatLabel ratio="1:1" size="1080×1080" />, description: "Feeds" },
                 ]}
               />
@@ -277,7 +338,10 @@ function Studio({ gameId, game: g, runId, initial }: { gameId: string; game: Gam
                   ]}
                 />
               </Field>
-              <Field label={`Target length: ${formatDuration(config.target_duration)}`} hint={`Up to ${formatDuration(maxDuration)}. Longer games are condensed to fit.`}>
+              <Field
+                label={`Target length: ${formatDuration(config.target_duration)}`}
+                hint={`Up to ${formatDuration(maxDuration)}. Longer games are condensed to fit.`}
+              >
                 <input
                   type="range"
                   min={20}
@@ -305,7 +369,10 @@ function Studio({ gameId, game: g, runId, initial }: { gameId: string; game: Gam
                 className="self-start"
               />
               {config.moments === null ? (
-                <Field label={`Feature up to ${config.max_moments} moment${config.max_moments === 1 ? "" : "s"}`} hint="Ranked by severity, then by how much winning chance was lost.">
+                <Field
+                  label={`Feature up to ${config.max_moments} moment${config.max_moments === 1 ? "" : "s"}`}
+                  hint="Ranked by severity, then by how much winning chance was lost."
+                >
                   <input
                     type="range"
                     min={0}
@@ -317,13 +384,20 @@ function Studio({ gameId, game: g, runId, initial }: { gameId: string; game: Gam
                   />
                 </Field>
               ) : candidates.length === 0 ? (
-                <p className="text-sm text-fog-400">The engine found no inaccuracies, mistakes or blunders to feature in this game.</p>
+                <p className="text-sm text-fog-400">
+                  The engine found no inaccuracies, mistakes or blunders to feature in this game.
+                </p>
               ) : (
                 <ul className="flex max-h-64 flex-col gap-1 overflow-y-auto pr-1" aria-label="Moments to feature">
                   {candidates.map((c) => (
                     <li key={c.ply}>
                       <label className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-white/[0.04]">
-                        <input type="checkbox" checked={selected.has(c.ply)} onChange={() => toggleMoment(c.ply)} className="h-4 w-4 accent-[var(--color-lens-400)]" />
+                        <input
+                          type="checkbox"
+                          checked={selected.has(c.ply)}
+                          onChange={() => toggleMoment(c.ply)}
+                          className="h-4 w-4 accent-[var(--color-lens-400)]"
+                        />
                         <span className="w-24 shrink-0 font-mono text-sm text-fog-100">{c.label}</span>
                         <ClassificationBadge value={c.classification} />
                         <span className="truncate text-xs text-fog-500">−{c.win_loss.toFixed(0)}% winning chances</span>
@@ -367,7 +441,14 @@ function Studio({ gameId, game: g, runId, initial }: { gameId: string; game: Gam
 
             <div className="flex flex-col gap-2 border-t border-white/[0.06] pt-5">
               {start.isError && <InlineError>{errorMessage(start.error)}</InlineError>}
-              <Button type="submit" variant="primary" size="lg" loading={start.isPending} disabled={!canRender} icon={<Clapperboard size={18} aria-hidden />}>
+              <Button
+                type="submit"
+                variant="primary"
+                size="lg"
+                loading={start.isPending}
+                disabled={!canRender}
+                icon={<Clapperboard size={18} aria-hidden />}
+              >
                 Render MP4
               </Button>
               <p className="text-xs text-fog-500">Videos are private to you and kept for a limited time.</p>
@@ -379,7 +460,11 @@ function Studio({ gameId, game: g, runId, initial }: { gameId: string; game: Gam
               <h2 id="plan-heading" className="eyebrow mb-3">
                 What this video will contain
               </h2>
-              {plan.isError ? <InlineError>{errorMessage(plan.error)}</InlineError> : <PlanSummary data={plan.data} pending={plan.isFetching} />}
+              {plan.isError ? (
+                <InlineError>{errorMessage(plan.error)}</InlineError>
+              ) : (
+                <PlanSummary data={plan.data} pending={plan.isFetching} />
+              )}
             </section>
             <section aria-labelledby="renders-heading" className="flex flex-col gap-3">
               <h2 id="renders-heading" className="eyebrow">

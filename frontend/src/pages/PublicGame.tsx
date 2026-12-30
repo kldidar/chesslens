@@ -121,7 +121,11 @@ function SharedGame({ token, data }: { token: string; data: PublicShare }) {
   const explanations = data.explanations.filter((e) => e.ply === ply && e.content);
   const sans = game.moves.map((m) => m.san);
 
-  const subtitle = [game.event && game.event !== "?" ? game.event : null, formatPgnDate(game.date), game.opening || game.eco || null]
+  const subtitle = [
+    game.event && game.event !== "?" ? game.event : null,
+    formatPgnDate(game.date),
+    game.opening || game.eco || null,
+  ]
     .filter(Boolean)
     .join(" · ");
 
@@ -219,14 +223,28 @@ function SharedGame({ token, data }: { token: string; data: PublicShare }) {
         </div>
 
         <div className="flex min-w-0 flex-col gap-4">
-          {currentMove && <MomentPanel move={currentMove} before={positions.get(ply - 1)} after={positions.get(ply)} initialFen={game.initial_fen} />}
+          {currentMove && (
+            <MomentPanel
+              move={currentMove}
+              before={positions.get(ply - 1)}
+              after={positions.get(ply)}
+              initialFen={game.initial_fen}
+            />
+          )}
           {explanations.length > 0 && <SharedCoach key={ply} explanations={explanations} />}
 
           <section className="card p-3" aria-labelledby="moves-heading">
             <h2 id="moves-heading" className="eyebrow mb-2 px-1">
               Moves
             </h2>
-            <MoveList moves={game.moves} initialFen={game.initial_fen} analysis={moves} ply={ply} onSelect={ws.goTo} result={game.result} />
+            <MoveList
+              moves={game.moves}
+              initialFen={game.initial_fen}
+              analysis={moves}
+              ply={ply}
+              onSelect={ws.goTo}
+              result={game.result}
+            />
           </section>
 
           <EnginePanel
@@ -265,7 +283,11 @@ export default function PublicGame() {
               </Link>
             </div>
           ) : (
-            <ErrorState error={shared.error} title="This shared game could not be loaded" onRetry={() => void shared.refetch()} />
+            <ErrorState
+              error={shared.error}
+              title="This shared game could not be loaded"
+              onRetry={() => void shared.refetch()}
+            />
           )}
         </div>
       </Shell>

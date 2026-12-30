@@ -65,5 +65,8 @@ export function motifLabel(motif: string): string {
 
 /** Moves the coach can explain: errors, plus mates and wins that were missed or allowed. */
 export function isExplainable(move: { classification: Classification; flags: readonly string[] }): boolean {
-  return isError(move.classification) || move.flags.some((f) => f === "missed_mate" || f === "missed_opportunity" || f === "allowed_mate");
+  return (
+    isError(move.classification) ||
+    move.flags.some((f) => f === "missed_mate" || f === "missed_opportunity" || f === "allowed_mate")
+  );
 }

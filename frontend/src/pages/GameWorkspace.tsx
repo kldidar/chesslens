@@ -72,13 +72,19 @@ export default function GameWorkspace() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameData?.id, reset]);
 
-  const positions = useMemo(() => new Map<number, PositionReport>((report.data?.positions ?? []).map((p) => [p.ply, p])), [report.data]);
-  const moves = useMemo(() => new Map<number, MoveReport>((report.data?.moves ?? []).map((m) => [m.ply, m])), [report.data]);
+  const positions = useMemo(
+    () => new Map<number, PositionReport>((report.data?.positions ?? []).map((p) => [p.ply, p])),
+    [report.data],
+  );
+  const moves = useMemo(
+    () => new Map<number, MoveReport>((report.data?.moves ?? []).map((m) => [m.ply, m])),
+    [report.data],
+  );
 
   const exploreFen = explorationFen(ws.exploration);
   const probe = useProbe(exploreFen);
   const probeResult = probe.data;
-  const probeBest = probeResult?.status === "completed" ? probeResult.lines[0]?.moves_uci[0] ?? null : null;
+  const probeBest = probeResult?.status === "completed" ? (probeResult.lines[0]?.moves_uci[0] ?? null) : null;
 
   if (game.isPending) return <PageLoader label="Loading game…" />;
   if (game.isError || !gameData) {
@@ -109,7 +115,11 @@ export default function GameWorkspace() {
   if (ws.exploration) barEval = probeResult?.status === "completed" ? probeResult.eval : null;
 
   const date = formatPgnDate(gameData.date);
-  const subtitle = [gameData.event && gameData.event !== "?" ? gameData.event : null, date, gameData.opening || gameData.eco || null]
+  const subtitle = [
+    gameData.event && gameData.event !== "?" ? gameData.event : null,
+    date,
+    gameData.opening || gameData.eco || null,
+  ]
     .filter(Boolean)
     .join(" · ");
 
@@ -117,7 +127,10 @@ export default function GameWorkspace() {
     <div className="mx-auto max-w-[1440px] px-4 py-5 sm:px-6">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <Link to="/dashboard" className="mb-2 inline-flex items-center gap-1.5 text-sm text-fog-400 hover:text-fog-100">
+          <Link
+            to="/dashboard"
+            className="mb-2 inline-flex items-center gap-1.5 text-sm text-fog-400 hover:text-fog-100"
+          >
             <ArrowLeft size={14} aria-hidden /> All games
           </Link>
           <h1 className="font-display text-2xl leading-tight sm:text-3xl">
@@ -162,14 +175,26 @@ export default function GameWorkspace() {
             <div className="card flex flex-wrap items-center gap-3 border-lens-400/30 p-3 text-sm" role="status">
               <Compass size={16} className="text-lens-400" aria-hidden />
               <span className="text-fog-300">
-                Exploring from {ws.exploration.fromPly === 0 ? "the start" : `${moveNumberLabel(ws.exploration.fromPly, gameData.initial_fen)} ${sans[ws.exploration.fromPly - 1]}`}:
+                Exploring from{" "}
+                {ws.exploration.fromPly === 0
+                  ? "the start"
+                  : `${moveNumberLabel(ws.exploration.fromPly, gameData.initial_fen)} ${sans[ws.exploration.fromPly - 1]}`}
+                :
               </span>
               <span className="font-mono text-fog-100">{ws.exploration.moves.map((m) => m.san).join(" ")}</span>
               <div className="ml-auto flex gap-1">
-                <button type="button" onClick={ws.undoExplore} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-fog-300 hover:bg-white/[0.06]">
+                <button
+                  type="button"
+                  onClick={ws.undoExplore}
+                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-fog-300 hover:bg-white/[0.06]"
+                >
                   <Undo2 size={14} aria-hidden /> Undo
                 </button>
-                <button type="button" onClick={ws.exitExploration} className="rounded-lg px-2 py-1 text-lens-300 hover:bg-white/[0.06]">
+                <button
+                  type="button"
+                  onClick={ws.exitExploration}
+                  className="rounded-lg px-2 py-1 text-lens-300 hover:bg-white/[0.06]"
+                >
                   Back to game (Esc)
                 </button>
               </div>
@@ -177,7 +202,11 @@ export default function GameWorkspace() {
           )}
 
           <div className="mx-auto flex w-full max-w-[min(100%,calc(100dvh-210px))] gap-2 sm:gap-3">
-            <EvalBar evaluation={barEval} orientation={ws.orientation} pending={Boolean(ws.exploration) && probeResult?.status !== "completed"} />
+            <EvalBar
+              evaluation={barEval}
+              orientation={ws.orientation}
+              pending={Boolean(ws.exploration) && probeResult?.status !== "completed"}
+            />
             <div className="min-w-0 flex-1">
               <ChessBoard
                 id="workspace"
@@ -188,11 +217,7 @@ export default function GameWorkspace() {
                 squareStyles={deco.squareStyles}
                 caption={deco.caption}
                 onMove={(move) =>
-                  ws.explore(
-                    ws.exploration?.fromPly ?? shownPly,
-                    ws.exploration?.baseFen ?? deco.fen,
-                    move,
-                  )
+                  ws.explore(ws.exploration?.fromPly ?? shownPly, ws.exploration?.baseFen ?? deco.fen, move)
                 }
               />
             </div>
@@ -227,7 +252,9 @@ export default function GameWorkspace() {
               <Skeleton className="h-[148px]" />
             ) : (
               <div className="grid h-[148px] place-items-center rounded-xl bg-ink-700/50 text-sm text-fog-500">
-                {active ? "The graph appears when the analysis finishes." : "Analyse the game to draw its evaluation graph."}
+                {active
+                  ? "The graph appears when the analysis finishes."
+                  : "Analyse the game to draw its evaluation graph."}
               </div>
             )}
             {report.isError && <p className="mt-2 text-sm text-q-blunder">{errorMessage(report.error)}</p>}
@@ -257,7 +284,12 @@ export default function GameWorkspace() {
           )}
 
           {currentMove && !ws.exploration && (
-            <MomentPanel move={currentMove} before={positions.get(ply - 1)} after={positions.get(ply)} initialFen={gameData.initial_fen} />
+            <MomentPanel
+              move={currentMove}
+              before={positions.get(ply - 1)}
+              after={positions.get(ply)}
+              initialFen={gameData.initial_fen}
+            />
           )}
 
           {currentMove && !ws.exploration && completed && isExplainable(currentMove) && (
@@ -268,14 +300,33 @@ export default function GameWorkspace() {
             <h2 id="moves-heading" className="eyebrow mb-2 px-1">
               Moves
             </h2>
-            <MoveList moves={gameData.moves} initialFen={gameData.initial_fen} analysis={moves} ply={ply} onSelect={ws.goTo} result={gameData.result} />
+            <MoveList
+              moves={gameData.moves}
+              initialFen={gameData.initial_fen}
+              analysis={moves}
+              ply={ply}
+              onSelect={ws.goTo}
+              result={gameData.result}
+            />
           </section>
 
           <EnginePanel
             fen={deco.fen}
             engine={ws.exploration ? undefined : report.data?.engine}
-            lines={ws.exploration ? (probeResult?.status === "completed" ? probeResult.lines : null) : (shownPosition?.lines ?? null)}
-            terminal={ws.exploration ? (probeResult?.status === "completed" ? probeResult.terminal : null) : shownPosition?.terminal}
+            lines={
+              ws.exploration
+                ? probeResult?.status === "completed"
+                  ? probeResult.lines
+                  : null
+                : (shownPosition?.lines ?? null)
+            }
+            terminal={
+              ws.exploration
+                ? probeResult?.status === "completed"
+                  ? probeResult.terminal
+                  : null
+                : shownPosition?.terminal
+            }
             probe={ws.exploration ? { result: probeResult, loading: probe.isPending } : undefined}
             probeError={ws.exploration && probe.isError ? errorMessage(probe.error) : null}
             emptyHint={

@@ -45,9 +45,15 @@ export function ShareLinkRow({
   }
 
   return (
-    <li data-testid="share-link" className={cn("rounded-xl border border-white/[0.07] p-3", link.expired && "opacity-60")}>
+    <li
+      data-testid="share-link"
+      className={cn("rounded-xl border border-white/[0.07] p-3", link.expired && "opacity-60")}
+    >
       {showGame && (
-        <Link to={`/games/${link.game_id}`} className="mb-1.5 block truncate text-sm font-medium text-fog-100 hover:text-lens-300">
+        <Link
+          to={`/games/${link.game_id}`}
+          className="mb-1.5 block truncate text-sm font-medium text-fog-100 hover:text-lens-300"
+        >
           {link.game_title}
         </Link>
       )}
@@ -59,7 +65,12 @@ export function ShareLinkRow({
           onFocus={(e) => e.currentTarget.select()}
           className="h-8 min-w-0 flex-1 basis-56 rounded-lg border border-white/10 bg-ink-900/60 px-2.5 font-mono text-xs text-fog-200"
         />
-        <Button size="sm" variant="secondary" onClick={() => void copy()} icon={copied ? <Check className="h-3.5 w-3.5" aria-hidden /> : <Copy className="h-3.5 w-3.5" aria-hidden />}>
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => void copy()}
+          icon={copied ? <Check className="h-3.5 w-3.5" aria-hidden /> : <Copy className="h-3.5 w-3.5" aria-hidden />}
+        >
           {copied ? "Copied" : "Copy"}
         </Button>
         <a
@@ -71,7 +82,13 @@ export function ShareLinkRow({
         >
           <ExternalLink className="h-3.5 w-3.5" aria-hidden />
         </a>
-        <Button size="sm" variant="danger" loading={revoking} onClick={onRevoke} icon={<Link2Off className="h-3.5 w-3.5" aria-hidden />}>
+        <Button
+          size="sm"
+          variant="danger"
+          loading={revoking}
+          onClick={onRevoke}
+          icon={<Link2Off className="h-3.5 w-3.5" aria-hidden />}
+        >
           Turn off
         </Button>
       </div>

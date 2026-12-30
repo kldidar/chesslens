@@ -3,23 +3,46 @@ import { CLASSIFICATION, ERROR_PLURAL } from "../../lib/classification";
 import { cn } from "../../lib/format";
 import type { AnalysisSummary, MoveReport, Side } from "../../lib/types";
 
-function SideCard({ side, name, summary, highlight }: { side: Side; name: string; summary: AnalysisSummary[Side]; highlight: boolean }) {
+function SideCard({
+  side,
+  name,
+  summary,
+  highlight,
+}: {
+  side: Side;
+  name: string;
+  summary: AnalysisSummary[Side];
+  highlight: boolean;
+}) {
   return (
-    <div className={cn("rounded-xl border p-3", highlight ? "border-lens-400/30 bg-lens-400/[0.04]" : "border-white/[0.06] bg-white/[0.02]")}>
+    <div
+      className={cn(
+        "rounded-xl border p-3",
+        highlight ? "border-lens-400/30 bg-lens-400/[0.04]" : "border-white/[0.06] bg-white/[0.02]",
+      )}
+    >
       <div className="flex items-center gap-2">
-        <span className={cn("h-3 w-3 rounded-full ring-1 ring-white/20", side === "white" ? "bg-fog-100" : "bg-ink-950")} aria-hidden />
+        <span
+          className={cn("h-3 w-3 rounded-full ring-1 ring-white/20", side === "white" ? "bg-fog-100" : "bg-ink-950")}
+          aria-hidden
+        />
         <span className="truncate text-sm font-medium" title={name}>
           {name}
         </span>
       </div>
       <div className="mt-2 flex items-end gap-4">
         <div>
-          <p className="font-display text-3xl leading-none tabular">{summary.accuracy !== null ? summary.accuracy.toFixed(1) : "–"}</p>
+          <p className="font-display text-3xl leading-none tabular">
+            {summary.accuracy !== null ? summary.accuracy.toFixed(1) : "–"}
+          </p>
           <p className="mt-1 text-[11px] text-fog-500">accuracy</p>
         </div>
         <div>
           <p className="font-mono text-lg leading-none tabular text-fog-200">{summary.acpl ?? "–"}</p>
-          <p className="mt-1 text-[11px] text-fog-500" title={`Average centipawn loss over ${summary.acpl_sample} moves with centipawn scores`}>
+          <p
+            className="mt-1 text-[11px] text-fog-500"
+            title={`Average centipawn loss over ${summary.acpl_sample} moves with centipawn scores`}
+          >
             avg cp loss
           </p>
         </div>

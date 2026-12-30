@@ -30,12 +30,18 @@ export function PhaseBreakdown({ phases }: { phases: PlayerReport["phases"] }) {
             <div className="relative mt-1.5 h-3" aria-hidden>
               <div className="absolute inset-y-1 left-0 right-0 rounded-full bg-white/[0.04]" />
               {value !== null && value > 0 && (
-                <div className="absolute inset-y-0 left-0 rounded-r-[4px] bg-q-mistake" style={{ width: scale(value) }} />
+                <div
+                  className="absolute inset-y-0 left-0 rounded-r-[4px] bg-q-mistake"
+                  style={{ width: scale(value) }}
+                />
               )}
               {p.serious_interval && (
                 <div
                   className="absolute top-1/2 h-px -translate-y-1/2 bg-fog-300"
-                  style={{ left: scale(p.serious_interval[0]), width: `calc(${scale(p.serious_interval[1])} - ${scale(p.serious_interval[0])})` }}
+                  style={{
+                    left: scale(p.serious_interval[0]),
+                    width: `calc(${scale(p.serious_interval[1])} - ${scale(p.serious_interval[0])})`,
+                  }}
                 />
               )}
             </div>
@@ -44,7 +50,8 @@ export function PhaseBreakdown({ phases }: { phases: PlayerReport["phases"] }) {
               {p.accuracy !== null && <> · accuracy {p.accuracy.toFixed(1)}</>}
               {p.serious_interval && (
                 <>
-                  {" "}· 95 % range {p.serious_interval[0].toFixed(1)}–{p.serious_interval[1].toFixed(1)}
+                  {" "}
+                  · 95 % range {p.serious_interval[0].toFixed(1)}–{p.serious_interval[1].toFixed(1)}
                 </>
               )}
             </p>

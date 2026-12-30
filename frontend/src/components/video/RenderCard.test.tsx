@@ -15,8 +15,17 @@ function video(overrides: Partial<VideoRender> = {}): VideoRender {
     stage: "rendering",
     progress: { frames_done: 300, frames_total: 1200, percent: 25 },
     config: {
-      aspect: "square", title: "Opera recap", theme: "walnut", speed: "fast", orientation: "auto", moments: null,
-      max_moments: 4, target_duration: 90, explanations: true, best_line: true, level: "intermediate",
+      aspect: "square",
+      title: "Opera recap",
+      theme: "walnut",
+      speed: "fast",
+      orientation: "auto",
+      moments: null,
+      max_moments: 4,
+      target_duration: 90,
+      explanations: true,
+      best_line: true,
+      level: "intermediate",
     },
     plan: { moments: [30] },
     width: 1080,
@@ -59,8 +68,12 @@ describe("RenderCard", () => {
   it("offers an inline player and a download link once completed", () => {
     const { container } = setup(
       video({
-        status: "completed", stage: "done", progress: { frames_done: 1200, frames_total: 1200, percent: 100 },
-        file_size: 1_758_604, file_url: "/api/videos/v1/file/", download_url: "/api/videos/v1/file/?download=1",
+        status: "completed",
+        stage: "done",
+        progress: { frames_done: 1200, frames_total: 1200, percent: 100 },
+        file_size: 1_758_604,
+        file_url: "/api/videos/v1/file/",
+        download_url: "/api/videos/v1/file/?download=1",
         expires_at: "2027-01-15T07:00:00Z",
       }),
     );

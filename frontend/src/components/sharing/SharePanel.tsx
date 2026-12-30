@@ -15,7 +15,8 @@ const EXPIRY: { value: string; label: string }[] = [
   { value: "30", label: "After 30 days" },
 ];
 
-const FIELD = "h-9 w-full rounded-lg border border-white/10 bg-ink-900/60 px-2.5 text-sm text-fog-100 disabled:opacity-50";
+const FIELD =
+  "h-9 w-full rounded-lg border border-white/10 bg-ink-900/60 px-2.5 text-sm text-fog-100 disabled:opacity-50";
 
 /** Create and manage public links for one analysed game. Games stay private until a link is made. */
 export function SharePanel({ gameId, runId, onClose }: { gameId: string; runId: string; onClose: () => void }) {
@@ -58,11 +59,14 @@ export function SharePanel({ gameId, runId, onClose }: { gameId: string; runId: 
       </div>
       <p className="mt-1.5 max-w-3xl text-sm text-fog-400">
         Your games are private. A link lets anyone who has it see this game, its Stockfish analysis and the coach
-        explanations already saved for it, read-only. Nothing else in your account is visible, and you can turn the
-        link off at any time.
+        explanations already saved for it, read-only. Nothing else in your account is visible, and you can turn the link
+        off at any time.
       </p>
 
-      <form onSubmit={onSubmit} className="mt-4 grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-[auto_1fr_1fr_auto]">
+      <form
+        onSubmit={onSubmit}
+        className="mt-4 grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-[auto_1fr_1fr_auto]"
+      >
         <label className="flex items-start gap-2 text-sm text-fog-200 lg:pb-2">
           <input
             type="checkbox"
@@ -111,7 +115,9 @@ export function SharePanel({ gameId, runId, onClose }: { gameId: string; runId: 
         </Button>
       </form>
       {hideNames && finished.length > 0 && (
-        <p className="mt-2 text-xs text-fog-500">Videos show the players' names, so they can't be attached while names are hidden.</p>
+        <p className="mt-2 text-xs text-fog-500">
+          Videos show the players' names, so they can't be attached while names are hidden.
+        </p>
       )}
       {create.isError && <InlineError>{errorMessage(create.error)}</InlineError>}
       {revoke.isError && <InlineError>{errorMessage(revoke.error)}</InlineError>}

@@ -26,7 +26,10 @@ describe("win percentage", () => {
   });
 
   it("converts to the mover's perspective", () => {
-    expect(moverWinPercent({ cp: 300, mate: null, winner: null }, "black")).toBeCloseTo(100 - winPercentFromCp(300), 10);
+    expect(moverWinPercent({ cp: 300, mate: null, winner: null }, "black")).toBeCloseTo(
+      100 - winPercentFromCp(300),
+      10,
+    );
   });
 });
 
@@ -62,7 +65,11 @@ describe("chess helpers", () => {
   });
 
   it("numbers engine lines from their start position", () => {
-    expect(numberedLine(blackToMove, ["e5", "Nf3", "Nc6"]).map((x) => `${x.label ?? ""}${x.san}`)).toEqual(["1…e5", "2.Nf3", "Nc6"]);
+    expect(numberedLine(blackToMove, ["e5", "Nf3", "Nc6"]).map((x) => `${x.label ?? ""}${x.san}`)).toEqual([
+      "1…e5",
+      "2.Nf3",
+      "Nc6",
+    ]);
   });
 
   it("accepts only legal moves and auto-promotes to a queen", () => {

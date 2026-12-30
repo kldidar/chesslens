@@ -25,7 +25,10 @@ function SettingsForm({ user }: { user: User }) {
     update.mutate(
       {
         display_name: displayName.trim(),
-        player_aliases: aliases.split(/[,\n]/).map((a) => a.trim()).filter(Boolean),
+        player_aliases: aliases
+          .split(/[,\n]/)
+          .map((a) => a.trim())
+          .filter(Boolean),
         explanation_level: level,
         board_theme: theme,
       },
@@ -41,7 +44,13 @@ function SettingsForm({ user }: { user: User }) {
           <label htmlFor="display_name" className="mb-1.5 block text-sm font-medium">
             Display name
           </label>
-          <input id="display_name" className="input" maxLength={80} value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
+          <input
+            id="display_name"
+            className="input"
+            maxLength={80}
+            value={displayName}
+            onChange={(e) => setDisplayName(e.target.value)}
+          />
           <InlineError>{fieldErrors.display_name}</InlineError>
         </div>
         <div>
@@ -123,7 +132,9 @@ function SettingsForm({ user }: { user: User }) {
             <Check size={15} aria-hidden /> Saved
           </span>
         )}
-        {update.error && Object.keys(fieldErrors).length === 0 && <InlineError>{errorMessage(update.error)}</InlineError>}
+        {update.error && Object.keys(fieldErrors).length === 0 && (
+          <InlineError>{errorMessage(update.error)}</InlineError>
+        )}
       </div>
     </form>
   );

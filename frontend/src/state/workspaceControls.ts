@@ -11,7 +11,8 @@ function isTypingTarget(target: EventTarget | null): boolean {
 export function useWorkspaceKeys() {
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || isTypingTarget(event.target)) return;
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || isTypingTarget(event.target))
+        return;
       const ws = useWorkspace.getState();
       const actions: Record<string, () => void> = {
         ArrowLeft: ws.prev,

@@ -2,7 +2,19 @@ import { ArrowUpDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Pa
 import type { ReactNode } from "react";
 import { useWorkspace } from "../../state/workspace";
 
-function Control({ label, shortcut, onClick, disabled, children }: { label: string; shortcut: string; onClick: () => void; disabled?: boolean; children: ReactNode }) {
+function Control({
+  label,
+  shortcut,
+  onClick,
+  disabled,
+  children,
+}: {
+  label: string;
+  shortcut: string;
+  onClick: () => void;
+  disabled?: boolean;
+  children: ReactNode;
+}) {
   return (
     <button
       type="button"
@@ -27,10 +39,20 @@ export function BoardControls() {
       <Control label="First move" shortcut="Home" onClick={first} disabled={atStart}>
         <ChevronsLeft size={20} aria-hidden />
       </Control>
-      <Control label={exploration ? "Undo exploration move" : "Previous move"} shortcut="ArrowLeft" onClick={prev} disabled={atStart}>
+      <Control
+        label={exploration ? "Undo exploration move" : "Previous move"}
+        shortcut="ArrowLeft"
+        onClick={prev}
+        disabled={atStart}
+      >
         <ChevronLeft size={20} aria-hidden />
       </Control>
-      <Control label={autoplay ? "Pause" : "Play through the game"} shortcut="Space" onClick={() => setAutoplay(!autoplay)} disabled={maxPly === 0}>
+      <Control
+        label={autoplay ? "Pause" : "Play through the game"}
+        shortcut="Space"
+        onClick={() => setAutoplay(!autoplay)}
+        disabled={maxPly === 0}
+      >
         {autoplay ? <Pause size={18} aria-hidden /> : <Play size={18} aria-hidden />}
       </Control>
       <Control label="Next move" shortcut="ArrowRight" onClick={next} disabled={atEnd}>

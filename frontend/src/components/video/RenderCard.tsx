@@ -55,8 +55,10 @@ export function RenderCard({ video, showGameLink = false }: { video: VideoRender
           <div className="min-w-0 flex-1">
             <h3 className="truncate font-medium text-fog-100">{title}</h3>
             <p className="text-xs text-fog-500">
-              {ASPECT_LABEL[video.config.aspect]} · {video.width}×{video.height} · {formatDuration(video.duration_seconds)}
-              {moments != null ? ` · ${moments} key moment${moments === 1 ? "" : "s"}` : ""} · {formatRelative(video.created_at)}
+              {ASPECT_LABEL[video.config.aspect]} · {video.width}×{video.height} ·{" "}
+              {formatDuration(video.duration_seconds)}
+              {moments != null ? ` · ${moments} key moment${moments === 1 ? "" : "s"}` : ""} ·{" "}
+              {formatRelative(video.created_at)}
             </p>
           </div>
           <StatusBadge video={video} />
@@ -100,7 +102,13 @@ export function RenderCard({ video, showGameLink = false }: { video: VideoRender
           )}
           <div className="ml-auto flex gap-1">
             {active ? (
-              <Button size="sm" variant="ghost" loading={cancel.isPending} onClick={() => cancel.mutate(video.id)} icon={<X size={14} aria-hidden />}>
+              <Button
+                size="sm"
+                variant="ghost"
+                loading={cancel.isPending}
+                onClick={() => cancel.mutate(video.id)}
+                icon={<X size={14} aria-hidden />}
+              >
                 Cancel
               </Button>
             ) : (
@@ -118,7 +126,9 @@ export function RenderCard({ video, showGameLink = false }: { video: VideoRender
           </div>
         </div>
         {video.status === "completed" && video.expires_at && !video.expired && (
-          <p className="text-xs text-fog-500">Private to you · kept until {new Date(video.expires_at).toLocaleDateString()}</p>
+          <p className="text-xs text-fog-500">
+            Private to you · kept until {new Date(video.expires_at).toLocaleDateString()}
+          </p>
         )}
       </div>
     </article>

@@ -23,7 +23,11 @@ export default function VideosPage() {
           <EmptyState
             icon={<Clapperboard size={28} aria-hidden />}
             title="No videos yet"
-            action={<Link to="/dashboard" className="text-lens-300 hover:text-lens-200">Pick a game</Link>}
+            action={
+              <Link to="/dashboard" className="text-lens-300 hover:text-lens-200">
+                Pick a game
+              </Link>
+            }
           >
             Open an analysed game and choose “Create video” to render an MP4 of its key moments.
           </EmptyState>

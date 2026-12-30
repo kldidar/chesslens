@@ -35,7 +35,16 @@ export interface ChessBoardProps {
   caption?: string;
 }
 
-export function ChessBoard({ id, fen, orientation, theme = "ivory", arrows = [], squareStyles = {}, onMove, caption }: ChessBoardProps) {
+export function ChessBoard({
+  id,
+  fen,
+  orientation,
+  theme = "ivory",
+  arrows = [],
+  squareStyles = {},
+  onMove,
+  caption,
+}: ChessBoardProps) {
   const [selected, setSelected] = useState<string | null>(null);
   const colours = BOARD_THEMES[theme];
   const reduced = useReducedMotion() ?? false;
@@ -49,7 +58,10 @@ export function ChessBoard({ id, fen, orientation, theme = "ivory", arrows = [],
 
   const styles = useMemo(() => {
     if (!selected) return squareStyles;
-    return { ...squareStyles, [selected]: { ...squareStyles[selected], boxShadow: "inset 0 0 0 3px rgba(239,192,98,0.9)" } };
+    return {
+      ...squareStyles,
+      [selected]: { ...squareStyles[selected], boxShadow: "inset 0 0 0 3px rgba(239,192,98,0.9)" },
+    };
   }, [selected, squareStyles]);
 
   function attempt(from: string, to: string): boolean {

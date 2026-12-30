@@ -15,7 +15,17 @@ import type { InsightsLast, PlayerReport, Side } from "../lib/types";
 
 type ColorChoice = "all" | Side;
 
-function Section({ title, description, children, className }: { title: string; description?: ReactNode; children: ReactNode; className?: string }) {
+function Section({
+  title,
+  description,
+  children,
+  className,
+}: {
+  title: string;
+  description?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
   const id = `insights-${title.toLowerCase().replace(/[^a-z]+/g, "-")}`;
   return (
     <section aria-labelledby={id} className={className}>
@@ -46,19 +56,19 @@ function SampleNotice({ report }: { report: PlayerReport }) {
       <Info size={18} className="mt-0.5 shrink-0 text-lens-300" aria-hidden />
       <div className="space-y-1.5 text-fog-300">
         <p className="text-fog-100">
-          Based on <strong>{sample.games}</strong> analysed game{sample.games === 1 ? "" : "s"} ({sample.moves} of your moves, forced moves
-          left out). Only your side of each game counts.
+          Based on <strong>{sample.games}</strong> analysed game{sample.games === 1 ? "" : "s"} ({sample.moves} of your
+          moves, forced moves left out). Only your side of each game counts.
         </p>
         {!sample.enough_for_patterns && (
           <p>
-            With fewer than {sample.pattern_min_games} games everything below is an <strong>observation</strong>: one game is not enough
-            to tell a habit from a one-off.
+            With fewer than {sample.pattern_min_games} games everything below is an <strong>observation</strong>: one
+            game is not enough to tell a habit from a one-off.
           </p>
         )}
         {sideUnknown > 0 && (
           <p>
-            {sideUnknown} analysed game{sideUnknown === 1 ? " is" : "s are"} not included because your side is unknown. Add the names you
-            play under in{" "}
+            {sideUnknown} analysed game{sideUnknown === 1 ? " is" : "s are"} not included because your side is unknown.
+            Add the names you play under in{" "}
             <Link to="/settings" className="text-lens-300 hover:text-lens-200">
               Settings
             </Link>
@@ -80,19 +90,27 @@ function Methodology({ report }: { report: PlayerReport }) {
     <details className="card p-4 text-sm text-fog-300">
       <summary className="cursor-pointer font-medium text-fog-100">How these numbers are computed</summary>
       <ul className="mt-3 list-disc space-y-1.5 pl-5">
-        <li>Only Stockfish data from the latest completed analysis of each game, and only your moves. Nothing is estimated.</li>
-        <li>Accuracy per game is the mean per-move accuracy (the same number the game page shows); the average is over games.</li>
         <li>
-          A category becomes a <strong>pattern</strong> only with at least {report.sample.pattern_min_games} games, occurrences in at
-          least 3 different games, and a 95 % Wilson interval for the share of affected games whose lower bound is 20 % or more.
-          Everything else is an <strong>observation</strong>.
+          Only Stockfish data from the latest completed analysis of each game, and only your moves. Nothing is
+          estimated.
         </li>
         <li>
-          A <strong>trend</strong> needs at least {report.trend.min_games} games and a least-squares slope whose 95 % confidence interval
-          excludes zero.
+          Accuracy per game is the mean per-move accuracy (the same number the game page shows); the average is over
+          games.
+        </li>
+        <li>
+          A category becomes a <strong>pattern</strong> only with at least {report.sample.pattern_min_games} games,
+          occurrences in at least 3 different games, and a 95 % Wilson interval for the share of affected games whose
+          lower bound is 20 % or more. Everything else is an <strong>observation</strong>.
+        </li>
+        <li>
+          A <strong>trend</strong> needs at least {report.trend.min_games} games and a least-squares slope whose 95 %
+          confidence interval excludes zero.
         </li>
         <li>Rates are per 100 non-forced moves. Intervals show how uncertain a rate is with this many moves.</li>
-        <li>Patterns describe your analysed games, not your strength in general; more games make them more reliable.</li>
+        <li>
+          Patterns describe your analysed games, not your strength in general; more games make them more reliable.
+        </li>
       </ul>
     </details>
   );
@@ -153,7 +171,9 @@ function Report({ report }: { report: PlayerReport }) {
         description="Ranked by how consistently each issue appears across your games. Each suggestion links to the moves behind it."
       >
         {report.priorities.length === 0 ? (
-          <p className="card p-4 text-sm text-fog-300">No mistakes or blunders in the analysed games, so there is nothing to prioritise yet.</p>
+          <p className="card p-4 text-sm text-fog-300">
+            No mistakes or blunders in the analysed games, so there is nothing to prioritise yet.
+          </p>
         ) : (
           <ol className="grid grid-cols-1 gap-4 lg:grid-cols-3">
             {report.priorities.map((p, i) => (
@@ -180,14 +200,20 @@ function Report({ report }: { report: PlayerReport }) {
             <AccuracyTimeline timeline={report.timeline} trend={report.trend} mean={report.accuracy.mean} />
           </div>
         </Section>
-        <Section title="Mistakes by phase" description="Mistakes and blunders per 100 of your moves in each phase. The thin line is the 95 % range.">
+        <Section
+          title="Mistakes by phase"
+          description="Mistakes and blunders per 100 of your moves in each phase. The thin line is the 95 % range."
+        >
           <div className="card p-4">
             <PhaseBreakdown phases={report.phases} />
           </div>
         </Section>
       </div>
 
-      <Section title="Mistake categories" description="What kind of errors you make. One move can fall into more than one category.">
+      <Section
+        title="Mistake categories"
+        description="What kind of errors you make. One move can fall into more than one category."
+      >
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {measured.map((c) => (
             <CategoryCard key={c.key} category={c} />
@@ -199,17 +225,32 @@ function Report({ report }: { report: PlayerReport }) {
       </Section>
 
       {report.openings.length > 0 && (
-        <Section title="Openings" description="Your most frequent openings in the analysed games. A handful of games per opening says little on its own.">
+        <Section
+          title="Openings"
+          description="Your most frequent openings in the analysed games. A handful of games per opening says little on its own."
+        >
           <div className="card overflow-x-auto">
             <table className="w-full min-w-[36rem] text-left text-sm whitespace-nowrap">
               <thead className="text-xs text-fog-500">
                 <tr>
-                  <th scope="col" className="px-4 py-2.5 font-medium">Opening</th>
-                  <th scope="col" className="px-4 py-2.5 font-medium">Side</th>
-                  <th scope="col" className="px-4 py-2.5 text-right font-medium">Games</th>
-                  <th scope="col" className="px-4 py-2.5 text-right font-medium">W–D–L</th>
-                  <th scope="col" className="px-4 py-2.5 text-right font-medium">{PHASE_LABEL.opening} accuracy</th>
-                  <th scope="col" className="px-4 py-2.5 text-right font-medium">Opening mistakes</th>
+                  <th scope="col" className="px-4 py-2.5 font-medium">
+                    Opening
+                  </th>
+                  <th scope="col" className="px-4 py-2.5 font-medium">
+                    Side
+                  </th>
+                  <th scope="col" className="px-4 py-2.5 text-right font-medium">
+                    Games
+                  </th>
+                  <th scope="col" className="px-4 py-2.5 text-right font-medium">
+                    W–D–L
+                  </th>
+                  <th scope="col" className="px-4 py-2.5 text-right font-medium">
+                    {PHASE_LABEL.opening} accuracy
+                  </th>
+                  <th scope="col" className="px-4 py-2.5 text-right font-medium">
+                    Opening mistakes
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -217,7 +258,9 @@ function Report({ report }: { report: PlayerReport }) {
                   <tr key={`${o.opening}-${o.color}`} className="border-t border-white/[0.05]">
                     <td className="px-4 py-2.5">
                       <span className="text-fog-100">{o.opening}</span>
-                      {o.eco && !o.opening.startsWith("ECO") && <span className="ml-2 font-mono text-xs text-fog-500">{o.eco}</span>}
+                      {o.eco && !o.opening.startsWith("ECO") && (
+                        <span className="ml-2 font-mono text-xs text-fog-500">{o.eco}</span>
+                      )}
                     </td>
                     <td className="px-4 py-2.5 capitalize text-fog-300">{o.color}</td>
                     <td className="px-4 py-2.5 text-right tabular">{o.games}</td>
@@ -253,7 +296,9 @@ export default function InsightsPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl sm:text-3xl">Insights</h1>
-          <p className="mt-1 text-sm text-fog-400">How you play across your analysed games, from Stockfish data only.</p>
+          <p className="mt-1 text-sm text-fog-400">
+            How you play across your analysed games, from Stockfish data only.
+          </p>
         </div>
         <div className={cn("flex flex-wrap gap-3", insights.isFetching && "opacity-70")}>
           <Segmented<ColorChoice>
@@ -308,11 +353,14 @@ export default function InsightsPage() {
           >
             {sideUnknown > 0 ? (
               <>
-                {sideUnknown} analysed game{sideUnknown === 1 ? " is" : "s are"} waiting for your side to be known. Add the names you play
-                under in Settings, or choose your side on each game page.
+                {sideUnknown} analysed game{sideUnknown === 1 ? " is" : "s are"} waiting for your side to be known. Add
+                the names you play under in Settings, or choose your side on each game page.
               </>
             ) : (
-              <>Insights are built from your analysed games. Import a few games, analyse them, and they will show up here.</>
+              <>
+                Insights are built from your analysed games. Import a few games, analyse them, and they will show up
+                here.
+              </>
             )}
           </EmptyState>
         ) : report ? (

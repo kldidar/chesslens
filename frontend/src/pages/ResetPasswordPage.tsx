@@ -32,7 +32,12 @@ export default function ResetPasswordPage() {
   const [password, setPassword] = useState("");
 
   if (!link) {
-    return <RequestNewLink title="This link is incomplete" lead="Open the link from the email again, or ask for a new one." />;
+    return (
+      <RequestNewLink
+        title="This link is incomplete"
+        lead="Open the link from the email again, or ask for a new one."
+      />
+    );
   }
   if (confirm.error instanceof ApiError && confirm.error.code === "invalid_reset_link") {
     return <RequestNewLink title="This link no longer works" lead={confirm.error.message} />;
@@ -51,7 +56,10 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <AuthCard title="Choose a new password" lead="You will sign in with it afterwards. Every device signed in to your account is signed out.">
+    <AuthCard
+      title="Choose a new password"
+      lead="You will sign in with it afterwards. Every device signed in to your account is signed out."
+    >
       <form className="mt-6 space-y-4" onSubmit={onSubmit} noValidate>
         <div>
           <label htmlFor="new-password" className="mb-1.5 block text-sm font-medium">

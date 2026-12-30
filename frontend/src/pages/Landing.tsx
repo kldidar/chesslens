@@ -43,7 +43,11 @@ const FEATURES = [
 
 const STEPS = [
   { n: "01", title: "Import", body: "Paste a PGN or drop a file from Lichess, Chess.com or any chess program." },
-  { n: "02", title: "Analyse", body: "Stockfish evaluates each position. Progress is real, and you can cancel any time." },
+  {
+    n: "02",
+    title: "Analyse",
+    body: "Stockfish evaluates each position. Progress is real, and you can cancel any time.",
+  },
   { n: "03", title: "Understand", body: "Jump between key moments, compare lines and learn why a move mattered." },
 ];
 
@@ -52,7 +56,13 @@ export default function Landing() {
   const reduce = useReducedMotion();
   const signedIn = Boolean(me.data);
   const rise = (delay: number) =>
-    reduce ? {} : { initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.6, delay, ease: [0.16, 1, 0.3, 1] as const } };
+    reduce
+      ? {}
+      : {
+          initial: { opacity: 0, y: 16 },
+          animate: { opacity: 1, y: 0 },
+          transition: { duration: 0.6, delay, ease: [0.16, 1, 0.3, 1] as const },
+        };
 
   return (
     <div className="min-h-dvh">
@@ -82,14 +92,17 @@ export default function Landing() {
             <motion.p {...rise(0)} className="eyebrow text-lens-400">
               Chess game analysis
             </motion.p>
-            <motion.h1 {...rise(0.05)} className="mt-4 font-display text-5xl leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
+            <motion.h1
+              {...rise(0.05)}
+              className="mt-4 font-display text-5xl leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl"
+            >
               See beyond
               <br />
               <span className="text-lens-400">the moves.</span>
             </motion.h1>
             <motion.p {...rise(0.12)} className="mt-6 max-w-xl text-lg leading-relaxed text-fog-300">
-              ChessLens turns a PGN into an engine-verified story of your game: where it turned, what you missed, and what the
-              strongest continuation really was.
+              ChessLens turns a PGN into an engine-verified story of your game: where it turned, what you missed, and
+              what the strongest continuation really was.
             </motion.p>
             <motion.div {...rise(0.18)} className="mt-8 flex flex-wrap gap-3">
               <ButtonLink to={signedIn ? "/import" : "/register"} variant="primary" size="lg">
@@ -101,7 +114,9 @@ export default function Landing() {
                 </ButtonLink>
               )}
             </motion.div>
-            <p className="mt-6 text-sm text-fog-500">Free and private by default. Nothing is shared unless you choose to.</p>
+            <p className="mt-6 text-sm text-fog-500">
+              Free and private by default. Nothing is shared unless you choose to.
+            </p>
           </div>
 
           <motion.figure
@@ -110,7 +125,10 @@ export default function Landing() {
             transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
             className="relative mx-auto w-full max-w-[520px]"
           >
-            <div className="absolute -inset-6 -z-10 rounded-[2rem] bg-[radial-gradient(closest-side,rgb(226_166_59/0.18),transparent)]" aria-hidden />
+            <div
+              className="absolute -inset-6 -z-10 rounded-[2rem] bg-[radial-gradient(closest-side,rgb(226_166_59/0.18),transparent)]"
+              aria-hidden
+            />
             <div className="card p-3 sm:p-4">
               <ChessBoard
                 id="landing"
@@ -118,13 +136,20 @@ export default function Landing() {
                 orientation="white"
                 theme="walnut"
                 arrows={[{ startSquare: "d1", endSquare: "d8", color: "rgba(63, 191, 143, 0.85)" }]}
-                squareStyles={{ e8: { backgroundImage: "radial-gradient(circle, rgba(239,79,86,0.9) 0%, rgba(239,79,86,0.4) 45%, transparent 75%)" } }}
+                squareStyles={{
+                  e8: {
+                    backgroundImage:
+                      "radial-gradient(circle, rgba(239,79,86,0.9) 0%, rgba(239,79,86,0.4) 45%, transparent 75%)",
+                  },
+                }}
               />
               <figcaption className="mt-3 flex items-center justify-between px-1 text-sm">
                 <span className="text-fog-300">
                   Morphy, Paris 1858 · <span className="font-mono text-fog-100">17. Rd8#</span>
                 </span>
-                <span className="rounded-full bg-q-best/10 px-2 py-0.5 text-xs font-semibold text-q-best">Checkmate</span>
+                <span className="rounded-full bg-q-best/10 px-2 py-0.5 text-xs font-semibold text-q-best">
+                  Checkmate
+                </span>
               </figcaption>
             </div>
           </motion.figure>
@@ -143,7 +168,9 @@ export default function Landing() {
         </section>
 
         <section className="mx-auto max-w-6xl px-5 py-20 sm:px-8">
-          <h2 className="max-w-2xl font-display text-4xl leading-tight">Built for players who want the truth about their games.</h2>
+          <h2 className="max-w-2xl font-display text-4xl leading-tight">
+            Built for players who want the truth about their games.
+          </h2>
           <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {FEATURES.map(({ icon: Icon, title, body }) => (
               <li key={title} className="card p-6">

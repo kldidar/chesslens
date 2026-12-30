@@ -31,8 +31,20 @@ export function EvalGraph({ positions, moves, sans, initialFen, ply, onSeek }: E
   const maxPly = Math.max(1, positions.length - 1);
 
   const data = useMemo(() => positions.map((p) => ({ ply: p.ply, win: whiteWinPercent(p.eval), pos: p })), [positions]);
-  const x = useMemo(() => scaleLinear().domain([0, maxPly]).range([PAD_X, Math.max(PAD_X + 1, width - PAD_X)]), [maxPly, width]);
-  const y = useMemo(() => scaleLinear().domain([0, 100]).range([HEIGHT - PAD_Y, PAD_Y]), []);
+  const x = useMemo(
+    () =>
+      scaleLinear()
+        .domain([0, maxPly])
+        .range([PAD_X, Math.max(PAD_X + 1, width - PAD_X)]),
+    [maxPly, width],
+  );
+  const y = useMemo(
+    () =>
+      scaleLinear()
+        .domain([0, 100])
+        .range([HEIGHT - PAD_Y, PAD_Y]),
+    [],
+  );
 
   const paths = useMemo(() => {
     const areaGen = area<(typeof data)[number]>()
@@ -57,7 +69,14 @@ export function EvalGraph({ positions, moves, sans, initialFen, ply, onSeek }: E
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const map: Record<string, number> = { ArrowLeft: ply - 1, ArrowRight: ply + 1, Home: 0, End: maxPly, PageUp: ply - 10, PageDown: ply + 10 };
+    const map: Record<string, number> = {
+      ArrowLeft: ply - 1,
+      ArrowRight: ply + 1,
+      Home: 0,
+      End: maxPly,
+      PageUp: ply - 10,
+      PageDown: ply + 10,
+    };
     const target = map[event.key];
     if (target === undefined) return;
     event.preventDefault();
@@ -131,7 +150,9 @@ export function EvalGraph({ positions, moves, sans, initialFen, ply, onSeek }: E
               />
             );
           })}
-          {data[ply] && <circle cx={x(ply)} cy={y(data[ply].win)} r={5} fill="#efc062" stroke="#0c0e13" strokeWidth={2} />}
+          {data[ply] && (
+            <circle cx={x(ply)} cy={y(data[ply].win)} r={5} fill="#efc062" stroke="#0c0e13" strokeWidth={2} />
+          )}
 
           <rect
             x={0}

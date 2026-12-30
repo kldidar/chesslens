@@ -68,7 +68,9 @@ export function MomentPanel({
       {!playedBest && move.best && (
         <div className="mt-3 rounded-lg border border-q-best/20 bg-q-best/[0.06] p-3">
           <p className="text-xs font-semibold text-q-best">Engine preferred {move.best.san}</p>
-          {bestLine && before && <LineChips fen={before.fen} sans={bestLine.moves_san} max={8} className="mt-1 block" />}
+          {bestLine && before && (
+            <LineChips fen={before.fen} sans={bestLine.moves_san} max={8} className="mt-1 block" />
+          )}
         </div>
       )}
       {error && reply && after && !after.terminal && (
@@ -82,7 +84,10 @@ export function MomentPanel({
         <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Move flags">
           {move.flags.map((flag) => (
             <li key={flag}>
-              <Badge tone={flag === "only_move" ? "good" : flag === "critical" || flag === "swing" ? "lens" : "bad"} title={FLAG_LABEL[flag].description}>
+              <Badge
+                tone={flag === "only_move" ? "good" : flag === "critical" || flag === "swing" ? "lens" : "bad"}
+                title={FLAG_LABEL[flag].description}
+              >
                 {FLAG_LABEL[flag].label}
               </Badge>
             </li>
@@ -121,7 +126,14 @@ export function MomentPanel({
       )}
 
       <div className="mt-4">
-        <Segmented label="Show on board" size="sm" value={view} onChange={setView} options={viewOptions} className="w-full" />
+        <Segmented
+          label="Show on board"
+          size="sm"
+          value={view}
+          onChange={setView}
+          options={viewOptions}
+          className="w-full"
+        />
       </div>
       <p className="mt-2 text-[11px] text-fog-500">
         Source: Stockfish{move.played_eval_source === "multipv" ? " (same search as the best move)" : ""} · accuracy{" "}

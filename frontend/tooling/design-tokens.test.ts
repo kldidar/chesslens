@@ -58,9 +58,15 @@ describe("tokens.draft.json", () => {
   });
 
   it("declares checks for both themes and the board", () => {
-    const referenced = [...checks.contrast.flatMap((c) => [c.fg, ...c.on]), ...checks.distinct.flatMap((d) => [d.a, d.b])];
+    const referenced = [
+      ...checks.contrast.flatMap((c) => [c.fg, ...c.on]),
+      ...checks.distinct.flatMap((d) => [d.a, d.b]),
+    ];
     for (const scope of ["color.graphite.", "color.paper.", "color.board."]) {
-      expect(referenced.some((p) => p.startsWith(scope)), scope).toBe(true);
+      expect(
+        referenced.some((p) => p.startsWith(scope)),
+        scope,
+      ).toBe(true);
     }
   });
 

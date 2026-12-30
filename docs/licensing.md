@@ -103,7 +103,7 @@ separately installable libraries, which those licenses allow for software under 
 These are not distributed, except that the small runtime helpers Vite and Rolldown inject into the bundle
 (MIT) are listed in the browser notices:
 * pytest, ruff, mypy, django-stubs, bandit, pip-audit;
-* TypeScript, ESLint, Vite, Rolldown, Tailwind CSS, Vitest, Testing Library, jsdom;
+* TypeScript, ESLint, Prettier, Vite, Rolldown, Tailwind CSS, Vitest, Testing Library, jsdom;
 * Playwright (Apache-2.0).
 
 ## Evaluated and not used

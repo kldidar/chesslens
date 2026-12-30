@@ -17,7 +17,9 @@ test.skip(!mailDir, "Set E2E_MAIL_DIR to the folder the worker writes emails to 
 
 /** Django writes the body as quoted-printable when lines are long, as they are with the link. */
 function decodeQuotedPrintable(text: string): string {
-  return text.replace(/=\r?\n/g, "").replace(/=([0-9A-F]{2})/g, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)));
+  return text
+    .replace(/=\r?\n/g, "")
+    .replace(/=([0-9A-F]{2})/g, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)));
 }
 
 async function resetLinkFor(email: string, since: number): Promise<URL> {

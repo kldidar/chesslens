@@ -8,40 +8,145 @@ import InsightsPage from "./InsightsPage";
 
 function category(key: string, label: string, overrides: Partial<InsightCategory> = {}): InsightCategory {
   return {
-    key, label, definition: `${label} definition.`, measured: true, evidence: "none", advice: `${label} advice.`,
-    summary: "Not seen in 1 analysed game.", occurrences: 0, games_with: 0, games_applicable: 1, moves_applicable: 7,
-    per_100_moves: 0, share_of_games: 0, share_interval: null, examples: [], ...overrides,
+    key,
+    label,
+    definition: `${label} definition.`,
+    measured: true,
+    evidence: "none",
+    advice: `${label} advice.`,
+    summary: "Not seen in 1 analysed game.",
+    occurrences: 0,
+    games_with: 0,
+    games_applicable: 1,
+    moves_applicable: 7,
+    per_100_moves: 0,
+    share_of_games: 0,
+    share_interval: null,
+    examples: [],
+    ...overrides,
   };
 }
 
-const EXAMPLE = { game_id: "g1", game_title: "Alice vs Bob", ply: 7, san: "Nxe5", classification: "blunder" as const, phase: "opening" };
+const EXAMPLE = {
+  game_id: "g1",
+  game_title: "Alice vs Bob",
+  ply: 7,
+  san: "Nxe5",
+  classification: "blunder" as const,
+  phase: "opening",
+};
 
 function report(overrides: Partial<PlayerReport> = {}): PlayerReport {
   const tactics = category("tactics_allowed", "Walking into tactics", {
-    evidence: "observation", occurrences: 1, games_with: 1, per_100_moves: 14.3,
+    evidence: "observation",
+    occurrences: 1,
+    games_with: 1,
+    per_100_moves: 14.3,
     summary: "Seen in 1 of 1 game. That is too few games to tell a habit from a one-off; at least 5 are needed.",
     examples: [EXAMPLE],
   });
   return {
     filters: { color: null, last: null },
-    sample: { games: 1, moves: 7, excluded: { side_unknown: 2, not_analysed: 0 }, pattern_min_games: 5, trend_min_games: 8, enough_for_patterns: false },
+    sample: {
+      games: 1,
+      moves: 7,
+      excluded: { side_unknown: 2, not_analysed: 0 },
+      pattern_min_games: 5,
+      trend_min_games: 8,
+      enough_for_patterns: false,
+    },
     accuracy: { mean: 61.2, min: 61.2, max: 61.2 },
     results: { win: 0, draw: 0, loss: 1, unfinished: 0 },
-    errors: { counts: { inaccuracy: 1, mistake: 0, blunder: 1 }, per_100_moves: { inaccuracy: 14.3, mistake: 0, blunder: 14.3 } },
+    errors: {
+      counts: { inaccuracy: 1, mistake: 0, blunder: 1 },
+      per_100_moves: { inaccuracy: 14.3, mistake: 0, blunder: 14.3 },
+    },
     phases: [
-      { phase: "opening", games: 1, moves: 7, accuracy: 61.2, counts: { inaccuracy: 1, mistake: 0, blunder: 1 }, serious_per_100_moves: 14.3, serious_interval: [2.6, 51.3] },
-      { phase: "middlegame", games: 0, moves: 0, accuracy: null, counts: { inaccuracy: 0, mistake: 0, blunder: 0 }, serious_per_100_moves: null, serious_interval: null },
-      { phase: "endgame", games: 0, moves: 0, accuracy: null, counts: { inaccuracy: 0, mistake: 0, blunder: 0 }, serious_per_100_moves: null, serious_interval: null },
+      {
+        phase: "opening",
+        games: 1,
+        moves: 7,
+        accuracy: 61.2,
+        counts: { inaccuracy: 1, mistake: 0, blunder: 1 },
+        serious_per_100_moves: 14.3,
+        serious_interval: [2.6, 51.3],
+      },
+      {
+        phase: "middlegame",
+        games: 0,
+        moves: 0,
+        accuracy: null,
+        counts: { inaccuracy: 0, mistake: 0, blunder: 0 },
+        serious_per_100_moves: null,
+        serious_interval: null,
+      },
+      {
+        phase: "endgame",
+        games: 0,
+        moves: 0,
+        accuracy: null,
+        counts: { inaccuracy: 0, mistake: 0, blunder: 0 },
+        serious_per_100_moves: null,
+        serious_interval: null,
+      },
     ],
-    timeline: [{ game_id: "g1", title: "Alice vs Bob", date: "2024-03-09", date_source: "played", color: "white", outcome: "loss", accuracy: 61.2, serious_errors: 1, moves: 7 }],
-    trend: { status: "insufficient_data", games: 1, min_games: 8, slope_per_game: null, interval: null, summary: "A trend needs at least 8 analysed games; you have 1." },
-    openings: [{ opening: "Italian Game", eco: "C50", color: "white", games: 1, results: { win: 0, draw: 0, loss: 1 }, opening_accuracy: 61.2, opening_serious_errors: 1, game_ids: ["g1"] }],
+    timeline: [
+      {
+        game_id: "g1",
+        title: "Alice vs Bob",
+        date: "2024-03-09",
+        date_source: "played",
+        color: "white",
+        outcome: "loss",
+        accuracy: 61.2,
+        serious_errors: 1,
+        moves: 7,
+      },
+    ],
+    trend: {
+      status: "insufficient_data",
+      games: 1,
+      min_games: 8,
+      slope_per_game: null,
+      interval: null,
+      summary: "A trend needs at least 8 analysed games; you have 1.",
+    },
+    openings: [
+      {
+        opening: "Italian Game",
+        eco: "C50",
+        color: "white",
+        games: 1,
+        results: { win: 0, draw: 0, loss: 1 },
+        opening_accuracy: 61.2,
+        opening_serious_errors: 1,
+        game_ids: ["g1"],
+      },
+    ],
     categories: [
       tactics,
-      category("endgame_errors", "Endgame mistakes", { games_applicable: 0, summary: "No analysed game gave a chance to measure this yet." }),
-      { key: "piece_coordination", label: "Piece coordination", definition: "ChessLens has no reliable detector for piece coordination yet.", measured: false, evidence: "not_measured" },
+      category("endgame_errors", "Endgame mistakes", {
+        games_applicable: 0,
+        summary: "No analysed game gave a chance to measure this yet.",
+      }),
+      {
+        key: "piece_coordination",
+        label: "Piece coordination",
+        definition: "ChessLens has no reliable detector for piece coordination yet.",
+        measured: false,
+        evidence: "not_measured",
+      },
     ],
-    priorities: [{ key: "tactics_allowed", label: "Walking into tactics", evidence: "observation", summary: tactics.summary ?? "", advice: "Walking into tactics advice.", examples: [EXAMPLE] }],
+    priorities: [
+      {
+        key: "tactics_allowed",
+        label: "Walking into tactics",
+        evidence: "observation",
+        summary: tactics.summary ?? "",
+        advice: "Walking into tactics advice.",
+        examples: [EXAMPLE],
+      },
+    ],
     ...overrides,
   };
 }
@@ -115,7 +220,9 @@ describe("InsightsPage", () => {
 
   it("explains what to do when no game can be counted yet", async () => {
     const base = report();
-    setup(() => report({ sample: { ...base.sample, games: 0, moves: 0, excluded: { side_unknown: 3, not_analysed: 1 } } }));
+    setup(() =>
+      report({ sample: { ...base.sample, games: 0, moves: 0, excluded: { side_unknown: 3, not_analysed: 1 } } }),
+    );
     expect(await screen.findByText("No analysed games yet")).toBeInTheDocument();
     expect(screen.getByText(/3 analysed games are waiting for your side to be known/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Add your player names" })).toHaveAttribute("href", "/settings");

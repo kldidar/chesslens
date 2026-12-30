@@ -31,8 +31,9 @@ export default function ForgotPasswordPage() {
         <div role="status" className="mt-6 space-y-3 text-sm">
           <p className="font-medium">Check your inbox.</p>
           <p className="text-fog-400">
-            If an account uses <span className="font-medium text-fog-200">{email.trim()}</span>, an email with a reset link is on its
-            way. The link works once, for one hour. Nothing after a few minutes? Check the spam folder, or request a new link.
+            If an account uses <span className="font-medium text-fog-200">{email.trim()}</span>, an email with a reset
+            link is on its way. The link works once, for one hour. Nothing after a few minutes? Check the spam folder,
+            or request a new link.
           </p>
           <button type="button" className="font-medium text-lens-300 hover:text-lens-400" onClick={() => reset.reset()}>
             Use another address

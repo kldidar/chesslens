@@ -16,13 +16,13 @@ function AnalysisBadge({ game }: { game: GameSummary }) {
     const side = game.user_color;
     const acc = side ? run.summary?.[side].accuracy : null;
     return (
-      <Badge tone="good">
-        Analysed{acc !== null && acc !== undefined ? ` · ${acc.toFixed(1)}% accuracy` : ""}
-      </Badge>
+      <Badge tone="good">Analysed{acc !== null && acc !== undefined ? ` · ${acc.toFixed(1)}% accuracy` : ""}</Badge>
     );
   }
   if (run.status === "running" || run.status === "queued") {
-    return <Badge tone="lens">{run.status === "queued" ? "Queued" : `Analysing ${Math.round(run.progress * 100)}%`}</Badge>;
+    return (
+      <Badge tone="lens">{run.status === "queued" ? "Queued" : `Analysing ${Math.round(run.progress * 100)}%`}</Badge>
+    );
   }
   return <Badge tone={run.status === "failed" ? "bad" : "neutral"}>{JOB_STATUS_LABEL[run.status]}</Badge>;
 }
@@ -45,7 +45,12 @@ function GameRow({ game }: { game: GameSummary }) {
             {game.black_elo ? <span className="text-fog-500"> {game.black_elo}</span> : null}
           </p>
           <p className="mt-0.5 truncate text-sm text-fog-400">
-            {[game.event && game.event !== "?" ? game.event : null, date, game.opening || game.eco || null, `${Math.ceil(game.ply_count / 2)} moves`]
+            {[
+              game.event && game.event !== "?" ? game.event : null,
+              date,
+              game.opening || game.eco || null,
+              `${Math.ceil(game.ply_count / 2)} moves`,
+            ]
               .filter(Boolean)
               .join(" · ")}
           </p>
@@ -62,7 +67,8 @@ function GameRow({ game }: { game: GameSummary }) {
         title="Delete game"
         disabled={del.isPending}
         onClick={() => {
-          if (window.confirm(`Delete ${game.white} vs ${game.black}? Its analysis will be deleted too.`)) del.mutate(game.id);
+          if (window.confirm(`Delete ${game.white} vs ${game.black}? Its analysis will be deleted too.`))
+            del.mutate(game.id);
         }}
         className="absolute top-4 right-3 grid h-8 w-8 place-items-center rounded-lg text-fog-500 opacity-60 transition hover:bg-q-blunder/10 hover:text-q-blunder group-hover:opacity-100 focus-visible:opacity-100 sm:top-1/2 sm:-translate-y-1/2"
       >
@@ -93,7 +99,11 @@ export default function Dashboard() {
       </div>
 
       <div className="relative mb-5">
-        <Search size={16} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-fog-500" aria-hidden />
+        <Search
+          size={16}
+          className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-fog-500"
+          aria-hidden
+        />
         <label htmlFor="game-search" className="sr-only">
           Search games
         </label>

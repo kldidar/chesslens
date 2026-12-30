@@ -10,9 +10,13 @@ import { Segmented } from "../ui/Segmented";
 
 function PresetPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const presets = usePresets();
-  const options = (presets.data ?? [{ name: "quick", label: "Quick" }, { name: "standard", label: "Standard" }, { name: "deep", label: "Deep" }]).map(
-    (p) => ({ value: p.name, label: p.label, description: "description" in p ? p.description : undefined }),
-  );
+  const options = (
+    presets.data ?? [
+      { name: "quick", label: "Quick" },
+      { name: "standard", label: "Standard" },
+      { name: "deep", label: "Deep" },
+    ]
+  ).map((p) => ({ value: p.name, label: p.label, description: "description" in p ? p.description : undefined }));
   const selected = presets.data?.find((p) => p.name === value);
   return (
     <div>
@@ -23,7 +27,17 @@ function PresetPicker({ value, onChange }: { value: string; onChange: (v: string
 }
 
 /** Start / follow / cancel / retry an engine analysis. Progress shown is the server's real count. */
-export function AnalysisLauncher({ gameId, active, completed, latest }: { gameId: string; active: AnalysisBrief | null; completed: AnalysisBrief | null; latest: AnalysisBrief | null }) {
+export function AnalysisLauncher({
+  gameId,
+  active,
+  completed,
+  latest,
+}: {
+  gameId: string;
+  active: AnalysisBrief | null;
+  completed: AnalysisBrief | null;
+  latest: AnalysisBrief | null;
+}) {
   const start = useStartAnalysis(gameId);
   const cancel = useCancelAnalysis();
   const [preset, setPreset] = useState(completed?.preset === "standard" ? "deep" : "standard");
@@ -38,7 +52,13 @@ export function AnalysisLauncher({ gameId, active, completed, latest }: { gameId
             <Gauge size={15} className="text-lens-400" aria-hidden />
             {queued ? "Waiting for an engine worker…" : "Stockfish is analysing"}
           </h2>
-          <Button size="sm" variant="ghost" icon={<X size={14} aria-hidden />} loading={cancel.isPending} onClick={() => cancel.mutate(active.id)}>
+          <Button
+            size="sm"
+            variant="ghost"
+            icon={<X size={14} aria-hidden />}
+            loading={cancel.isPending}
+            onClick={() => cancel.mutate(active.id)}
+          >
             Cancel
           </Button>
         </div>
@@ -54,18 +74,27 @@ export function AnalysisLauncher({ gameId, active, completed, latest }: { gameId
     );
   }
 
-  const failed = latest && (latest.status === "failed" || latest.status === "cancelled") && latest.id !== completed?.id ? latest : null;
+  const failed =
+    latest && (latest.status === "failed" || latest.status === "cancelled") && latest.id !== completed?.id
+      ? latest
+      : null;
 
   if (completed && !showRerun) {
     return (
       <section className="card flex flex-wrap items-center justify-between gap-2 p-3 px-4 text-xs text-fog-400">
         <span>
-          {completed.engine || "Stockfish"} · {completed.preset} · analysed {completed.finished_at ? formatRelative(completed.finished_at) : ""}
+          {completed.engine || "Stockfish"} · {completed.preset} · analysed{" "}
+          {completed.finished_at ? formatRelative(completed.finished_at) : ""}
         </span>
         <Button size="sm" variant="ghost" icon={<RefreshCw size={13} aria-hidden />} onClick={() => setShowRerun(true)}>
           Re-analyse
         </Button>
-        {failed && <p className="w-full text-q-mistake">The latest re-analysis {failed.status === "cancelled" ? "was cancelled" : `failed: ${failed.error?.message ?? "unknown error"}`}.</p>}
+        {failed && (
+          <p className="w-full text-q-mistake">
+            The latest re-analysis{" "}
+            {failed.status === "cancelled" ? "was cancelled" : `failed: ${failed.error?.message ?? "unknown error"}`}.
+          </p>
+        )}
       </section>
     );
   }
@@ -74,11 +103,17 @@ export function AnalysisLauncher({ gameId, active, completed, latest }: { gameId
     <section className="card p-4">
       <h2 className="text-sm font-semibold">{completed ? "Re-analyse this game" : "Analyse with Stockfish"}</h2>
       <p className="mt-1 mb-3 text-xs text-fog-400">
-        Every position is evaluated by the engine. Mistakes, best moves and the graph come from these evaluations — nothing is guessed.
+        Every position is evaluated by the engine. Mistakes, best moves and the graph come from these evaluations —
+        nothing is guessed.
       </p>
       {failed && (
-        <p role="alert" className="mb-3 rounded-lg border border-q-blunder/25 bg-q-blunder/[0.06] p-2.5 text-xs text-q-blunder">
-          {failed.status === "cancelled" ? "The previous analysis was cancelled." : `The previous analysis failed: ${failed.error?.message ?? "unknown error"}`}
+        <p
+          role="alert"
+          className="mb-3 rounded-lg border border-q-blunder/25 bg-q-blunder/[0.06] p-2.5 text-xs text-q-blunder"
+        >
+          {failed.status === "cancelled"
+            ? "The previous analysis was cancelled."
+            : `The previous analysis failed: ${failed.error?.message ?? "unknown error"}`}
         </p>
       )}
       <PresetPicker value={preset} onChange={setPreset} />

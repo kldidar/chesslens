@@ -7,9 +7,20 @@ import type { ShareLink } from "../../lib/types";
 import { SharePanel } from "./SharePanel";
 
 const LINK: ShareLink = {
-  id: "s1", token: "tok_abcdefghijklmnopqrstu", path: "/s/tok_abcdefghijklmnopqrstu", game_id: "g1",
-  game_title: "Alice vs Bob", run_id: "r1", preset: "standard", video_id: null, video_available: false,
-  hide_names: true, expires_at: "2026-12-28T10:00:00Z", expired: false, view_count: 0, last_viewed_at: null,
+  id: "s1",
+  token: "tok_abcdefghijklmnopqrstu",
+  path: "/s/tok_abcdefghijklmnopqrstu",
+  game_id: "g1",
+  game_title: "Alice vs Bob",
+  run_id: "r1",
+  preset: "standard",
+  video_id: null,
+  video_available: false,
+  hide_names: true,
+  expires_at: "2026-12-28T10:00:00Z",
+  expired: false,
+  view_count: 0,
+  last_viewed_at: null,
   created_at: new Date().toISOString(),
 };
 
@@ -61,7 +72,11 @@ describe("SharePanel", () => {
     expect(field).toHaveValue(`${window.location.origin}/s/tok_abcdefghijklmnopqrstu`);
     expect(screen.getByText(/Names hidden · expires/)).toBeInTheDocument();
     expect(calls.find((c) => c.method === "POST")?.body).toEqual({
-      game_id: "g1", run_id: "r1", hide_names: true, expires_in_days: 7, video_id: null,
+      game_id: "g1",
+      run_id: "r1",
+      hide_names: true,
+      expires_in_days: 7,
+      video_id: null,
     });
 
     await user.click(screen.getByRole("button", { name: "Turn off" }));

@@ -5,7 +5,10 @@ import { describe, expect, it, vi } from "vitest";
 import { ChangePassword } from "./SettingsPage";
 
 const json = (body: unknown, status = 200) =>
-  new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+  new Response(status === 204 ? null : JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
 
 function setup(respond: () => Response) {
   document.cookie = "csrftoken=t; path=/";

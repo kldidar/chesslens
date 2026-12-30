@@ -34,7 +34,13 @@ function GameCard({ game, checked, onToggle }: { game: PreviewGame; checked: boo
   const date = formatPgnDate(game.date);
   const id = `game-${game.index}`;
   return (
-    <li className={cn("card p-4 transition-colors", checked && "border-lens-400/40 bg-lens-400/[0.03]", !game.is_valid && "opacity-80")}>
+    <li
+      className={cn(
+        "card p-4 transition-colors",
+        checked && "border-lens-400/40 bg-lens-400/[0.03]",
+        !game.is_valid && "opacity-80",
+      )}
+    >
       <div className="flex items-start gap-3">
         <input
           id={id}
@@ -55,12 +61,21 @@ function GameCard({ game, checked, onToggle }: { game: PreviewGame; checked: boo
             <span className="ml-2 font-mono text-sm text-fog-300">{game.result}</span>
           </label>
           <p id={`${id}-meta`} className="mt-0.5 text-sm text-fog-400">
-            {[game.event && game.event !== "?" ? game.event : null, date, game.opening || game.eco || null, `${game.ply_count} plies`, finalStatusLabel(game.final_status)]
+            {[
+              game.event && game.event !== "?" ? game.event : null,
+              date,
+              game.opening || game.eco || null,
+              `${game.ply_count} plies`,
+              finalStatusLabel(game.final_status),
+            ]
               .filter(Boolean)
               .join(" · ")}
           </p>
           {game.preview_san.length > 0 && (
-            <p className="mt-2 truncate font-mono text-xs text-fog-500">{game.preview_san.join(" ")}{game.ply_count > game.preview_san.length ? " …" : ""}</p>
+            <p className="mt-2 truncate font-mono text-xs text-fog-500">
+              {game.preview_san.join(" ")}
+              {game.ply_count > game.preview_san.length ? " …" : ""}
+            </p>
           )}
           {(errors.length > 0 || warnings.length > 0) && (
             <ul className="mt-2 space-y-1 text-sm">
@@ -238,7 +253,11 @@ export default function ImportPage() {
               <FileUp size={32} className="text-lens-400" aria-hidden />
               <p className="text-fog-200">Drop a .pgn file here</p>
               <p className="text-sm text-fog-500">or</p>
-              <Button variant="secondary" onClick={() => fileInput.current?.click()} loading={previewMutation.isPending}>
+              <Button
+                variant="secondary"
+                onClick={() => fileInput.current?.click()}
+                loading={previewMutation.isPending}
+              >
                 Choose file
               </Button>
               <input
@@ -266,7 +285,15 @@ export default function ImportPage() {
               {preview.games.length} game{preview.games.length === 1 ? "" : "s"} found
               {preview.filename ? ` in ${preview.filename}` : ""} · {validCount} importable
             </p>
-            <Button variant="ghost" size="sm" onClick={() => { setPreview(null); previewMutation.reset(); commit.reset(); }}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setPreview(null);
+                previewMutation.reset();
+                commit.reset();
+              }}
+            >
               Start over
             </Button>
           </div>
@@ -284,10 +311,23 @@ export default function ImportPage() {
           <div className="sticky bottom-4 mt-6">
             <div className="card flex flex-wrap items-center gap-4 p-4">
               <label className="flex items-center gap-2 text-sm text-fog-300">
-                <input type="checkbox" className="h-4 w-4 accent-lens-400" checked={autoAnalyse} onChange={(e) => setAutoAnalyse(e.target.checked)} disabled={selected.size !== 1} />
-                Analyse with Stockfish right away {selected.size > 1 && <span className="text-fog-500">(single game only)</span>}
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 accent-lens-400"
+                  checked={autoAnalyse}
+                  onChange={(e) => setAutoAnalyse(e.target.checked)}
+                  disabled={selected.size !== 1}
+                />
+                Analyse with Stockfish right away{" "}
+                {selected.size > 1 && <span className="text-fog-500">(single game only)</span>}
               </label>
-              <Button variant="primary" className="ml-auto" disabled={selected.size === 0} loading={commit.isPending} onClick={onCommit}>
+              <Button
+                variant="primary"
+                className="ml-auto"
+                disabled={selected.size === 0}
+                loading={commit.isPending}
+                onClick={onCommit}
+              >
                 Import {selected.size || ""} game{selected.size === 1 ? "" : "s"}
               </Button>
               <InlineError>{commit.error ? errorMessage(commit.error) : analyseError}</InlineError>

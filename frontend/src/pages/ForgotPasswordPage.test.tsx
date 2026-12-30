@@ -34,13 +34,18 @@ describe("ForgotPasswordPage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Send reset link" }));
 
     const status = await screen.findByRole("status");
-    expect(status).toHaveTextContent("If an account uses player@example.com, an email with a reset link is on its way.");
+    expect(status).toHaveTextContent(
+      "If an account uses player@example.com, an email with a reset link is on its way.",
+    );
     expect(status).toHaveTextContent("works once, for one hour");
-    expect(requests).toEqual([{ url: "/api/auth/password-reset/", body: { email: "player@example.com", language: "ru" } }]);
+    expect(requests).toEqual([
+      { url: "/api/auth/password-reset/", body: { email: "player@example.com", language: "ru" } },
+    ]);
   });
 
   it("explains when the server cannot send email", async () => {
-    const message = "Password reset by email is not set up on this server. Ask its administrator to reset your password.";
+    const message =
+      "Password reset by email is not set up on this server. Ask its administrator to reset your password.";
     setup(() => json({ error: { code: "password_reset_unavailable", message } }, 503));
     await userEvent.type(screen.getByLabelText("Email"), "player@example.com");
     await userEvent.click(screen.getByRole("button", { name: "Send reset link" }));

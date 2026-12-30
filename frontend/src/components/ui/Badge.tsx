@@ -43,7 +43,11 @@ export function ClassificationBadge({ value, className }: { value: Classificatio
         "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap",
         className,
       )}
-      style={{ color: meta.color, borderColor: `color-mix(in oklab, ${meta.color} 35%, transparent)`, background: `color-mix(in oklab, ${meta.color} 12%, transparent)` }}
+      style={{
+        color: meta.color,
+        borderColor: `color-mix(in oklab, ${meta.color} 35%, transparent)`,
+        background: `color-mix(in oklab, ${meta.color} 12%, transparent)`,
+      }}
     >
       <span aria-hidden className="font-mono">
         {meta.symbol}

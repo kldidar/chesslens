@@ -52,7 +52,8 @@ export function MoveList({
     const top = active.offsetTop - container.offsetTop;
     const bottom = top + active.offsetHeight;
     if (top < container.scrollTop + 8) container.scrollTop = Math.max(0, top - 40);
-    else if (bottom > container.scrollTop + container.clientHeight - 8) container.scrollTop = bottom - container.clientHeight + 40;
+    else if (bottom > container.scrollTop + container.clientHeight - 8)
+      container.scrollTop = bottom - container.clientHeight + 40;
   }, [ply]);
 
   function cell(move: GameMove | null) {
@@ -89,7 +90,12 @@ export function MoveList({
   }
 
   return (
-    <div ref={containerRef} className="max-h-[420px] overflow-y-auto overscroll-contain pr-1" role="list" aria-label="Moves">
+    <div
+      ref={containerRef}
+      className="max-h-[420px] overflow-y-auto overscroll-contain pr-1"
+      role="list"
+      aria-label="Moves"
+    >
       <button
         type="button"
         onClick={() => onSelect(0)}

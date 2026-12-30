@@ -131,7 +131,9 @@ export function boardDecorations(input: DecorationInput): BoardDecorations {
       fen,
       arrows,
       squareStyles: styles,
-      caption: refutation ? `After ${move.played.san}: the opponent's strongest reply is shown.` : `After ${move.played.san}.`,
+      caption: refutation
+        ? `After ${move.played.san}: the opponent's strongest reply is shown.`
+        : `After ${move.played.san}.`,
     };
   }
 

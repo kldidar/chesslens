@@ -5,7 +5,17 @@ import type { Side } from "../../lib/types";
 type Choice = Side | "none";
 
 /** "Which side were you?" — Insights only count games where the user's side is known. */
-export function SidePicker({ gameId, value, white, black }: { gameId: string; value: Side | null; white: string; black: string }) {
+export function SidePicker({
+  gameId,
+  value,
+  white,
+  black,
+}: {
+  gameId: string;
+  value: Side | null;
+  white: string;
+  black: string;
+}) {
   const setSide = useSetGameSide(gameId);
   const pending = setSide.isPending ? setSide.variables : undefined;
   const current: Choice = pending !== undefined ? (pending ?? "none") : (value ?? "none");

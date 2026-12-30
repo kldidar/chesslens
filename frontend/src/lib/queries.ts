@@ -101,7 +101,8 @@ export function useLogout() {
 /** Change the password. This session stays signed in; the server ends the user's other sessions. */
 export function useChangePassword() {
   return useMutation({
-    mutationFn: (body: { current_password: string; new_password: string }) => api.post<void>("/api/auth/password/", body),
+    mutationFn: (body: { current_password: string; new_password: string }) =>
+      api.post<void>("/api/auth/password/", body),
   });
 }
 
@@ -277,7 +278,8 @@ export function useCancelAnalysis() {
 export function useProbe(fen: string | null) {
   return useQuery({
     queryKey: keys.probe(fen ?? ""),
-    queryFn: ({ signal }) => api.get<ProbeResult>(`/api/engine/evaluate/?${new URLSearchParams({ fen: fen ?? "" })}`, signal),
+    queryFn: ({ signal }) =>
+      api.get<ProbeResult>(`/api/engine/evaluate/?${new URLSearchParams({ fen: fen ?? "" })}`, signal),
     enabled: fen !== null,
     staleTime: Infinity,
     refetchInterval: (query) => (query.state.data?.status === "pending" ? 700 : false),

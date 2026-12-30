@@ -20,7 +20,15 @@ type Point = Timeline[number] & { accuracy: number; index: number };
  * Accuracy of each analysed game in chronological order (one series, so no legend). A trend line
  * is drawn only when the server found a statistically clear trend; otherwise only the average.
  */
-export function AccuracyTimeline({ timeline, trend, mean }: { timeline: Timeline; trend: PlayerReport["trend"]; mean: number | null }) {
+export function AccuracyTimeline({
+  timeline,
+  trend,
+  mean,
+}: {
+  timeline: Timeline;
+  trend: PlayerReport["trend"];
+  mean: number | null;
+}) {
   const [ref, width] = useElementWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
   const navigate = useNavigate();
@@ -35,12 +43,19 @@ export function AccuracyTimeline({ timeline, trend, mean }: { timeline: Timeline
   const n = points.length;
   const lowest = Math.min(...points.map((p) => p.accuracy), mean ?? 100);
   const y = useMemo(
-    () => scaleLinear().domain([Math.max(0, Math.floor((lowest - 5) / 10) * 10), 100]).range([HEIGHT - PAD.bottom, PAD.top]),
+    () =>
+      scaleLinear()
+        .domain([Math.max(0, Math.floor((lowest - 5) / 10) * 10), 100])
+        .range([HEIGHT - PAD.bottom, PAD.top]),
     [lowest],
   );
   const x = useMemo(() => {
     const right = Math.max(PAD.left + 1, width - PAD.right);
-    return n <= 1 ? () => (PAD.left + right) / 2 : scaleLinear().domain([0, n - 1]).range([PAD.left, right]);
+    return n <= 1
+      ? () => (PAD.left + right) / 2
+      : scaleLinear()
+          .domain([0, n - 1])
+          .range([PAD.left, right]);
   }, [n, width]);
 
   const slope = trend.slope_per_game;
@@ -76,14 +91,30 @@ export function AccuracyTimeline({ timeline, trend, mean }: { timeline: Timeline
             {y.ticks(4).map((t) => (
               <g key={t}>
                 <line x1={PAD.left} x2={width - PAD.right} y1={y(t)} y2={y(t)} stroke={GRID} strokeWidth={1} />
-                <text x={PAD.left - 8} y={y(t)} dy="0.32em" textAnchor="end" fontSize={11} fill={TEXT_MUTED} className="tabular">
+                <text
+                  x={PAD.left - 8}
+                  y={y(t)}
+                  dy="0.32em"
+                  textAnchor="end"
+                  fontSize={11}
+                  fill={TEXT_MUTED}
+                  className="tabular"
+                >
                   {t}
                 </text>
               </g>
             ))}
             {mean !== null && (
               <g>
-                <line x1={PAD.left} x2={width - PAD.right} y1={y(mean)} y2={y(mean)} stroke={TEXT_SECONDARY} strokeWidth={1.5} strokeDasharray="6 4" />
+                <line
+                  x1={PAD.left}
+                  x2={width - PAD.right}
+                  y1={y(mean)}
+                  y2={y(mean)}
+                  stroke={TEXT_SECONDARY}
+                  strokeWidth={1.5}
+                  strokeDasharray="6 4"
+                />
                 <text x={width - PAD.right + 6} y={y(mean)} dy="0.32em" fontSize={11} fill={TEXT_SECONDARY}>
                   avg {mean.toFixed(1)}
                 </text>
@@ -91,18 +122,49 @@ export function AccuracyTimeline({ timeline, trend, mean }: { timeline: Timeline
             )}
             {fitted && (
               <g>
-                <line x1={x(0)} x2={x(n - 1)} y1={y(fitted.y0)} y2={y(fitted.y1)} stroke="#dcd8d0" strokeOpacity={0.7} strokeWidth={1.5} />
-                <text x={width - PAD.right + 6} y={y(fitted.y1)} dy={fitted.y1 > (mean ?? 0) ? "-0.6em" : "1.2em"} fontSize={11} fill={TEXT_SECONDARY}>
+                <line
+                  x1={x(0)}
+                  x2={x(n - 1)}
+                  y1={y(fitted.y0)}
+                  y2={y(fitted.y1)}
+                  stroke="#dcd8d0"
+                  strokeOpacity={0.7}
+                  strokeWidth={1.5}
+                />
+                <text
+                  x={width - PAD.right + 6}
+                  y={y(fitted.y1)}
+                  dy={fitted.y1 > (mean ?? 0) ? "-0.6em" : "1.2em"}
+                  fontSize={11}
+                  fill={TEXT_SECONDARY}
+                >
                   trend
                 </text>
               </g>
             )}
-            {n > 1 && <path d={path} fill="none" stroke={ACCENT} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />}
+            {n > 1 && (
+              <path d={path} fill="none" stroke={ACCENT} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+            )}
             {active && (
-              <line x1={x(active.index)} x2={x(active.index)} y1={PAD.top} y2={HEIGHT - PAD.bottom} stroke={TEXT_SECONDARY} strokeOpacity={0.5} />
+              <line
+                x1={x(active.index)}
+                x2={x(active.index)}
+                y1={PAD.top}
+                y2={HEIGHT - PAD.bottom}
+                stroke={TEXT_SECONDARY}
+                strokeOpacity={0.5}
+              />
             )}
             {points.map((p) => (
-              <circle key={p.game_id} cx={x(p.index)} cy={y(p.accuracy)} r={hover === p.index ? 6 : 4.5} fill={ACCENT} stroke={SURFACE} strokeWidth={2} />
+              <circle
+                key={p.game_id}
+                cx={x(p.index)}
+                cy={y(p.accuracy)}
+                r={hover === p.index ? 6 : 4.5}
+                fill={ACCENT}
+                stroke={SURFACE}
+                strokeWidth={2}
+              />
             ))}
             <text x={PAD.left} y={HEIGHT - 6} fontSize={11} fill={TEXT_MUTED}>
               {formatInsightDate(first.date)}
@@ -147,18 +209,30 @@ export function AccuracyTimeline({ timeline, trend, mean }: { timeline: Timeline
           </div>
         )}
       </div>
-      <figcaption className="sr-only">Accuracy of each analysed game in chronological order. The same data is in the table below.</figcaption>
+      <figcaption className="sr-only">
+        Accuracy of each analysed game in chronological order. The same data is in the table below.
+      </figcaption>
       <details className="mt-2 text-sm">
         <summary className="cursor-pointer text-fog-400 hover:text-fog-100">Show games as a table</summary>
         <div className="mt-2 max-h-72 overflow-auto rounded-lg border border-white/[0.06]">
           <table className="w-full text-left text-xs">
             <thead className="sticky top-0 bg-ink-850 text-fog-500">
               <tr>
-                <th scope="col" className="px-3 py-2 font-medium">Date</th>
-                <th scope="col" className="px-3 py-2 font-medium">Game</th>
-                <th scope="col" className="px-3 py-2 font-medium">Result</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">Accuracy</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">Mistakes + blunders</th>
+                <th scope="col" className="px-3 py-2 font-medium">
+                  Date
+                </th>
+                <th scope="col" className="px-3 py-2 font-medium">
+                  Game
+                </th>
+                <th scope="col" className="px-3 py-2 font-medium">
+                  Result
+                </th>
+                <th scope="col" className="px-3 py-2 text-right font-medium">
+                  Accuracy
+                </th>
+                <th scope="col" className="px-3 py-2 text-right font-medium">
+                  Mistakes + blunders
+                </th>
               </tr>
             </thead>
             <tbody>

@@ -23,7 +23,8 @@ const SECTIONS = [
 ] as const;
 
 // Same move shapes the server validator checks: piece moves, captures, promotions, castling.
-const MOVE_TOKEN = /([KQRBN][a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?[+#]?|[a-h]x[a-h][1-8](?:=[QRBN])?[+#]?|[a-h][18]=[QRBN][+#]?|O-O(?:-O)?[+#]?)/g;
+const MOVE_TOKEN =
+  /([KQRBN][a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?[+#]?|[a-h]x[a-h][1-8](?:=[QRBN])?[+#]?|[a-h][18]=[QRBN][+#]?|O-O(?:-O)?[+#]?)/g;
 
 /** Renders prose with chess moves set in the mono face so they read as notation, not words. */
 export function Notation({ text }: { text: string }) {
@@ -45,7 +46,13 @@ export function Notation({ text }: { text: string }) {
   return <>{parts}</>;
 }
 
-function TrustNote({ explanation, aiConfigured }: { explanation: Omit<CoachExplanation, "id">; aiConfigured: boolean }) {
+function TrustNote({
+  explanation,
+  aiConfigured,
+}: {
+  explanation: Omit<CoachExplanation, "id">;
+  aiConfigured: boolean;
+}) {
   const { checks } = explanation;
   return (
     <div className="mt-4 space-y-2 border-t border-white/5 pt-3 text-xs text-fog-400">
@@ -56,8 +63,7 @@ function TrustNote({ explanation, aiConfigured }: { explanation: Omit<CoachExpla
             Every move, line and number quoted here was checked against the Stockfish analysis
             {checks.moves + checks.lines + checks.numbers > 0 &&
               ` (${checks.moves} move${checks.moves === 1 ? "" : "s"}, ${checks.lines} line${checks.lines === 1 ? "" : "s"}, ${checks.numbers} number${checks.numbers === 1 ? "" : "s"})`}
-            .
-            {explanation.source === "ai" && " The wording is AI-written; general advice is not engine-proven."}
+            .{explanation.source === "ai" && " The wording is AI-written; general advice is not engine-proven."}
           </span>
         </p>
       ) : (
@@ -109,8 +115,7 @@ export function ExplanationView({
         )}
       </div>
       <p className="mt-1.5 text-xs text-fog-500">
-        Difficulty to spot: <span className="text-fog-300">{content.difficulty}</span> —{" "}
-        {content.difficulty_reason}
+        Difficulty to spot: <span className="text-fog-300">{content.difficulty}</span> — {content.difficulty_reason}
       </p>
       <dl className="mt-3 space-y-3">
         {SECTIONS.map(([key, title]) => (
@@ -147,7 +152,14 @@ export function CoachCard({ runId, ply }: { runId: string; ply: number }) {
         <GraduationCap className="h-3.5 w-3.5" aria-hidden />
         Coach
       </h2>
-      <Segmented className="mt-3" size="sm" label="Explanation level" value={level} options={LEVELS} onChange={setChosen} />
+      <Segmented
+        className="mt-3"
+        size="sm"
+        label="Explanation level"
+        value={level}
+        options={LEVELS}
+        onChange={setChosen}
+      />
       <CoachBody
         key={`${ply}:${level}`}
         runId={runId}

@@ -40,7 +40,8 @@ export function CategoryCard({ category }: { category: InsightCategory }) {
       {measured && category.summary && <p className="mt-2 text-sm text-fog-300">{category.summary}</p>}
       {measured && (category.occurrences ?? 0) > 0 && (
         <p className="mt-2 text-xs text-fog-500">
-          {category.occurrences} time{category.occurrences === 1 ? "" : "s"} · {category.per_100_moves?.toFixed(1)} per 100 moves
+          {category.occurrences} time{category.occurrences === 1 ? "" : "s"} · {category.per_100_moves?.toFixed(1)} per
+          100 moves
         </p>
       )}
       {comparison && comparison.otherwise.moves + comparison.low_clock.moves > 0 && (
@@ -49,15 +50,18 @@ export function CategoryCard({ category }: { category: InsightCategory }) {
             <>None of your {comparison.otherwise.moves} timed moves was played with a low clock.</>
           ) : (
             <>
-              With a low clock: {comparison.low_clock.per_100_moves?.toFixed(1)} per 100 moves ({comparison.low_clock.moves} moves);
-              otherwise {comparison.otherwise.per_100_moves?.toFixed(1) ?? "–"} ({comparison.otherwise.moves} moves).{" "}
+              With a low clock: {comparison.low_clock.per_100_moves?.toFixed(1)} per 100 moves (
+              {comparison.low_clock.moves} moves); otherwise {comparison.otherwise.per_100_moves?.toFixed(1) ?? "–"} (
+              {comparison.otherwise.moves} moves).{" "}
               {comparison.clearly_worse_when_low ? "Clearly worse with little time." : "No clear difference yet."}
             </>
           )}
         </p>
       )}
       <details className="mt-auto pt-3 text-xs">
-        <summary className="cursor-pointer text-fog-500 hover:text-fog-200">{measured ? "What counts" : "Why not"}</summary>
+        <summary className="cursor-pointer text-fog-500 hover:text-fog-200">
+          {measured ? "What counts" : "Why not"}
+        </summary>
         <p className="mt-1.5 text-fog-400">{category.definition}</p>
       </details>
       {category.examples && <ExampleLinks examples={category.examples} />}
