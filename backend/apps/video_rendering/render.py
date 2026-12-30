@@ -20,45 +20,33 @@ import chess
 from PIL import Image, ImageDraw, ImageFont
 
 from .config import VideoConfig
+from .palette import RGB, load_palette
 from .scenes import LineDemo, Moment, MovePoint, Plan, Segment, SideSummary, VideoInput
 
 ASSETS = Path(__file__).resolve().parent / "assets"
 FONT_FILES = {"sans": "Inter.ttf", "serif": "Fraunces.ttf", "mono": "JetBrainsMono.ttf"}
 
-RGB = tuple[int, int, int]
 RGBA = tuple[int, int, int, int]
-
-
-def hex_rgb(value: str) -> RGB:
-    value = value.lstrip("#")
-    return int(value[0:2], 16), int(value[2:4], 16), int(value[4:6], 16)
 
 
 def with_alpha(color: RGB, alpha: int) -> RGBA:
     return color[0], color[1], color[2], alpha
 
 
-INK_950 = hex_rgb("#08090c")
-INK_850 = hex_rgb("#11141a")
-INK_800 = hex_rgb("#161a22")
-INK_700 = hex_rgb("#1e232d")
-INK_600 = hex_rgb("#2a303c")
-FOG_100 = hex_rgb("#f1eee8")
-FOG_200 = hex_rgb("#dcd8d0")
-FOG_300 = hex_rgb("#b9b5ad")
-FOG_400 = hex_rgb("#9a9890")
-FOG_500 = hex_rgb("#7c7b75")
-LENS_300 = hex_rgb("#f6d58e")
-LENS_400 = hex_rgb("#efc062")
+# Colours are the app's Graphite roles, read from the design tokens (palette.py, DUP-1, ADR-0016).
+PALETTE = load_palette()
+_ROLE, _BOARD = PALETTE.roles, PALETTE.board
+SUNKEN, CANVAS, SURFACE, RAISED = _ROLE["sunken"], _ROLE["canvas"], _ROLE["surface"], _ROLE["raised"]
+HAIRLINE, CONTROL = _ROLE["hairline"], _ROLE["control"]
+PRIMARY, SECONDARY, MUTED = _ROLE["primary"], _ROLE["secondary"], _ROLE["muted"]
+ACCENT, ACCENT_INK, ON_ACCENT = _ROLE["accent"], _ROLE["accent-ink"], _ROLE["on-accent"]
+CHART_WHITE_FILL, CHART_BLACK_FILL = _ROLE["chart-white-fill"], _ROLE["chart-black-fill"]
+CHART_LINE, CHART_BASELINE, CHART_GRID = _ROLE["chart-line"], _ROLE["chart-baseline"], _ROLE["chart-grid"]
+CHART_RING, CHART_CURSOR = _ROLE["chart-ring"], _ROLE["chart-cursor"]
 
 CLASS_COLORS: dict[str, RGB] = {
-    "best": hex_rgb("#3fbf8f"),
-    "excellent": hex_rgb("#7ccaa8"),
-    "good": hex_rgb("#a7b0c0"),
-    "forced": hex_rgb("#8c94a5"),
-    "inaccuracy": hex_rgb("#e9c252"),
-    "mistake": hex_rgb("#f0883e"),
-    "blunder": hex_rgb("#ef4f56"),
+    name: _ROLE[f"q-{name}"]
+    for name in ("best", "excellent", "good", "forced", "inaccuracy", "mistake", "blunder")
 }
 CLASS_LABELS = {
     "best": "Best", "excellent": "Excellent", "good": "Good", "forced": "Only move",
@@ -67,14 +55,19 @@ CLASS_LABELS = {
 CLASS_SYMBOLS = {"inaccuracy": "?!", "mistake": "?", "blunder": "??"}
 PLURALS = {"inaccuracy": "inaccuracies", "mistake": "mistakes", "blunder": "blunders"}
 FLAG_LABELS = {"allowed_mate": "Allowed mate", "missed_mate": "Missed mate", "missed_opportunity": "Missed chance"}
-BEST_LINE_COLOR = CLASS_COLORS["best"]
-REPLY_LINE_COLOR = CLASS_COLORS["blunder"]
+# A line's label and squares use the legible class inks; its arrow on the board uses the board's arrow colours.
+BEST_LINE_COLOR = _ROLE["q-ink-best"]
+REPLY_LINE_COLOR = _ROLE["q-ink-blunder"]
+BEST_ARROW_COLOR = _BOARD["arrow-engine"]
+REPLY_ARROW_COLOR = _BOARD["arrow-refutation"]
 
-THEMES: dict[str, tuple[RGB, RGB]] = {
-    "ivory": (hex_rgb("#ece4d2"), hex_rgb("#9a7b5c")),
-    "walnut": (hex_rgb("#e6cfa7"), hex_rgb("#a2714c")),
-    "slate": (hex_rgb("#dfe3e8"), hex_rgb("#6f7e92")),
-}
+THEMES: dict[str, tuple[RGB, RGB]] = PALETTE.board_themes
+
+
+def last_move_color(square: int) -> RGB:
+    """The board's last-move colour for a square: one shade for light squares, one for dark (as in the app)."""
+    dark = (chess.square_file(square) + chess.square_rank(square)) % 2 == 0
+    return _BOARD["highlight-dark"] if dark else _BOARD["highlight-light"]
 
 
 def ease(t: float) -> float:
@@ -84,7 +77,7 @@ def ease(t: float) -> float:
 
 
 def moment_color(moment: Moment) -> RGB:
-    return CLASS_COLORS[moment.classification] if moment.classification in CLASS_SYMBOLS else LENS_400
+    return CLASS_COLORS[moment.classification] if moment.classification in CLASS_SYMBOLS else ACCENT
 
 
 def moment_symbol(moment: Moment) -> str:
@@ -225,7 +218,7 @@ def pill(fonts: Fonts, text: str, color: RGB, size: int, solid: bool = False) ->
     fill = with_alpha(color, 255) if solid else with_alpha(color, 46)
     image = rounded_panel((width, height), height // 2, fill, None if solid else with_alpha(color, 150))
     ImageDraw.Draw(image).text(
-        (width / 2, height / 2), text, font=font, fill=INK_950 if solid else color, anchor="mm"
+        (width / 2, height / 2), text, font=font, fill=ON_ACCENT if solid else color, anchor="mm"
     )
     return image
 
@@ -443,10 +436,10 @@ class BoardPainter:
             d = round(self.sq * 0.44)
             big = Image.new("RGBA", (d * 4, d * 4), (0, 0, 0, 0))
             draw = ImageDraw.Draw(big)
-            draw.ellipse((4, 4, d * 4 - 5, d * 4 - 5), fill=with_alpha(color, 255), outline=(255, 255, 255, 235),
+            draw.ellipse((4, 4, d * 4 - 5, d * 4 - 5), fill=with_alpha(color, 255), outline=with_alpha(CHART_RING, 255),
                          width=max(4, d // 4))
             font = self.fonts.get("sans", round(d * 4 * 0.46), 800)
-            draw.text((d * 2, d * 2), symbol, font=font, fill=(255, 255, 255, 255), anchor="mm")
+            draw.text((d * 2, d * 2), symbol, font=font, fill=with_alpha(ON_ACCENT, 255), anchor="mm")
             self._badges[key] = big.resize((d, d), Image.Resampling.LANCZOS)
         return self._badges[key]
 
@@ -526,7 +519,7 @@ class FrameRenderer:
         ])
         glow = small.resize((lay.width, lay.height), Image.Resampling.BICUBIC)
         return Image.composite(
-            Image.new("RGB", (lay.width, lay.height), INK_800), Image.new("RGB", (lay.width, lay.height), INK_950),
+            Image.new("RGB", (lay.width, lay.height), CANVAS), Image.new("RGB", (lay.width, lay.height), SUNKEN),
             glow,
         )
 
@@ -534,8 +527,8 @@ class FrameRenderer:
         font = self.fonts.get("sans", size, 700)
         x, y = xy
         r = round(size * 0.42)
-        draw.ellipse((x, y + 2, x + 2 * r, y + 2 + 2 * r), outline=LENS_400, width=max(2, r // 3))
-        draw.text((x + 3 * r, y + r + 2), "ChessLens", font=font, fill=FOG_300, anchor="lm")
+        draw.ellipse((x, y + 2, x + 2 * r, y + 2 + 2 * r), outline=ACCENT, width=max(2, r // 3))
+        draw.text((x + 3 * r, y + r + 2), "ChessLens", font=font, fill=SECONDARY, anchor="lm")
 
     def _draw_chrome(self) -> Image.Image:
         lay = self.layout
@@ -544,16 +537,16 @@ class FrameRenderer:
         x, y, w, h = lay.header
         title = fit_text(self.fonts, self.data.title, "serif", 560, lay.fs(50), lay.fs(30),
                          (w, round(h * 0.56)), leading=1.12)
-        y_end = draw_lines(draw, (x, y), title, FOG_100)
+        y_end = draw_lines(draw, (x, y), title, PRIMARY)
         sub_font = self.fonts.get("sans", lay.fs(24), 450)
         players = f"{self.player(self.data.white)}  vs  {self.player(self.data.black)}"
-        draw.text((x, y_end + lay.fs(8)), ellipsize(players, sub_font, w), font=sub_font, fill=FOG_300)
+        draw.text((x, y_end + lay.fs(8)), ellipsize(players, sub_font, w), font=sub_font, fill=SECONDARY)
         if self.data.subtitle and h > lay.fs(120):
             meta_font = self.fonts.get("sans", lay.fs(20), 450)
             draw.text((x, y_end + lay.fs(8) + round(lay.fs(24) * 1.45)),
-                      ellipsize(self.data.subtitle, meta_font, w), font=meta_font, fill=FOG_500)
+                      ellipsize(self.data.subtitle, meta_font, w), font=meta_font, fill=MUTED)
         bx, by, bsize = lay.board
-        draw.rectangle((bx - 3, by - 3, bx + bsize + 2, by + bsize + 2), outline=INK_600, width=3)
+        draw.rectangle((bx - 3, by - 3, bx + bsize + 2, by + bsize + 2), outline=CONTROL, width=3)
         self._draw_brand(draw, lay.brand, lay.fs(18))
         return image
 
@@ -565,22 +558,22 @@ class FrameRenderer:
 
     def _draw_graph_layers(self) -> tuple[Image.Image, Image.Image]:
         _, _, w, h = self.layout.graph
-        empty = rounded_panel((w, h), 14, with_alpha(INK_850, 255), with_alpha(INK_600, 255))
+        empty = rounded_panel((w, h), 14, with_alpha(CHART_BLACK_FILL, 255), with_alpha(HAIRLINE, 255))
         mid = h // 2
-        ImageDraw.Draw(empty).line((10, mid, w - 10, mid), fill=with_alpha(INK_600, 255), width=1)
+        ImageDraw.Draw(empty).line((10, mid, w - 10, mid), fill=with_alpha(CHART_GRID, 255), width=1)
         factor = 2
         area = Image.new("RGBA", (w * factor, h * factor), (0, 0, 0, 0))
         points = [(px * factor, py * factor) for px, py in self._graph_points(w, h)]
         draw = ImageDraw.Draw(area)
-        draw.polygon([(0, h * factor), *points, ((w - 1) * factor, h * factor)], fill=with_alpha(FOG_200, 215))
-        draw.line(points, fill=with_alpha(FOG_100, 255), width=3, joint="curve")
+        draw.polygon([(0, h * factor), *points, ((w - 1) * factor, h * factor)], fill=with_alpha(CHART_WHITE_FILL, 255))
+        draw.line(points, fill=with_alpha(CHART_LINE, 255), width=3, joint="curve")
         area = area.resize((w, h), Image.Resampling.LANCZOS)
         # Clip the area to the panel's rounded corners.
         corner_mask = rounded_panel((w, h), 14, (255, 255, 255, 255)).getchannel("A")
         area.putalpha(Image.composite(area.getchannel("A"), Image.new("L", (w, h), 0), corner_mask))
         full = empty.copy()
         full.alpha_composite(area)
-        ImageDraw.Draw(full).line((10, mid, w - 10, mid), fill=with_alpha(FOG_500, 140), width=1)
+        ImageDraw.Draw(full).line((10, mid, w - 10, mid), fill=with_alpha(CHART_BASELINE, 255), width=1)
         return full, empty
 
     # -- per-frame components -------------------------------------------------------------------------
@@ -598,23 +591,23 @@ class FrameRenderer:
         for ply in sorted(self.featured):
             if ply <= cursor + 1e-6 and ply < len(points):
                 px, py = points[ply]
-                color = moment_color(self.moments[ply]) if ply in self.moments else LENS_400
-                draw.ellipse((px - r, py - r, px + r, py + r), fill=color, outline=INK_950, width=2)
+                color = moment_color(self.moments[ply]) if ply in self.moments else ACCENT
+                draw.ellipse((px - r, py - r, px + r, py + r), fill=color, outline=CHART_RING, width=2)
         cx = min(w - 2, max(1, reveal))
-        draw.line((cx, 6, cx, h - 6), fill=with_alpha(LENS_400, 255), width=2)
+        draw.line((cx, 6, cx, h - 6), fill=with_alpha(CHART_CURSOR, 255), width=2)
         return image
 
     def _bar(self, white_win: float) -> Image.Image:
         _, _, w, h = self.layout.bar
         white_h = round(h * min(100.0, max(0.0, white_win)) / 100)
-        image = Image.new("RGB", (w, h), INK_700)
+        image = Image.new("RGB", (w, h), CHART_BLACK_FILL)
         draw = ImageDraw.Draw(image)
         if white_h:
             if self.data.orientation_white:
-                draw.rectangle((0, h - white_h, w - 1, h - 1), fill=FOG_100)
+                draw.rectangle((0, h - white_h, w - 1, h - 1), fill=CHART_WHITE_FILL)
             else:
-                draw.rectangle((0, 0, w - 1, white_h - 1), fill=FOG_100)
-        draw.line((0, h // 2, w, h // 2), fill=LENS_400, width=2)
+                draw.rectangle((0, 0, w - 1, white_h - 1), fill=CHART_WHITE_FILL)
+        draw.line((0, h // 2, w, h // 2), fill=CHART_BASELINE, width=2)
         return image
 
     def _card(self, ply: int, moment: Moment | None = None) -> Image.Image:
@@ -623,36 +616,36 @@ class FrameRenderer:
             return self._cache[key]
         lay = self.layout
         _, _, w, h = lay.card
-        image = rounded_panel((w, h), 16, with_alpha(INK_850, 245), with_alpha(INK_600, 255))
+        image = rounded_panel((w, h), 16, with_alpha(SURFACE, 245), with_alpha(HAIRLINE, 255))
         draw = ImageDraw.Draw(image)
         pad = lay.fs(26)
         point = self.move(ply)
         stacked = w < 400  # square layout: narrow card, stack the information
         if point is None:
             font = self.fonts.get("sans", lay.fs(28), 600)
-            draw.text((pad, h / 2), "Starting position", font=font, fill=FOG_200, anchor="lm")
+            draw.text((pad, h / 2), "Starting position", font=font, fill=SECONDARY, anchor="lm")
         else:
             number = self.move_number(ply)
             num_font = self.fonts.get("mono", lay.fs(28), 500)
             san_font = self.fonts.get("mono", lay.fs(52), 700)
             base_y = pad + lay.fs(30) if stacked else h / 2
-            draw.text((pad, base_y), number, font=num_font, fill=FOG_400, anchor="lm")
+            draw.text((pad, base_y), number, font=num_font, fill=MUTED, anchor="lm")
             draw.text((pad + text_width(num_font, number) + lay.fs(10), base_y), point.san, font=san_font,
-                      fill=FOG_100, anchor="lm")
+                      fill=PRIMARY, anchor="lm")
             chip: Image.Image | None = None
             if moment is not None:
                 chip = pill(self.fonts, moment_label(moment), moment_color(moment), lay.fs(20), solid=True)
             elif point.classification:
                 chip = pill(self.fonts, CLASS_LABELS.get(point.classification, point.classification),
-                            CLASS_COLORS.get(point.classification, FOG_400), lay.fs(20))
+                            CLASS_COLORS.get(point.classification, MUTED), lay.fs(20))
             eval_font = self.fonts.get("mono", lay.fs(30), 600)
             if stacked:
                 if chip is not None:
                     image.alpha_composite(chip, (pad, round(base_y + lay.fs(40))))
-                draw.text((pad, h - pad), point.eval_label, font=eval_font, fill=FOG_200, anchor="ld")
+                draw.text((pad, h - pad), point.eval_label, font=eval_font, fill=SECONDARY, anchor="ld")
             else:
                 ex = w - pad
-                draw.text((ex, h / 2), point.eval_label, font=eval_font, fill=FOG_200, anchor="rm")
+                draw.text((ex, h / 2), point.eval_label, font=eval_font, fill=SECONDARY, anchor="rm")
                 if chip is not None:
                     cx = round(ex - text_width(eval_font, point.eval_label) - lay.fs(22) - chip.width)
                     image.alpha_composite(chip, (cx, round(h / 2 - chip.height / 2)))
@@ -668,7 +661,7 @@ class FrameRenderer:
         _, _, w, h = lay.text
         image = Image.new("RGBA", (w, h), (0, 0, 0, 0))
         draw = ImageDraw.Draw(image)
-        draw.text((0, 0), "MOVES", font=self.fonts.get("sans", lay.fs(18), 650), fill=FOG_500)
+        draw.text((0, 0), "MOVES", font=self.fonts.get("sans", lay.fs(18), 650), fill=MUTED)
         font = self.fonts.get("mono", lay.fs(28), 500)
         line_h = round(lay.fs(28) * 1.6)
         top = lay.fs(40)
@@ -683,15 +676,15 @@ class FrameRenderer:
         for group in groups[-rows:]:
             first_ply = group[0][0]
             number = self.move_number(first_ply)
-            draw.text((0, y), number, font=font, fill=FOG_500)
+            draw.text((0, y), number, font=font, fill=MUTED)
             x = round(text_width(font, "000. "))
             for p, san in group:
                 moment = self.moments.get(p)
-                color = moment_color(moment) if moment else (LENS_300 if p == ply else FOG_200)
+                color = moment_color(moment) if moment else (ACCENT_INK if p == ply else SECONDARY)
                 tw = text_width(font, san)
                 if p == ply:
                     draw.rounded_rectangle((x - 8, y - 4, x + tw + 8, y + lay.fs(28) + 8), radius=8,
-                                           fill=with_alpha(INK_700, 255))
+                                           fill=with_alpha(RAISED, 255))
                 draw.text((x, y), san, font=font, fill=color)
                 x += round(text_width(font, "Qxe8+=Q "))
             y += line_h
@@ -714,12 +707,16 @@ class FrameRenderer:
             frame.paste(text_img, lay.text[:2], text_img)
         return frame
 
-    def _move_highlights(self, ply: int, color: RGB = LENS_400, alpha: int = 105) -> tuple[Highlight, ...]:
+    def _move_highlights(self, ply: int, color: RGB | None = None, alpha: int = 120) -> tuple[Highlight, ...]:
+        """The move's two squares in the board's last-move colours, or tinted with a featured moment's colour."""
         point = self.move(ply)
         if point is None:
             return ()
         move = chess.Move.from_uci(point.uci)
-        return (move.from_square, with_alpha(color, alpha)), (move.to_square, with_alpha(color, alpha))
+        squares = (move.from_square, move.to_square)
+        if color is None:
+            return tuple((square, with_alpha(last_move_color(square), 255)) for square in squares)
+        return tuple((square, with_alpha(color, alpha)) for square in squares)
 
     def _board_at(self, ply: int, arrows: tuple[Arrow, ...] = ()) -> Image.Image:
         moment = self.moments.get(ply)
@@ -727,7 +724,7 @@ class FrameRenderer:
         if moment is not None and point is not None:
             color = moment_color(moment)
             return self.painter.position(
-                self.boards[ply], self._move_highlights(ply, color, 120), arrows,
+                self.boards[ply], self._move_highlights(ply, color), arrows,
                 (chess.Move.from_uci(point.uci).to_square, moment_symbol(moment), color),
             )
         return self.painter.position(self.boards[ply], self._move_highlights(ply), arrows)
@@ -740,7 +737,7 @@ class FrameRenderer:
     def _fade(self, frame: Image.Image, alpha: float) -> Image.Image:
         if alpha >= 1.0:
             return frame
-        return Image.blend(Image.new("RGB", frame.size, INK_950), frame, max(0.0, alpha))
+        return Image.blend(Image.new("RGB", frame.size, SUNKEN), frame, max(0.0, alpha))
 
     def _seg_title(self, seg: Segment) -> Iterator[Image.Image]:
         card = self._title_card()
@@ -758,18 +755,18 @@ class FrameRenderer:
         self._draw_brand(draw, (x, cy - lay.fs(250)), lay.fs(26))
         title = fit_text(self.fonts, self.data.title, "serif", 600, lay.fs(92), lay.fs(48), (w, lay.fs(210)),
                          leading=1.08)
-        y = draw_lines(draw, (x, cy - lay.fs(180)), title, FOG_100) + lay.fs(24)
+        y = draw_lines(draw, (x, cy - lay.fs(180)), title, PRIMARY) + lay.fs(24)
         font = self.fonts.get("sans", lay.fs(34), 500)
         players = f"{self.player(self.data.white)}  vs  {self.player(self.data.black)}"
         for line in wrap(players, font, w)[:2]:
-            draw.text((x, y), line, font=font, fill=FOG_200)
+            draw.text((x, y), line, font=font, fill=SECONDARY)
             y += round(lay.fs(34) * 1.4)
         y += lay.fs(20)
         if self.data.subtitle:
             meta = self.fonts.get("sans", lay.fs(26), 450)
-            draw.text((x, y), ellipsize(self.data.subtitle, meta, w), font=meta, fill=FOG_400)
+            draw.text((x, y), ellipsize(self.data.subtitle, meta, w), font=meta, fill=MUTED)
             y += round(lay.fs(26) * 1.6)
-        chip = pill(self.fonts, self.data.result, LENS_400, lay.fs(24))
+        chip = pill(self.fonts, self.data.result, ACCENT, lay.fs(24))
         image.paste(chip, (x, y + lay.fs(12)), chip)
         n = len(self.plan.moments)
         note_font = self.fonts.get("sans", lay.fs(22), 450)
@@ -777,7 +774,7 @@ class FrameRenderer:
             f"{len(self.data.moves)} half-moves analysed · {n} key moment{'s' if n != 1 else ''} · "
             f"{self.data.credit}"
         )
-        draw.text((x, lay.height - lay.fs(90)), ellipsize(note, note_font, w), font=note_font, fill=FOG_500)
+        draw.text((x, lay.height - lay.fs(90)), ellipsize(note, note_font, w), font=note_font, fill=MUTED)
         return image
 
     def _seg_move(self, seg: Segment) -> Iterator[Image.Image]:
@@ -786,7 +783,7 @@ class FrameRenderer:
         assert point is not None
         move = chess.Move.from_uci(point.uci)
         anim = move_anim(self.boards[ply - 1], move)
-        from_hl = ((move.from_square, with_alpha(LENS_400, 80)),)
+        from_hl = ((move.from_square, with_alpha(last_move_color(move.from_square), 255)),)
         win0, win1 = self.white_win(ply - 1), self.white_win(ply)
         card, ticker, final = self._card(ply), self._ticker(ply), self._board_at(ply)
         anim_frames = max(1, seg.anim_frames)
@@ -805,7 +802,7 @@ class FrameRenderer:
         old, new = self._board_at(start_ply), self._board_at(seg.ply)
         card, ticker = self._card(seg.ply), self._ticker(seg.ply)
         lay = self.layout
-        label = pill(self.fonts, f"{seg.skipped} half-moves later", LENS_400, lay.fs(26), solid=True)
+        label = pill(self.fonts, f"{seg.skipped} half-moves later", ACCENT, lay.fs(26), solid=True)
         bsize = lay.board[2]
         win0, win1 = self.white_win(start_ply), self.white_win(seg.ply)
         for i in range(seg.frames):
@@ -827,14 +824,14 @@ class FrameRenderer:
         chip = pill(self.fonts, moment_label(moment).upper(), moment_color(moment), lay.fs(22), solid=True)
         image.alpha_composite(chip, (0, 0))
         draw.text((chip.width + lay.fs(16), chip.height / 2), moment.move_label,
-                  font=self.fonts.get("mono", lay.fs(26), 600), fill=FOG_100, anchor="lm")
+                  font=self.fonts.get("mono", lay.fs(26), 600), fill=PRIMARY, anchor="lm")
         y = chip.height + lay.fs(20)
         head = fit_text(self.fonts, moment.headline, "serif", 560, lay.fs(46), lay.fs(28), (w, round(h * 0.4)),
                         leading=1.15)
-        y = draw_lines(draw, (0, y), head, FOG_100) + lay.fs(12)
+        y = draw_lines(draw, (0, y), head, PRIMARY) + lay.fs(12)
         font = self.fonts.get("sans", lay.fs(26), 450)
         draw.text((0, y), ellipsize(f"Evaluation {moment.eval_before} → {moment.eval_after} (White's view)", font, w),
-                  font=font, fill=FOG_200)
+                  font=font, fill=SECONDARY)
         y += round(lay.fs(26) * 1.5)
         if moment.win_loss >= 1:
             mover = "Black" if "…" in moment.move_label else "White"
@@ -842,7 +839,7 @@ class FrameRenderer:
             for line in wrap(loss, font, w)[:2]:
                 if y + lay.fs(26) > h:
                     break
-                draw.text((0, y), line, font=font, fill=FOG_400)
+                draw.text((0, y), line, font=font, fill=MUTED)
                 y += round(lay.fs(26) * 1.4)
         self._cache[key] = image
         return image
@@ -854,7 +851,7 @@ class FrameRenderer:
         with_reply = plain
         if moment.reply is not None and moment.reply.uci:
             first = chess.Move.from_uci(moment.reply.uci[0])
-            with_reply = self._board_at(seg.ply, ((first.from_square, first.to_square, REPLY_LINE_COLOR),))
+            with_reply = self._board_at(seg.ply, ((first.from_square, first.to_square, REPLY_ARROW_COLOR),))
         card, panel = self._card(seg.ply, moment), self._moment_panel(moment)
         win = self.white_win(seg.ply)
         fade = self.s(0.35)
@@ -875,11 +872,11 @@ class FrameRenderer:
         draw.text((0, 0), f"{moment.move_label}  ·  {moment_label(moment).upper()}",
                   font=self.fonts.get("sans", lay.fs(18), 650), fill=moment_color(moment))
         title_font = self.fonts.get("serif", lay.fs(36), 600)
-        draw.text((0, lay.fs(28)), ellipsize(title, title_font, w), font=title_font, fill=LENS_300)
+        draw.text((0, lay.fs(28)), ellipsize(title, title_font, w), font=title_font, fill=ACCENT_INK)
         foot_h = lay.fs(36)
         top = lay.fs(28) + round(lay.fs(36) * 1.4)
         body = fit_text(self.fonts, text, "sans", 450, lay.fs(28), lay.fs(18), (w, h - top - foot_h))
-        draw_lines(draw, (0, top), body, FOG_100)
+        draw_lines(draw, (0, top), body, PRIMARY)
         source = (
             "AI coach · moves and numbers checked against Stockfish" if moment.source == "ai" and moment.checked
             else "Engine-based explanation built from the Stockfish analysis"
@@ -887,11 +884,11 @@ class FrameRenderer:
         foot = self.fonts.get("sans", lay.fs(17), 450)
         step = lay.fs(18)
         dots_w = len(moment.sections) * step
-        draw.text((0, h - lay.fs(4)), ellipsize(source, foot, w - dots_w - 20), font=foot, fill=FOG_500, anchor="ld")
+        draw.text((0, h - lay.fs(4)), ellipsize(source, foot, w - dots_w - 20), font=foot, fill=MUTED, anchor="ld")
         r = lay.fs(5)
         for i in range(len(moment.sections)):
             cx, cy = w - dots_w + i * step + r, h - lay.fs(12)
-            draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=LENS_400 if i == index else INK_600)
+            draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=ACCENT if i == index else CONTROL)
         self._cache[key] = image
         return image
 
@@ -930,7 +927,7 @@ class FrameRenderer:
             else "Stockfish's top line instead of the game move"
         )
         sub = self.fonts.get("sans", lay.fs(22), 450)
-        draw.text((0, chip.height + lay.fs(14)), ellipsize(caption, sub, w), font=sub, fill=FOG_400)
+        draw.text((0, chip.height + lay.fs(14)), ellipsize(caption, sub, w), font=sub, fill=MUTED)
         font = self.fonts.get("mono", lay.fs(36), 600)
         board = chess.Board(line.start_fen)
         x, y = 0, chip.height + lay.fs(64)
@@ -943,7 +940,7 @@ class FrameRenderer:
             tw = text_width(font, token)
             if x and x + tw > w:
                 x, y = 0, y + line_h
-            fill = (FOG_100 if i == shown - 1 else FOG_300) if i < shown else INK_600
+            fill = (PRIMARY if i == shown - 1 else SECONDARY) if i < shown else HAIRLINE
             draw.text((x, y), token, font=font, fill=fill)
             x += round(tw + text_width(font, "  "))
             board.push_uci(uci)
@@ -1018,10 +1015,10 @@ class FrameRenderer:
         y = round(lay.height * (0.2 if portrait else 0.07))
         self._draw_brand(draw, (margin, y), lay.fs(22))
         y += lay.fs(54)
-        draw.text((margin, y), "Game summary", font=self.fonts.get("serif", lay.fs(64), 600), fill=FOG_100)
+        draw.text((margin, y), "Game summary", font=self.fonts.get("serif", lay.fs(64), 600), fill=PRIMARY)
         y += round(lay.fs(64) * 1.25)
         sub = self.fonts.get("sans", lay.fs(26), 450)
-        draw.text((margin, y), ellipsize(f"{self.data.title} · {self.data.result}", sub, w), font=sub, fill=FOG_400)
+        draw.text((margin, y), ellipsize(f"{self.data.title} · {self.data.result}", sub, w), font=sub, fill=MUTED)
         y += lay.fs(64)
         gap = lay.fs(28)
         col_w = (w - gap) // 2
@@ -1029,20 +1026,20 @@ class FrameRenderer:
         count_font = self.fonts.get("sans", lay.fs(21), 550)
         for i, side in enumerate((self.data.white, self.data.black)):
             x = margin + i * (col_w + gap)
-            panel = rounded_panel((col_w, box_h), 18, with_alpha(INK_850, 255), with_alpha(INK_600, 255))
+            panel = rounded_panel((col_w, box_h), 18, with_alpha(SURFACE, 255), with_alpha(HAIRLINE, 255))
             image.paste(panel, (x, y), panel)
             pad = lay.fs(26)
             draw.text((x + pad, y + pad), "WHITE" if i == 0 else "BLACK",
-                      font=self.fonts.get("sans", lay.fs(18), 650), fill=FOG_500)
+                      font=self.fonts.get("sans", lay.fs(18), 650), fill=MUTED)
             name_font = self.fonts.get("sans", lay.fs(28), 600)
             draw.text((x + pad, y + pad + lay.fs(28)), ellipsize(self.player(side), name_font, col_w - 2 * pad),
-                      font=name_font, fill=FOG_100)
+                      font=name_font, fill=PRIMARY)
             acc_font = self.fonts.get("sans", lay.fs(58), 700)
             acc = f"{side.accuracy:.1f}%" if side.accuracy is not None else "—"
             acc_y = y + pad + lay.fs(76)
-            draw.text((x + pad, acc_y), acc, font=acc_font, fill=LENS_300)
+            draw.text((x + pad, acc_y), acc, font=acc_font, fill=ACCENT_INK)
             draw.text((x + pad + text_width(acc_font, acc) + lay.fs(12), acc_y + lay.fs(56)), "accuracy",
-                      font=self.fonts.get("sans", lay.fs(18), 500), fill=FOG_500, anchor="ls")
+                      font=self.fonts.get("sans", lay.fs(18), 500), fill=MUTED, anchor="ls")
             cy, cx = acc_y + lay.fs(88), x + pad
             r = lay.fs(6)
             for cls in ("blunder", "mistake", "inaccuracy"):
@@ -1052,13 +1049,13 @@ class FrameRenderer:
                 if cx > x + pad and cx + item_w > x + col_w - pad:
                     cx, cy = x + pad, cy + lay.fs(32)
                 draw.ellipse((cx, cy + lay.fs(13) - r, cx + 2 * r, cy + lay.fs(13) + r), fill=CLASS_COLORS[cls])
-                draw.text((cx + 2 * r + lay.fs(8), cy), text, font=count_font, fill=FOG_200)
+                draw.text((cx + 2 * r + lay.fs(8), cy), text, font=count_font, fill=SECONDARY)
                 cx += item_w + lay.fs(22)
         y += box_h + lay.fs(48)
         bottom_limit = lay.height - lay.fs(130)
         if self.data.lessons and y + lay.fs(80) < bottom_limit:
             draw.text((margin, y), "TAKEAWAYS FROM THIS GAME", font=self.fonts.get("sans", lay.fs(20), 650),
-                      fill=LENS_400)
+                      fill=ACCENT)
             y += lay.fs(42)
             for lesson in self.data.lessons:
                 room = bottom_limit - y
@@ -1066,10 +1063,10 @@ class FrameRenderer:
                     break
                 fitted = fit_text(self.fonts, lesson, "sans", 450, lay.fs(27), lay.fs(20), (w - lay.fs(30), room),
                                   leading=1.35)
-                draw.ellipse((margin, y + lay.fs(12), margin + lay.fs(10), y + lay.fs(22)), fill=LENS_400)
-                y = draw_lines(draw, (margin + lay.fs(30), y), fitted, FOG_200) + lay.fs(16)
+                draw.ellipse((margin, y + lay.fs(12), margin + lay.fs(10), y + lay.fs(22)), fill=ACCENT)
+                y = draw_lines(draw, (margin + lay.fs(30), y), fitted, SECONDARY) + lay.fs(16)
         foot = self.fonts.get("sans", lay.fs(19), 450)
         note = f"{self.data.credit}. Observations from a single game, not long-term trends."
         for i, line in enumerate(wrap(note, foot, w)[:2]):
-            draw.text((margin, lay.height - lay.fs(84) + i * lay.fs(28)), line, font=foot, fill=FOG_500)
+            draw.text((margin, lay.height - lay.fs(84) + i * lay.fs(28)), line, font=foot, fill=MUTED)
         return image
