@@ -21,6 +21,9 @@ explains your mistakes and renders shareable MP4 videos of the key moments.
   "patterns" and "trends" are claimed only when the data supports them statistically.
 - **Video generator**: real H.264 MP4 files in 16:9, 9:16 and 1:1. They show the game, its key moments,
   the engine's lines and a summary, with real render progress and a private download.
+- **English and Russian**: the interface follows the browser's language. Add `?lang=ru` or `?lang=en` to
+  any address to choose one; the choice is remembered on that device. Chess notation is the same in both
+  ([ADR-0015](docs/adr/0015-frontend-foundation-and-i18n.md)).
 
 ## Stack
 
@@ -93,8 +96,8 @@ Without `E2E_MAIL_DIR` it is skipped and says so.
 CI (GitHub Actions) runs these checks on every push and pull request:
 - backend: ruff, mypy, a migration check, pytest, bandit, and a dependency audit
   (`tools/pip_audit_gate.py`: pip-audit with documented exceptions that expire on their own);
-- frontend: typecheck, lint, tests, build (which fails on a copyleft package in the browser bundle and
-  writes `third-party-licenses.txt`) and npm audit;
+- frontend: typecheck, lint, a Prettier check, tests, build (which fails on a copyleft package in the
+  browser bundle or on an exposed secret, and writes `third-party-licenses.txt`) and npm audit;
 - docker: builds the image and checks that it contains the engine, FFmpeg, the SPA and the licence notices.
 
 ## Documentation
@@ -116,6 +119,8 @@ CI (GitHub Actions) runs these checks on every push and pull request:
 - [Screen map](docs/design/SCREEN_MAP.md) and [interaction specification](docs/design/INTERACTION_SPEC.md):
   layouts at every width, keyboard, panels and motion, with prototype captures in English and Russian.
 - [User flows](docs/product/USER_FLOWS.md): every screen and flow, permissions, release-1 scope.
+- [Frontend foundation](docs/frontend/FOUNDATION.md): routing, API client, query and UI state, interface
+  text in two languages, environment guard, tests.
 - [API contract](docs/api/API_CONTRACT.md): endpoints, resource shapes, error codes (checked by a test).
 - [Licensing](docs/licensing.md): every third-party component with its licence and source, and open
   legal-review items.

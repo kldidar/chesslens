@@ -5,14 +5,13 @@ No version has been released or tagged yet.
 
 ## [Unreleased]
 
-### Fixed
-- Day 08: deleting a game, an analysis or an account now deletes its rendered videos' files too. Before,
-  the files stayed on the server, out of reach but not removed. Files left that way earlier are removed by
-  the hourly cleanup.
-- Day 08: while an explanation is being rewritten, it no longer shows the previous text marked as
-  checked against the engine.
-
 ### Added
+- Day 09: the whole interface in Russian as well as English. It follows the browser's language;
+  `?lang=ru` or `?lang=en` in the address chooses one and remembers it on that device. Numbers and dates
+  are written the way the reader's language writes them; engine evaluations keep a decimal point in both.
+- Day 09: a notice under the header says when part of the server is unavailable (the server itself, the
+  database, Redis, the chess engine or video rendering) and what that means, before an action fails.
+
 - Day 08: `manage.py check_ownership` checks that videos, share links, analyses and imports belong to the
   same user as their game.
 - Day 07: password reset by email. "Forgot password?" sends a link that works once, for one hour, and
@@ -20,17 +19,17 @@ No version has been released or tagged yet.
   (`EMAIL_URL`); without one, the page says that reset is not available on this server.
 - Day 07: change the password in Settings. Other devices are signed out; this one stays signed in.
 
-### Security
-- Day 07: rate limits no longer trust a client-supplied `X-Forwarded-For` header, which let any client
-  avoid them. Set `TRUSTED_PROXY_COUNT` when running behind a reverse proxy.
-- Day 07: after 10 failed sign-ins for one address within 15 minutes, sign-in for that address pauses
-  until the 15 minutes are up. A password reset lifts the pause.
-- Day 07: with secure cookies, the session cookie is named `__Host-sessionid`, so a subdomain cannot set
-  it. Everyone is signed out once when this takes effect.
-- Day 07: every private object is fetched through one ownership helper, and a test checks every API
-  route for both anonymous access and another user's identifiers.
+- Day 02: ChessLens is released under the MIT License (`LICENSE`).
+- Day 02: the web app serves the licences of every package in its JavaScript and CSS at
+  `/third-party-licenses.txt`. The build fails if a copyleft package would reach the browser.
+- Day 02: licence texts next to the chess-piece SVGs; the font licence names all three bundled fonts.
 
 ### Changed
+- Day 09: error messages are written by ChessLens in the reader's language, from the error's code, instead
+  of showing the server's English text.
+- Day 09: Insights sentences (how often a mistake recurs, whether a trend is real) are written in the
+  reader's language from the same numbers.
+
 - Day 08: the database refuses impossible values (unknown statuses, contradictory evaluations, an
   "engine-checked" flag without finished text). 23 indexes that no query needed are replaced by 5 targeted
   ones (63 → 45), so analyses write less.
@@ -48,6 +47,30 @@ No version has been released or tagged yet.
   analytics filters and share links.
 - Day 06: with `DJANGO_DEBUG=false`, the server refuses to start without `DJANGO_ALLOWED_HOSTS` instead of
   answering every request with 400.
+
+- Day 02: CI's dependency audit accepts documented exceptions only until a fix exists
+  (`backend/tools/pip_audit_gate.py`). It fails on any new finding, on a fix becoming available, and
+  on stale exceptions.
+
+### Security
+- Day 09: the frontend build fails if a `VITE_` variable would expose something that looks like a secret,
+  or if the value of a secret from the environment or the backend's `.env` appears in the browser bundle.
+
+- Day 07: rate limits no longer trust a client-supplied `X-Forwarded-For` header, which let any client
+  avoid them. Set `TRUSTED_PROXY_COUNT` when running behind a reverse proxy.
+- Day 07: after 10 failed sign-ins for one address within 15 minutes, sign-in for that address pauses
+  until the 15 minutes are up. A password reset lifts the pause.
+- Day 07: with secure cookies, the session cookie is named `__Host-sessionid`, so a subdomain cannot set
+  it. Everyone is signed out once when this takes effect.
+- Day 07: every private object is fetched through one ownership helper, and a test checks every API
+  route for both anonymous access and another user's identifiers.
+
+### Fixed
+- Day 08: deleting a game, an analysis or an account now deletes its rendered videos' files too. Before,
+  the files stayed on the server, out of reach but not removed. Files left that way earlier are removed by
+  the hourly cleanup.
+- Day 08: while an explanation is being rewritten, it no longer shows the previous text marked as
+  checked against the engine.
 
 ### Documentation
 - Day 08: the database schema (`docs/database/SCHEMA.md`) with a diagram generated from the models,
@@ -74,18 +97,6 @@ No version has been released or tagged yet.
 - Day 03: an API contract (`docs/api/API_CONTRACT.md`) for all 31 routes, with resource shapes, status
   codes, rate limits and an error catalogue. A test keeps it in sync with the code.
 
-### Added
-- Day 02: ChessLens is released under the MIT License (`LICENSE`).
-- Day 02: the web app serves the licences of every package in its JavaScript and CSS at
-  `/third-party-licenses.txt`. The build fails if a copyleft package would reach the browser.
-- Day 02: licence texts next to the chess-piece SVGs; the font licence names all three bundled fonts.
-
-### Changed
-- Day 02: CI's dependency audit accepts documented exceptions only until a fix exists
-  (`backend/tools/pip_audit_gate.py`). It fails on any new finding, on a fix becoming available, and
-  on stale exceptions.
-
-### Documentation
 - Day 02: a licensing inventory with open legal-review items (`docs/licensing.md`); ADR-0008 (licensing
   and distribution); a risk register (`docs/RISK_REGISTER.md`); `ARCHITECTURE.md` corrected and extended
   (queues, storage, deployment, module map); `CLAUDE.md` for coding agents.
