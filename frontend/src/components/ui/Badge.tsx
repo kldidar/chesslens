@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useI18n } from "../../i18n/context";
 import { CLASSIFICATION } from "../../lib/classification";
 import { cn } from "../../lib/format";
 import type { Classification } from "../../lib/types";
@@ -36,6 +37,7 @@ export function Badge({
 }
 
 export function ClassificationBadge({ value, className }: { value: Classification; className?: string }) {
+  const { t } = useI18n();
   const meta = CLASSIFICATION[value];
   return (
     <span
@@ -52,7 +54,7 @@ export function ClassificationBadge({ value, className }: { value: Classificatio
       <span aria-hidden className="font-mono">
         {meta.symbol}
       </span>
-      {meta.label}
+      {t(`classification.${value}`)}
     </span>
   );
 }

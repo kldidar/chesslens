@@ -3,16 +3,18 @@ import { Link, useLocation, useNavigate } from "react-router";
 import { AuthCard } from "../components/layout/AuthCard";
 import { Button } from "../components/ui/Button";
 import { InlineError } from "../components/ui/Feedback";
-import { ApiError, errorMessage } from "../lib/api";
+import { useI18n } from "../i18n/context";
+import { ApiError } from "../lib/api";
 import { PASSWORD_RESET_NOTICE, readResetLink } from "../lib/auth";
 import { useConfirmPasswordReset } from "../lib/queries";
 
 function RequestNewLink({ title, lead }: { title: string; lead: string }) {
+  const { t } = useI18n();
   return (
     <AuthCard title={title} lead={lead}>
       <p className="mt-6 text-center text-sm">
         <Link to="/forgot-password" className="font-medium text-lens-300 hover:text-lens-400">
-          Request a new link
+          {t("reset.requestNew")}
         </Link>
       </p>
     </AuthCard>
@@ -20,6 +22,7 @@ function RequestNewLink({ title, lead }: { title: string; lead: string }) {
 }
 
 export default function ResetPasswordPage() {
+  const { t, errorText } = useI18n();
   const location = useLocation();
   const navigate = useNavigate();
   // Read the link once, then take it out of the address bar so it is not left on screen or in history.
@@ -32,19 +35,14 @@ export default function ResetPasswordPage() {
   const [password, setPassword] = useState("");
 
   if (!link) {
-    return (
-      <RequestNewLink
-        title="This link is incomplete"
-        lead="Open the link from the email again, or ask for a new one."
-      />
-    );
+    return <RequestNewLink title={t("reset.incomplete.title")} lead={t("reset.incomplete.lead")} />;
   }
   if (confirm.error instanceof ApiError && confirm.error.code === "invalid_reset_link") {
-    return <RequestNewLink title="This link no longer works" lead={confirm.error.message} />;
+    return <RequestNewLink title={t("reset.expired.title")} lead={errorText(confirm.error)} />;
   }
 
   const fieldErrors = confirm.error instanceof ApiError ? confirm.error.fieldErrors : {};
-  const generalError = confirm.error && !fieldErrors.password ? errorMessage(confirm.error) : null;
+  const generalError = confirm.error && !fieldErrors.password ? errorText(confirm.error) : null;
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -56,14 +54,11 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <AuthCard
-      title="Choose a new password"
-      lead="You will sign in with it afterwards. Every device signed in to your account is signed out."
-    >
+    <AuthCard title={t("reset.title")} lead={t("reset.lead")}>
       <form className="mt-6 space-y-4" onSubmit={onSubmit} noValidate>
         <div>
           <label htmlFor="new-password" className="mb-1.5 block text-sm font-medium">
-            New password
+            {t("reset.newPassword")}
           </label>
           <input
             id="new-password"
@@ -79,14 +74,14 @@ export default function ResetPasswordPage() {
           />
           {!fieldErrors.password && (
             <p id="password-hint" className="mt-1.5 text-xs text-fog-500">
-              At least 10 characters, not a common password.
+              {t("auth.passwordHint")}
             </p>
           )}
           <InlineError id="password-error">{fieldErrors.password}</InlineError>
         </div>
         <InlineError>{generalError}</InlineError>
         <Button type="submit" variant="primary" size="lg" className="w-full" loading={confirm.isPending}>
-          Set new password
+          {t("reset.submit")}
         </Button>
       </form>
     </AuthCard>

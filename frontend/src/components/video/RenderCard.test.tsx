@@ -2,7 +2,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
-import { formatBytes, formatDuration } from "../../lib/format";
+import { createFormatters } from "../../i18n/format";
+import { createTranslator } from "../../i18n/translate";
+import { formatDuration } from "../../lib/format";
 import type { VideoRender } from "../../lib/types";
 import { RenderCard } from "./RenderCard";
 
@@ -86,7 +88,7 @@ describe("RenderCard", () => {
   });
 
   it("explains failures and expiry without offering a broken download", () => {
-    setup(video({ status: "failed", error: { code: "encoder_failed", message: "The video could not be encoded." } }));
+    setup(video({ status: "failed", error: { code: "encoder_failed", message: "Server wording, not shown." } }));
     expect(screen.getByRole("alert")).toHaveTextContent("The video could not be encoded.");
     expect(screen.queryByRole("link", { name: /Download/ })).not.toBeInTheDocument();
   });
@@ -94,7 +96,8 @@ describe("RenderCard", () => {
   it("formats durations and sizes", () => {
     expect(formatDuration(43.53)).toBe("0:43");
     expect(formatDuration(125)).toBe("2:05");
-    expect(formatBytes(2048)).toBe("2 KB");
-    expect(formatBytes(1_758_604)).toBe("1.7 MB");
+    const fmt = createFormatters("en", ["en-GB"], createTranslator("en").t);
+    expect(fmt.bytes(2048)).toBe("2 KB");
+    expect(fmt.bytes(1_758_604)).toBe("1.7 MB");
   });
 });

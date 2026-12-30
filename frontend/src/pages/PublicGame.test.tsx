@@ -85,7 +85,9 @@ describe("PublicGame", () => {
 
   it("explains that a revoked or expired link is gone", async () => {
     const message = "This link does not exist, has expired or was turned off by its owner.";
-    setup("/s/revoked_token_xxxxxxxxxx", () => json({ error: { code: "share_not_found", message } }, 404));
+    setup("/s/revoked_token_xxxxxxxxxx", () =>
+      json({ error: { code: "share_not_found", message: "Server wording, shown to developers only." } }, 404),
+    );
 
     expect(await screen.findByRole("heading", { name: "This link isn't available" })).toBeInTheDocument();
     expect(screen.getByText(message)).toBeInTheDocument();

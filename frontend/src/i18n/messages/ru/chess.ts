@@ -1,0 +1,78 @@
+import type { Russian } from "../../types";
+import type { en } from "../chess";
+
+/** Russian for messages/chess.ts: same keys, the four Russian plural forms. */
+export const ru: Russian<typeof en> = {
+  "classification.best": "Лучший",
+  "classification.excellent": "Отличный",
+  "classification.good": "Хороший",
+  "classification.forced": "Вынужденный",
+  "classification.inaccuracy": "Неточность",
+  "classification.mistake": "Ошибка",
+  "classification.blunder": "Зевок",
+  "classification.plural.inaccuracy": "Неточности",
+  "classification.plural.mistake": "Ошибки",
+  "classification.plural.blunder": "Зевки",
+
+  "flag.missed_mate.label": "Пропущенный мат",
+  "flag.missed_mate.description": "Был форсированный мат, но его не сыграли.",
+  "flag.allowed_mate.label": "Допущенный мат",
+  "flag.allowed_mate.description": "Этот ход допускает форсированный мат, которого лучшая игра избегала.",
+  "flag.missed_opportunity.label": "Упущенный шанс",
+  "flag.missed_opportunity.description": "Соперник только что ошибся, а этот ход этим не воспользовался.",
+  "flag.critical.label": "Критический момент",
+  "flag.critical.description": "Оценку сохранял только один ход — остальные были намного хуже.",
+  "flag.only_move.label": "Единственный ход",
+  "flag.only_move.description": "Критическая позиция, в которой найден единственный хороший ход.",
+  "flag.defensive_resource.label": "Защитный ресурс",
+  "flag.defensive_resource.description": "Критический момент для стороны, у которой не было перевеса.",
+  "flag.swing.label": "Резкий перелом",
+  "flag.swing.description": "На этом ходу оценка резко изменилась.",
+
+  "motif.hanging_piece": "Незащищённая фигура",
+  "motif.fork": "Вилка",
+  "motif.double_attack": "Двойной удар",
+  "motif.pin": "Связка",
+  "motif.skewer": "Сквозной удар",
+  "motif.discovered_attack": "Вскрытое нападение",
+  "motif.back_rank": "Мат по последней горизонтали",
+  "motif.allowed_mate": "Допускает мат",
+  "motif.missed_mate": "Пропущенный мат",
+  "motif.material_loss": "Потеря материала",
+  "motif.material_gain": "Выигрыш материала",
+  "motif.king_exposure": "Оголённый король",
+
+  "phase.opening": "Дебют",
+  "phase.middlegame": "Миттельшпиль",
+  "phase.endgame": "Эндшпиль",
+
+  "boardTheme.walnut": "Орех",
+  "boardTheme.ivory": "Слоновая кость",
+  "boardTheme.slate": "Сланец",
+
+  "level.beginner": "Новичок",
+  "level.intermediate": "Средний",
+  "level.advanced": "Продвинутый",
+
+  "eval.label": "Оценка: {text}",
+  "eval.notYet": "Оценки пока нет",
+  "eval.none": "Нет оценки",
+  "eval.gameOver": "Партия окончена",
+  "eval.checkmate.white": "Мат, победили белые",
+  "eval.checkmate.black": "Мат, победили чёрные",
+  "eval.mates.white": {
+    one: "Белые ставят мат в {count} ход",
+    few: "Белые ставят мат в {count} хода",
+    many: "Белые ставят мат в {count} ходов",
+    other: "Белые ставят мат в {count} хода",
+  },
+  "eval.mates.black": {
+    one: "Чёрные ставят мат в {count} ход",
+    few: "Чёрные ставят мат в {count} хода",
+    many: "Чёрные ставят мат в {count} ходов",
+    other: "Чёрные ставят мат в {count} хода",
+  },
+  "eval.equal": "Примерно равно ({eval})",
+  "eval.better.white": "У белых перевес {pawns} пешки",
+  "eval.better.black": "У чёрных перевес {pawns} пешки",
+};

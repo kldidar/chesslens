@@ -3,6 +3,8 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { I18nProvider } from "../i18n/I18nProvider";
+import type { Locale } from "../i18n/locales";
 import type { InsightCategory, PlayerReport } from "../lib/types";
 import InsightsPage from "./InsightsPage";
 
@@ -155,7 +157,7 @@ function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 }
 
-function setup(responder: (url: string) => PlayerReport) {
+function setup(responder: (url: string) => PlayerReport, locale: Locale = "en") {
   const urls: string[] = [];
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const url = String(input);
@@ -172,9 +174,11 @@ function setup(responder: (url: string) => PlayerReport) {
   );
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
-    <QueryClientProvider client={client}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
+    <I18nProvider locale={locale}>
+      <QueryClientProvider client={client}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </I18nProvider>,
   );
   return { urls, router };
 }
@@ -195,7 +199,11 @@ describe("InsightsPage", () => {
     expect(screen.getByText("Not measured")).toBeInTheDocument();
 
     const priority = screen.getByTestId("insight-priority");
-    expect(priority).toHaveTextContent("Walking into tactics advice.");
+    expect(priority).toHaveTextContent("Walking into tactics");
+    expect(priority).toHaveTextContent(
+      "Seen in 1 of 1 game. That is too few games to tell a habit from a one-off; at least 5 are needed.",
+    );
+    expect(priority).toHaveTextContent("Before each move, list your opponent's forcing replies");
     expect(within(priority).getByRole("link", { name: /Nxe5/ })).toHaveAttribute("href", "/games/g1?ply=7");
     expect(screen.getAllByText("0–0–1")).toHaveLength(2); // results tile + openings table
   });
@@ -204,18 +212,53 @@ describe("InsightsPage", () => {
     const base = report();
     const first = base.priorities[0];
     if (!first) throw new Error("fixture has a priority");
+    const sentence = "Seen in 4 of 7 games: recurring across games (95 % interval: 25–84 % of games).";
+    const tactics = category("tactics_allowed", "Walking into tactics", {
+      evidence: "pattern",
+      occurrences: 5,
+      games_with: 4,
+      games_applicable: 7,
+      share_interval: [0.2504, 0.8412],
+      summary: sentence,
+    });
     const pattern = report({
       sample: { ...base.sample, games: 7, enough_for_patterns: true, excluded: { side_unknown: 0, not_analysed: 0 } },
-      priorities: [{ ...first, evidence: "pattern", summary: "Seen in 4 of 7 games: recurring across games." }],
+      categories: [tactics],
+      priorities: [{ ...first, evidence: "pattern", summary: sentence }],
     });
     const { urls } = setup(() => pattern);
-    expect(await screen.findByText("Seen in 4 of 7 games: recurring across games.")).toBeInTheDocument();
+    expect(await screen.findAllByText(sentence)).toHaveLength(2); // priority + category card
     expect(screen.getAllByText("Pattern").length).toBeGreaterThan(0);
     expect(screen.queryByText(/not included because your side is unknown/)).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("radio", { name: "Black" }));
     await userEvent.click(screen.getByRole("radio", { name: "Last 10" }));
     expect(urls.at(-1)).toBe("/api/analytics/report/?last=10&color=black");
+  });
+
+  it("keeps the server's text for a category the client does not know", async () => {
+    const base = report();
+    const novel = category("new_kind", "Server label", {
+      evidence: "observation",
+      games_with: 1,
+      summary: "Seen in 1 of 1 game. That is too few games to tell a habit from a one-off; at least 5 are needed.",
+    });
+    setup(() => report({ categories: [novel], priorities: base.priorities }));
+    expect(await screen.findByRole("heading", { name: "Server label" })).toBeInTheDocument();
+    expect(screen.getByText("Server label definition.")).toBeInTheDocument();
+  });
+
+  it("writes the report in Russian from the same numbers", async () => {
+    setup(() => report(), "ru");
+    const notice = await screen.findByTestId("insights-sample");
+    expect(notice).toHaveTextContent("По 1 проанализированной партии (ваших ходов: 7");
+    expect(notice).toHaveTextContent("2 проанализированные партии не учтены");
+    expect(within(notice).getByRole("link", { name: "настройках" })).toHaveAttribute("href", "/settings");
+    expect(screen.getByText("Для тренда нужно не меньше 8 проанализированных партий; у вас 1.")).toBeInTheDocument();
+    const priority = screen.getByTestId("insight-priority");
+    expect(priority).toHaveTextContent("Попадание под тактику");
+    expect(priority).toHaveTextContent("Встречалось в 1 из 1 партии.");
+    expect(screen.getByText("61,2", { selector: "p" })).toBeInTheDocument();
   });
 
   it("explains what to do when no game can be counted yet", async () => {

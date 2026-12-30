@@ -3,6 +3,7 @@
  * Kept free of React so it can be unit-tested and reused by the mistake view.
  */
 import type { CSSProperties } from "react";
+import type { Translator } from "../../i18n/translate";
 import { CLASSIFICATION, isError } from "../../lib/classification";
 import { checkedKingSquare, uciSquares } from "../../lib/chess";
 import type { GameDetail, MoveReport, PositionReport } from "../../lib/types";
@@ -66,10 +67,12 @@ export interface DecorationInput {
   moves: Map<number, MoveReport>;
   /** Best move for the exploration position, from an engine probe. */
   probeBestUci?: string | null;
+  /** Translates the screen-reader caption into the interface language. */
+  t: Translator["t"];
 }
 
 export function boardDecorations(input: DecorationInput): BoardDecorations {
-  const { game, ply, view, showBestArrow, exploration, positions, moves } = input;
+  const { game, ply, view, showBestArrow, exploration, positions, moves, t } = input;
   const styles: Record<string, CSSProperties> = {};
 
   const exploreFen = explorationFen(exploration);
@@ -84,7 +87,7 @@ export function boardDecorations(input: DecorationInput): BoardDecorations {
       fen: exploreFen,
       arrows,
       squareStyles: styles,
-      caption: `Exploring your own line: ${exploration.moves.map((m) => m.san).join(" ")}`,
+      caption: t("board.exploring", { moves: exploration.moves.map((m) => m.san).join(" ") }),
     };
   }
 
@@ -105,8 +108,8 @@ export function boardDecorations(input: DecorationInput): BoardDecorations {
     }
     withCheck(fen, styles);
     const caption = best
-      ? `Before ${gameMove.san}: played ${move.played.san}, engine preferred ${move.best?.san ?? ""}.`
-      : `Before ${gameMove.san}: the played move was the engine's choice.`;
+      ? t("board.compareBest", { move: gameMove.san, played: move.played.san, best: move.best?.san ?? "" })
+      : t("board.compareSame", { move: gameMove.san });
     return { fen, arrows, squareStyles: styles, caption };
   }
 
@@ -132,8 +135,8 @@ export function boardDecorations(input: DecorationInput): BoardDecorations {
       arrows,
       squareStyles: styles,
       caption: refutation
-        ? `After ${move.played.san}: the opponent's strongest reply is shown.`
-        : `After ${move.played.san}.`,
+        ? t("board.refutation", { move: move.played.san })
+        : t("board.after", { move: move.played.san }),
     };
   }
 
@@ -145,6 +148,6 @@ export function boardDecorations(input: DecorationInput): BoardDecorations {
     fen,
     arrows,
     squareStyles: styles,
-    caption: gameMove ? `Position after ${gameMove.san}.` : "Starting position.",
+    caption: gameMove ? t("board.position", { move: gameMove.san }) : t("board.start"),
   };
 }

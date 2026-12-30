@@ -7,6 +7,8 @@ import { SharePanel } from "../components/sharing/SharePanel";
 import { AnalysisLauncher } from "../components/analysis/AnalysisLauncher";
 import { boardDecorations } from "../components/analysis/decorations";
 import { CoachCard } from "../components/analysis/CoachCard";
+import { useI18n } from "../i18n/context";
+import { enumLabel } from "../i18n/labels";
 import { isExplainable } from "../lib/classification";
 import { EnginePanel } from "../components/analysis/EnginePanel";
 import { EvalGraph } from "../components/analysis/EvalGraph";
@@ -17,9 +19,7 @@ import { BoardControls } from "../components/board/BoardControls";
 import { ChessBoard } from "../components/board/ChessBoard";
 import { EvalBar } from "../components/board/EvalBar";
 import { ErrorState, PageLoader, Skeleton } from "../components/ui/Feedback";
-import { errorMessage } from "../lib/api";
 import { moveNumberLabel } from "../lib/chess";
-import { finalStatusLabel, formatPgnDate } from "../lib/format";
 import { keys, useAnalysis, useGame, useGameAnalyses, useMe, useProbe, useReport } from "../lib/queries";
 import type { AnalysisBrief, MoveReport, PositionReport } from "../lib/types";
 import { explorationFen, useWorkspace } from "../state/workspace";
@@ -50,6 +50,7 @@ function useRuns(gameId: string) {
 }
 
 export default function GameWorkspace() {
+  const { t, fmt, errorText } = useI18n();
   const { gameId = "" } = useParams();
   const [params] = useSearchParams();
   const game = useGame(gameId);
@@ -86,11 +87,11 @@ export default function GameWorkspace() {
   const probeResult = probe.data;
   const probeBest = probeResult?.status === "completed" ? (probeResult.lines[0]?.moves_uci[0] ?? null) : null;
 
-  if (game.isPending) return <PageLoader label="Loading game…" />;
+  if (game.isPending) return <PageLoader label={t("workspace.loading")} />;
   if (game.isError || !gameData) {
     return (
       <div className="mx-auto max-w-xl p-8">
-        <ErrorState error={game.error} title="This game could not be opened" onRetry={() => void game.refetch()} />
+        <ErrorState error={game.error} title={t("workspace.openError")} onRetry={() => void game.refetch()} />
       </div>
     );
   }
@@ -105,6 +106,7 @@ export default function GameWorkspace() {
     positions,
     moves,
     probeBestUci: probeBest,
+    t,
   });
   const shownPly = ws.view === "compare" && !ws.exploration && moves.get(ply) ? ply - 1 : ply;
   const shownPosition = positions.get(shownPly);
@@ -114,7 +116,7 @@ export default function GameWorkspace() {
   let barEval = shownPosition?.eval ?? null;
   if (ws.exploration) barEval = probeResult?.status === "completed" ? probeResult.eval : null;
 
-  const date = formatPgnDate(gameData.date);
+  const date = fmt.pgnDate(gameData.date);
   const subtitle = [
     gameData.event && gameData.event !== "?" ? gameData.event : null,
     date,
@@ -131,10 +133,10 @@ export default function GameWorkspace() {
             to="/dashboard"
             className="mb-2 inline-flex items-center gap-1.5 text-sm text-fog-400 hover:text-fog-100"
           >
-            <ArrowLeft size={14} aria-hidden /> All games
+            <ArrowLeft size={14} aria-hidden /> {t("workspace.allGames")}
           </Link>
           <h1 className="font-display text-2xl leading-tight sm:text-3xl">
-            {gameData.white} <span className="text-fog-500">vs</span> {gameData.black}
+            {gameData.white} <span className="text-fog-500">{t("common.versus")}</span> {gameData.black}
           </h1>
           {subtitle && <p className="mt-1 truncate text-sm text-fog-400">{subtitle}</p>}
           <SidePicker gameId={gameId} value={gameData.user_color} white={gameData.white} black={gameData.black} />
@@ -148,7 +150,7 @@ export default function GameWorkspace() {
               aria-controls="share-panel"
               className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 text-sm font-medium text-fog-100 transition-colors hover:border-white/15 hover:bg-white/[0.08]"
             >
-              <Share2 size={16} aria-hidden /> Share
+              <Share2 size={16} aria-hidden /> {t("workspace.share")}
             </button>
           )}
           {completed && (
@@ -156,12 +158,12 @@ export default function GameWorkspace() {
               to={`/games/${gameId}/video`}
               className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 text-sm font-medium text-fog-100 transition-colors hover:border-white/15 hover:bg-white/[0.08]"
             >
-              <Clapperboard size={16} aria-hidden /> Create video
+              <Clapperboard size={16} aria-hidden /> {t("workspace.video")}
             </Link>
           )}
           <div className="text-right">
             <p className="font-mono text-2xl">{gameData.result}</p>
-            <p className="text-xs text-fog-500">{finalStatusLabel(gameData.final_status)}</p>
+            <p className="text-xs text-fog-500">{enumLabel("final", gameData.final_status, t)}</p>
           </div>
         </div>
       </div>
@@ -175,11 +177,11 @@ export default function GameWorkspace() {
             <div className="card flex flex-wrap items-center gap-3 border-lens-400/30 p-3 text-sm" role="status">
               <Compass size={16} className="text-lens-400" aria-hidden />
               <span className="text-fog-300">
-                Exploring from{" "}
                 {ws.exploration.fromPly === 0
-                  ? "the start"
-                  : `${moveNumberLabel(ws.exploration.fromPly, gameData.initial_fen)} ${sans[ws.exploration.fromPly - 1]}`}
-                :
+                  ? t("workspace.exploringStart")
+                  : t("workspace.exploringFrom", {
+                      move: `${moveNumberLabel(ws.exploration.fromPly, gameData.initial_fen)} ${sans[ws.exploration.fromPly - 1] ?? ""}`,
+                    })}
               </span>
               <span className="font-mono text-fog-100">{ws.exploration.moves.map((m) => m.san).join(" ")}</span>
               <div className="ml-auto flex gap-1">
@@ -188,14 +190,14 @@ export default function GameWorkspace() {
                   onClick={ws.undoExplore}
                   className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-fog-300 hover:bg-white/[0.06]"
                 >
-                  <Undo2 size={14} aria-hidden /> Undo
+                  <Undo2 size={14} aria-hidden /> {t("workspace.undo")}
                 </button>
                 <button
                   type="button"
                   onClick={ws.exitExploration}
                   className="rounded-lg px-2 py-1 text-lens-300 hover:bg-white/[0.06]"
                 >
-                  Back to game (Esc)
+                  {t("workspace.backToGame")}
                 </button>
               </div>
             </div>
@@ -231,13 +233,13 @@ export default function GameWorkspace() {
                 onChange={(e) => ws.setShowBestArrow(e.target.checked)}
                 className="accent-lens-400"
               />
-              Show engine best move on the board
+              {t("workspace.showBest")}
             </label>
           </div>
 
           <section className="card p-3" aria-labelledby="graph-heading">
             <h2 id="graph-heading" className="eyebrow mb-2 px-1">
-              Evaluation · White's winning chances
+              {t("workspace.graph")}
             </h2>
             {report.data ? (
               <EvalGraph
@@ -252,12 +254,10 @@ export default function GameWorkspace() {
               <Skeleton className="h-[148px]" />
             ) : (
               <div className="grid h-[148px] place-items-center rounded-xl bg-ink-700/50 text-sm text-fog-500">
-                {active
-                  ? "The graph appears when the analysis finishes."
-                  : "Analyse the game to draw its evaluation graph."}
+                {active ? t("workspace.graphPending") : t("workspace.graphEmpty")}
               </div>
             )}
-            {report.isError && <p className="mt-2 text-sm text-q-blunder">{errorMessage(report.error)}</p>}
+            {report.isError && <p className="mt-2 text-sm text-q-blunder">{errorText(report.error)}</p>}
           </section>
 
           {report.data?.summary && (
@@ -276,7 +276,7 @@ export default function GameWorkspace() {
         {/* Side column */}
         <div className="flex min-w-0 flex-col gap-4">
           {runs.isError ? (
-            <ErrorState error={runs.error} title="Could not load analyses" onRetry={() => void runs.refetch()} />
+            <ErrorState error={runs.error} title={t("workspace.analysesError")} onRetry={() => void runs.refetch()} />
           ) : runs.isPending ? (
             <Skeleton className="h-24" />
           ) : (
@@ -298,7 +298,7 @@ export default function GameWorkspace() {
 
           <section className="card p-3" aria-labelledby="moves-heading">
             <h2 id="moves-heading" className="eyebrow mb-2 px-1">
-              Moves
+              {t("workspace.moves")}
             </h2>
             <MoveList
               moves={gameData.moves}
@@ -328,16 +328,10 @@ export default function GameWorkspace() {
                 : shownPosition?.terminal
             }
             probe={ws.exploration ? { result: probeResult, loading: probe.isPending } : undefined}
-            probeError={ws.exploration && probe.isError ? errorMessage(probe.error) : null}
-            emptyHint={
-              report.data
-                ? "No engine lines for this position."
-                : "Analyse the game to see engine lines — or move a piece on the board to explore any position with Stockfish."
-            }
+            probeError={ws.exploration && probe.isError ? errorText(probe.error) : null}
+            emptyHint={report.data ? t("workspace.noLines") : t("workspace.noAnalysisHint")}
           />
-          <p className="px-1 text-xs text-fog-500">
-            Shortcuts: ← → move · Home/End · Space play · F flip · drag a piece to explore · Esc returns to the game
-          </p>
+          <p className="px-1 text-xs text-fog-500">{t("workspace.shortcuts")}</p>
         </div>
       </div>
     </div>

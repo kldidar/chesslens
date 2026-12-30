@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import { fullmoveNumber, sideToMove } from "../../lib/chess";
+import { useI18n } from "../../i18n/context";
 import { CLASSIFICATION, isError } from "../../lib/classification";
 import { cn } from "../../lib/format";
 import type { GameMove, MoveReport } from "../../lib/types";
@@ -41,6 +42,7 @@ export function MoveList({
   onSelect: (ply: number) => void;
   result?: string;
 }) {
+  const { t } = useI18n();
   const rows = useMemo(() => buildRows(moves, initialFen), [moves, initialFen]);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -62,7 +64,7 @@ export function MoveList({
     const meta = info ? CLASSIFICATION[info.classification] : null;
     const flagged = info && isError(info.classification);
     const current = move.ply === ply;
-    const label = `${move.san}${info ? `, ${meta?.label}` : ""}`;
+    const label = info ? `${move.san}, ${t(`classification.${info.classification}`)}` : move.san;
     return (
       <button
         type="button"
@@ -81,7 +83,7 @@ export function MoveList({
           </span>
         )}
         {info?.flags.includes("only_move") && !flagged && (
-          <span className="text-xs font-bold text-q-best" aria-hidden title="Only move">
+          <span className="text-xs font-bold text-q-best" aria-hidden title={t("flag.only_move.label")}>
             !
           </span>
         )}
@@ -94,7 +96,7 @@ export function MoveList({
       ref={containerRef}
       className="max-h-[420px] overflow-y-auto overscroll-contain pr-1"
       role="list"
-      aria-label="Moves"
+      aria-label={t("workspace.moves")}
     >
       <button
         type="button"
@@ -105,7 +107,7 @@ export function MoveList({
           ply === 0 ? "bg-lens-400/15 text-lens-300" : "text-fog-400 hover:bg-white/[0.06]",
         )}
       >
-        Starting position
+        {t("moves.start")}
       </button>
       {rows.map((row) => (
         <div key={row.number} role="listitem" className="grid grid-cols-[2.5rem_1fr_1fr] items-center gap-1 py-px">

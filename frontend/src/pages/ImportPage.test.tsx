@@ -111,10 +111,10 @@ describe("ImportPage", () => {
     expect(JSON.parse(String(start?.init?.body))).toEqual({ preset: "standard" });
   });
 
-  it("shows the server's error message when the PGN is rejected", async () => {
+  it("explains a rejected PGN by its error code", async () => {
     document.cookie = "csrftoken=test-token; path=/";
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      json({ error: { code: "no_games_found", message: "No chess games were found in this text." } }, 400),
+      json({ error: { code: "no_games_found", message: "Server wording, shown to developers only." } }, 400),
     );
     setup();
     await userEvent.type(screen.getByLabelText("PGN text"), "hello");

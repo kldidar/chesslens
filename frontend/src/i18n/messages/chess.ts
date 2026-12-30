@@ -1,0 +1,68 @@
+/**
+ * Shared chess vocabulary: move classes, move flags, tactical motifs, game phases, explanation levels and
+ * spoken evaluations. Notation itself (moves, "+1.25", "M3") is never translated (ADR-0009).
+ */
+export const en = {
+  "classification.best": "Best",
+  "classification.excellent": "Excellent",
+  "classification.good": "Good",
+  "classification.forced": "Forced",
+  "classification.inaccuracy": "Inaccuracy",
+  "classification.mistake": "Mistake",
+  "classification.blunder": "Blunder",
+  "classification.plural.inaccuracy": "Inaccuracies",
+  "classification.plural.mistake": "Mistakes",
+  "classification.plural.blunder": "Blunders",
+
+  "flag.missed_mate.label": "Missed mate",
+  "flag.missed_mate.description": "A forced mate was available and not played.",
+  "flag.allowed_mate.label": "Allowed mate",
+  "flag.allowed_mate.description": "This move allows a forced mate that best play avoided.",
+  "flag.missed_opportunity.label": "Missed chance",
+  "flag.missed_opportunity.description": "The opponent had just erred, and this move did not take advantage of it.",
+  "flag.critical.label": "Critical",
+  "flag.critical.description": "Only one move kept the evaluation — the alternatives were much worse.",
+  "flag.only_move.label": "Only move",
+  "flag.only_move.description": "A critical position where the single good move was found.",
+  "flag.defensive_resource.label": "Defensive resource",
+  "flag.defensive_resource.description": "A critical moment for the side that was not better.",
+  "flag.swing.label": "Big swing",
+  "flag.swing.description": "The evaluation changed sharply on this move.",
+
+  "motif.hanging_piece": "Hanging piece",
+  "motif.fork": "Fork",
+  "motif.double_attack": "Double attack",
+  "motif.pin": "Pin",
+  "motif.skewer": "Skewer",
+  "motif.discovered_attack": "Discovered attack",
+  "motif.back_rank": "Back-rank mate",
+  "motif.allowed_mate": "Allows mate",
+  "motif.missed_mate": "Missed mate",
+  "motif.material_loss": "Material loss",
+  "motif.material_gain": "Material gain",
+  "motif.king_exposure": "King exposure",
+
+  "phase.opening": "Opening",
+  "phase.middlegame": "Middlegame",
+  "phase.endgame": "Endgame",
+
+  "boardTheme.walnut": "Walnut",
+  "boardTheme.ivory": "Ivory",
+  "boardTheme.slate": "Slate",
+
+  "level.beginner": "Beginner",
+  "level.intermediate": "Intermediate",
+  "level.advanced": "Advanced",
+
+  "eval.label": "Evaluation: {text}",
+  "eval.notYet": "No evaluation yet",
+  "eval.none": "No evaluation",
+  "eval.gameOver": "Game over",
+  "eval.checkmate.white": "Checkmate, white wins",
+  "eval.checkmate.black": "Checkmate, black wins",
+  "eval.mates.white": { one: "White mates in {count}", other: "White mates in {count}" },
+  "eval.mates.black": { one: "Black mates in {count}", other: "Black mates in {count}" },
+  "eval.equal": "Roughly equal ({eval})",
+  "eval.better.white": "White is better by {pawns} pawns",
+  "eval.better.black": "Black is better by {pawns} pawns",
+} as const;

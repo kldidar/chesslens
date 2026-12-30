@@ -1,9 +1,9 @@
 import { scaleLinear } from "d3-scale";
 import { useMemo, useState, type MouseEvent } from "react";
 import { Link, useNavigate } from "react-router";
+import { useI18n } from "../../i18n/context";
 import type { PlayerReport } from "../../lib/types";
 import { useElementWidth } from "../../lib/useElementWidth";
-import { OUTCOME_LABEL, formatInsightDate } from "./labels";
 
 const HEIGHT = 208;
 const PAD = { left: 34, right: 58, top: 14, bottom: 26 };
@@ -29,6 +29,8 @@ export function AccuracyTimeline({
   trend: PlayerReport["trend"];
   mean: number | null;
 }) {
+  const { t, fmt } = useI18n();
+  const decimal = (value: number) => fmt.number(value, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const [ref, width] = useElementWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
   const navigate = useNavigate();
@@ -88,19 +90,19 @@ export function AccuracyTimeline({
       <div ref={ref} className="relative w-full select-none">
         {width > 0 && first && last && (
           <svg width={width} height={HEIGHT} className="block" aria-hidden>
-            {y.ticks(4).map((t) => (
-              <g key={t}>
-                <line x1={PAD.left} x2={width - PAD.right} y1={y(t)} y2={y(t)} stroke={GRID} strokeWidth={1} />
+            {y.ticks(4).map((tick) => (
+              <g key={tick}>
+                <line x1={PAD.left} x2={width - PAD.right} y1={y(tick)} y2={y(tick)} stroke={GRID} strokeWidth={1} />
                 <text
                   x={PAD.left - 8}
-                  y={y(t)}
+                  y={y(tick)}
                   dy="0.32em"
                   textAnchor="end"
                   fontSize={11}
                   fill={TEXT_MUTED}
                   className="tabular"
                 >
-                  {t}
+                  {fmt.number(tick)}
                 </text>
               </g>
             ))}
@@ -116,7 +118,7 @@ export function AccuracyTimeline({
                   strokeDasharray="6 4"
                 />
                 <text x={width - PAD.right + 6} y={y(mean)} dy="0.32em" fontSize={11} fill={TEXT_SECONDARY}>
-                  avg {mean.toFixed(1)}
+                  {t("timeline.avg", { value: decimal(mean) })}
                 </text>
               </g>
             )}
@@ -138,7 +140,7 @@ export function AccuracyTimeline({
                   fontSize={11}
                   fill={TEXT_SECONDARY}
                 >
-                  trend
+                  {t("timeline.trend")}
                 </text>
               </g>
             )}
@@ -167,11 +169,11 @@ export function AccuracyTimeline({
               />
             ))}
             <text x={PAD.left} y={HEIGHT - 6} fontSize={11} fill={TEXT_MUTED}>
-              {formatInsightDate(first.date)}
+              {fmt.day(first.date)}
             </text>
             {n > 1 && (
               <text x={width - PAD.right} y={HEIGHT - 6} textAnchor="end" fontSize={11} fill={TEXT_MUTED}>
-                {formatInsightDate(last.date)}
+                {fmt.day(last.date)}
               </text>
             )}
             <rect
@@ -199,54 +201,58 @@ export function AccuracyTimeline({
           >
             <p className="truncate font-medium text-fog-100">{active.title}</p>
             <p className="text-fog-400">
-              {active.date_source === "imported" ? "Imported " : ""}
-              {formatInsightDate(active.date)} · {OUTCOME_LABEL[active.outcome]}
+              {active.date_source === "imported"
+                ? t("timeline.imported", { date: fmt.day(active.date) })
+                : fmt.day(active.date)}{" "}
+              · {t(`outcome.${active.outcome}`)}
             </p>
             <p className="mt-1 text-fog-200">
-              Accuracy <span className="tabular">{active.accuracy.toFixed(1)}</span> · {active.serious_errors}{" "}
-              {active.serious_errors === 1 ? "serious error" : "serious errors"}
+              {t("timeline.accuracy", {
+                value: decimal(active.accuracy),
+                errors: t("timeline.seriousErrors", { count: active.serious_errors }),
+              })}
             </p>
           </div>
         )}
       </div>
-      <figcaption className="sr-only">
-        Accuracy of each analysed game in chronological order. The same data is in the table below.
-      </figcaption>
+      <figcaption className="sr-only">{t("timeline.caption")}</figcaption>
       <details className="mt-2 text-sm">
-        <summary className="cursor-pointer text-fog-400 hover:text-fog-100">Show games as a table</summary>
+        <summary className="cursor-pointer text-fog-400 hover:text-fog-100">{t("timeline.table")}</summary>
         <div className="mt-2 max-h-72 overflow-auto rounded-lg border border-white/[0.06]">
           <table className="w-full text-left text-xs">
             <thead className="sticky top-0 bg-ink-850 text-fog-500">
               <tr>
                 <th scope="col" className="px-3 py-2 font-medium">
-                  Date
+                  {t("timeline.col.date")}
                 </th>
                 <th scope="col" className="px-3 py-2 font-medium">
-                  Game
+                  {t("timeline.col.game")}
                 </th>
                 <th scope="col" className="px-3 py-2 font-medium">
-                  Result
+                  {t("timeline.col.result")}
                 </th>
                 <th scope="col" className="px-3 py-2 text-right font-medium">
-                  Accuracy
+                  {t("timeline.col.accuracy")}
                 </th>
                 <th scope="col" className="px-3 py-2 text-right font-medium">
-                  Mistakes + blunders
+                  {t("insights.serious")}
                 </th>
               </tr>
             </thead>
             <tbody>
-              {timeline.map((t) => (
-                <tr key={t.game_id} className="border-t border-white/[0.04]">
-                  <td className="px-3 py-1.5 whitespace-nowrap text-fog-400">{formatInsightDate(t.date)}</td>
+              {timeline.map((row) => (
+                <tr key={row.game_id} className="border-t border-white/[0.04]">
+                  <td className="px-3 py-1.5 whitespace-nowrap text-fog-400">{fmt.day(row.date)}</td>
                   <td className="max-w-[16rem] truncate px-3 py-1.5">
-                    <Link to={`/games/${t.game_id}`} className="text-fog-100 hover:text-lens-300">
-                      {t.title}
+                    <Link to={`/games/${row.game_id}`} className="text-fog-100 hover:text-lens-300">
+                      {row.title}
                     </Link>
                   </td>
-                  <td className="px-3 py-1.5 text-fog-300">{OUTCOME_LABEL[t.outcome]}</td>
-                  <td className="px-3 py-1.5 text-right tabular">{t.accuracy?.toFixed(1) ?? "–"}</td>
-                  <td className="px-3 py-1.5 text-right tabular">{t.serious_errors}</td>
+                  <td className="px-3 py-1.5 text-fog-300">{t(`outcome.${row.outcome}`)}</td>
+                  <td className="px-3 py-1.5 text-right tabular">
+                    {row.accuracy === null ? "–" : decimal(row.accuracy)}
+                  </td>
+                  <td className="px-3 py-1.5 text-right tabular">{row.serious_errors}</td>
                 </tr>
               ))}
             </tbody>

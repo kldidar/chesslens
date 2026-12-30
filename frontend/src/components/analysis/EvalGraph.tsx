@@ -1,6 +1,7 @@
 import { scaleLinear } from "d3-scale";
 import { area, curveMonotoneX, line } from "d3-shape";
 import { useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useI18n } from "../../i18n/context";
 import { moveNumberLabel } from "../../lib/chess";
 import { CLASSIFICATION, isError } from "../../lib/classification";
 import { formatEval, mateSide, whiteWinPercent } from "../../lib/eval";
@@ -26,6 +27,7 @@ export interface EvalGraphProps {
  * with a forced mate are marked with a diamond on the winning edge.
  */
 export function EvalGraph({ positions, moves, sans, initialFen, ply, onSeek }: EvalGraphProps) {
+  const { t } = useI18n();
   const [ref, width] = useElementWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
   const maxPly = Math.max(1, positions.length - 1);
@@ -86,7 +88,7 @@ export function EvalGraph({ positions, moves, sans, initialFen, ply, onSeek }: E
 
   const focus = hover ?? ply;
   const focusPoint = data[focus];
-  const label = (p: number) => (p === 0 ? "Start" : `${moveNumberLabel(p, initialFen)} ${sans[p - 1] ?? ""}`);
+  const label = (p: number) => (p === 0 ? t("graph.start") : `${moveNumberLabel(p, initialFen)} ${sans[p - 1] ?? ""}`);
   const valueText = focusPoint ? `${label(ply)}, ${formatEval(data[ply]?.pos.eval ?? focusPoint.pos.eval)}` : "";
 
   return (
@@ -95,7 +97,7 @@ export function EvalGraph({ positions, moves, sans, initialFen, ply, onSeek }: E
       className="relative w-full touch-none select-none rounded-xl focus-visible:outline-2"
       role="slider"
       tabIndex={0}
-      aria-label="Evaluation graph — choose a position"
+      aria-label={t("graph.label")}
       aria-valuemin={0}
       aria-valuemax={maxPly}
       aria-valuenow={ply}

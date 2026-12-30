@@ -15,18 +15,13 @@ import { Logo } from "../components/layout/Logo";
 import { ButtonLink } from "../components/ui/Button";
 import { ErrorState, PageLoader } from "../components/ui/Feedback";
 import { Segmented } from "../components/ui/Segmented";
+import { useI18n } from "../i18n/context";
+import { enumLabel } from "../i18n/labels";
 import { ApiError } from "../lib/api";
-import { finalStatusLabel, formatPgnDate } from "../lib/format";
 import { usePublicShare } from "../lib/queries";
 import type { ExplanationLevel, MoveReport, PositionReport, PublicShare } from "../lib/types";
 import { useWorkspace } from "../state/workspace";
 import { useAutoplay, useWorkspaceKeys } from "../state/workspaceControls";
-
-const LEVEL_LABEL: Record<ExplanationLevel, string> = {
-  beginner: "Beginner",
-  intermediate: "Intermediate",
-  advanced: "Advanced",
-};
 
 /** Shared links are unlisted: ask search engines not to index them (the API also sends X-Robots-Tag). */
 function useNoIndex() {
@@ -40,14 +35,15 @@ function useNoIndex() {
 }
 
 function Shell({ children }: { children: ReactNode }) {
+  const { t } = useI18n();
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="border-b border-white/[0.06] bg-ink-900/80">
         <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-3 px-4 sm:px-6">
           <Logo />
-          <span className="ml-auto hidden text-sm text-fog-500 sm:inline">Shared analysis · read-only</span>
+          <span className="ml-auto hidden text-sm text-fog-500 sm:inline">{t("public.banner")}</span>
           <ButtonLink to="/register" size="sm" variant="secondary" className="ml-auto sm:ml-0">
-            Analyse your games
+            {t("public.cta")}
           </ButtonLink>
         </div>
       </header>
@@ -60,6 +56,7 @@ function Shell({ children }: { children: ReactNode }) {
 
 /** Saved explanations of the current move (the viewer cannot generate new ones). */
 function SharedCoach({ explanations }: { explanations: PublicShare["explanations"] }) {
+  const { t } = useI18n();
   const [chosen, setChosen] = useState<ExplanationLevel | null>(null);
   const current = explanations.find((e) => e.level === chosen) ?? explanations[0];
   if (!current) return null;
@@ -67,15 +64,15 @@ function SharedCoach({ explanations }: { explanations: PublicShare["explanations
     <section className="card p-4" aria-labelledby="coach-heading">
       <h2 id="coach-heading" className="eyebrow flex items-center gap-1.5">
         <GraduationCap className="h-3.5 w-3.5" aria-hidden />
-        Coach
+        {t("coach.title")}
       </h2>
       {explanations.length > 1 && (
         <Segmented
           className="mt-3"
           size="sm"
-          label="Explanation level"
+          label={t("coach.level")}
           value={current.level}
-          options={explanations.map((e) => ({ value: e.level, label: LEVEL_LABEL[e.level] }))}
+          options={explanations.map((e) => ({ value: e.level, label: t(`level.${e.level}`) }))}
           onChange={setChosen}
         />
       )}
@@ -87,6 +84,7 @@ function SharedCoach({ explanations }: { explanations: PublicShare["explanations
 }
 
 function SharedGame({ token, data }: { token: string; data: PublicShare }) {
+  const { t, fmt } = useI18n();
   const [params] = useSearchParams();
   const { game, report } = data;
   const ws = useWorkspace();
@@ -114,6 +112,7 @@ function SharedGame({ token, data }: { token: string; data: PublicShare }) {
     positions,
     moves,
     probeBestUci: null,
+    t,
   });
   const shownPly = ws.view === "compare" && moves.get(ply) ? ply - 1 : ply;
   const shownPosition = positions.get(shownPly);
@@ -123,7 +122,7 @@ function SharedGame({ token, data }: { token: string; data: PublicShare }) {
 
   const subtitle = [
     game.event && game.event !== "?" ? game.event : null,
-    formatPgnDate(game.date),
+    fmt.pgnDate(game.date),
     game.opening || game.eco || null,
   ]
     .filter(Boolean)
@@ -134,18 +133,18 @@ function SharedGame({ token, data }: { token: string; data: PublicShare }) {
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <h1 className="font-display text-2xl leading-tight sm:text-3xl">
-            {game.white} <span className="text-fog-500">vs</span> {game.black}
+            {game.white} <span className="text-fog-500">{t("common.versus")}</span> {game.black}
           </h1>
           {subtitle && <p className="mt-1 truncate text-sm text-fog-400">{subtitle}</p>}
           {data.share.hide_names && (
             <p className="mt-1.5 flex items-center gap-1.5 text-xs text-fog-500">
-              <EyeOff className="h-3.5 w-3.5" aria-hidden /> The person who shared this game hid the players' names.
+              <EyeOff className="h-3.5 w-3.5" aria-hidden /> {t("public.namesHidden")}
             </p>
           )}
         </div>
         <div className="text-right">
           <p className="font-mono text-2xl">{game.result}</p>
-          <p className="text-xs text-fog-500">{finalStatusLabel(game.final_status)}</p>
+          <p className="text-xs text-fog-500">{enumLabel("final", game.final_status, t)}</p>
         </div>
       </div>
 
@@ -173,13 +172,13 @@ function SharedGame({ token, data }: { token: string; data: PublicShare }) {
                 onChange={(e) => ws.setShowBestArrow(e.target.checked)}
                 className="accent-lens-400"
               />
-              Show engine best move on the board
+              {t("workspace.showBest")}
             </label>
           </div>
 
           <section className="card p-3" aria-labelledby="graph-heading">
             <h2 id="graph-heading" className="eyebrow mb-2 px-1">
-              Evaluation · White's winning chances
+              {t("workspace.graph")}
             </h2>
             <EvalGraph
               positions={report.positions}
@@ -206,7 +205,7 @@ function SharedGame({ token, data }: { token: string; data: PublicShare }) {
           {data.video && (
             <section className="card p-3" aria-labelledby="video-heading">
               <h2 id="video-heading" className="eyebrow mb-2 px-1">
-                Video
+                {t("share.video")}
               </h2>
               <video
                 controls
@@ -216,7 +215,7 @@ function SharedGame({ token, data }: { token: string; data: PublicShare }) {
                 height={data.video.height}
                 className="mx-auto h-auto max-h-[70dvh] w-auto max-w-full rounded-lg bg-black"
               >
-                Your browser cannot play this MP4 video.
+                {t("public.noVideoSupport")}
               </video>
             </section>
           )}
@@ -235,7 +234,7 @@ function SharedGame({ token, data }: { token: string; data: PublicShare }) {
 
           <section className="card p-3" aria-labelledby="moves-heading">
             <h2 id="moves-heading" className="eyebrow mb-2 px-1">
-              Moves
+              {t("workspace.moves")}
             </h2>
             <MoveList
               moves={game.moves}
@@ -252,9 +251,9 @@ function SharedGame({ token, data }: { token: string; data: PublicShare }) {
             engine={report.engine}
             lines={shownPosition?.lines ?? null}
             terminal={shownPosition?.terminal}
-            emptyHint="No engine lines for this position."
+            emptyHint={t("workspace.noLines")}
           />
-          <p className="px-1 text-xs text-fog-500">Shortcuts: ← → move · Home/End · Space play · F flip</p>
+          <p className="px-1 text-xs text-fog-500">{t("public.shortcuts")}</p>
         </div>
       </div>
     </div>
@@ -263,11 +262,12 @@ function SharedGame({ token, data }: { token: string; data: PublicShare }) {
 
 /** Screen 9: a read-only page for one game its owner chose to share. */
 export default function PublicGame() {
+  const { t, errorText } = useI18n();
   const { token = "" } = useParams();
   const shared = usePublicShare(token);
   useNoIndex();
 
-  if (shared.isPending) return <PageLoader label="Loading shared game…" />;
+  if (shared.isPending) return <PageLoader label={t("public.loading")} />;
   if (shared.isError) {
     const gone = shared.error instanceof ApiError && shared.error.status === 404;
     return (
@@ -276,18 +276,14 @@ export default function PublicGame() {
           {gone ? (
             <div className="card p-8 text-center" role="alert">
               <Link2Off className="mx-auto h-8 w-8 text-fog-500" aria-hidden />
-              <h1 className="mt-4 font-display text-2xl">This link isn't available</h1>
-              <p className="mt-2 text-sm text-fog-400">{shared.error.message}</p>
+              <h1 className="mt-4 font-display text-2xl">{t("public.gone")}</h1>
+              <p className="mt-2 text-sm text-fog-400">{errorText(shared.error)}</p>
               <Link to="/" className="mt-6 inline-block text-sm text-lens-300 hover:text-lens-200">
-                What is ChessLens?
+                {t("public.whatIs")}
               </Link>
             </div>
           ) : (
-            <ErrorState
-              error={shared.error}
-              title="This shared game could not be loaded"
-              onRetry={() => void shared.refetch()}
-            />
+            <ErrorState error={shared.error} title={t("public.loadError")} onRetry={() => void shared.refetch()} />
           )}
         </div>
       </Shell>

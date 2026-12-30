@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { boardDecorations, fenAtPly } from "../components/analysis/decorations";
+import { createTranslator } from "../i18n/translate";
 import { START_FEN } from "../lib/chess";
 import { scholarGame, scholarReport } from "../test/fixtures";
 import { explorationFen, useWorkspace } from "./workspace";
@@ -59,19 +60,28 @@ describe("board decorations", () => {
   const report = scholarReport(game);
   const positions = new Map(report.positions.map((p) => [p.ply, p]));
   const moves = new Map(report.moves.map((m) => [m.ply, m]));
-  const base = { game, positions, moves, exploration: null, showBestArrow: true };
+  const { t } = createTranslator("en");
+  const base = { game, positions, moves, exploration: null, showBestArrow: true, t };
 
   it("shows the position after the move with the engine best move", () => {
     const d = boardDecorations({ ...base, ply: 6, view: "position" });
     expect(d.fen).toBe(fenAtPly(game, 6));
     expect(d.arrows.map((a) => a.startSquare + a.endSquare)).toEqual(["h5f7"]);
     expect(d.squareStyles.g8).toBeDefined(); // last move Nf6 highlighted (g8→f6)
+    expect(d.caption).toBe("Position after Nf6.");
   });
 
   it("compares the played move with the best move on the position before it", () => {
     const d = boardDecorations({ ...base, ply: 6, view: "compare" });
     expect(d.fen).toBe(fenAtPly(game, 5));
     expect(d.arrows.map((a) => a.startSquare + a.endSquare)).toEqual(["g7g6", "g8f6"]);
+    expect(d.caption).toBe("Before Nf6: played Nf6, engine preferred g6.");
+  });
+
+  it("describes the board in the interface language", () => {
+    const ru = createTranslator("ru").t;
+    expect(boardDecorations({ ...base, t: ru, ply: 6, view: "position" }).caption).toBe("Позиция после Nf6.");
+    expect(boardDecorations({ ...base, t: ru, ply: 0, view: "position" }).caption).toBe("Начальная позиция.");
   });
 
   it("draws the refutation after a blunder", () => {

@@ -1,3 +1,4 @@
+import { useI18n } from "../../i18n/context";
 import { describeEval, formatEval, whiteWinPercent } from "../../lib/eval";
 import { cn } from "../../lib/format";
 import type { Eval, Side } from "../../lib/types";
@@ -12,6 +13,7 @@ export function EvalBar({
   orientation: Side;
   pending?: boolean;
 }) {
+  const { t } = useI18n();
   const white = evaluation ? whiteWinPercent(evaluation) : 50;
   const whiteAtBottom = orientation === "white";
   const label = evaluation ? formatEval(evaluation) : "";
@@ -26,7 +28,7 @@ export function EvalBar({
         pending && "opacity-60",
       )}
       role="img"
-      aria-label={evaluation ? `Evaluation: ${describeEval(evaluation)}` : "No evaluation yet"}
+      aria-label={evaluation ? t("eval.label", { text: describeEval(evaluation, t) }) : t("eval.notYet")}
     >
       <div
         className={cn(

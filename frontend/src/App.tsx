@@ -3,6 +3,7 @@ import { createBrowserRouter, Outlet, RouterProvider, useRouteError } from "reac
 import { AppShell } from "./components/layout/AppShell";
 import { RequireAuth } from "./components/layout/RequireAuth";
 import { ErrorState, PageLoader } from "./components/ui/Feedback";
+import { useI18n } from "./i18n/context";
 import AuthPage from "./pages/AuthPage";
 import NotFound from "./pages/NotFound";
 
@@ -23,11 +24,12 @@ function Page({ children }: { children: ReactNode }) {
 }
 
 function RouteError() {
+  const { t } = useI18n();
   const error = useRouteError();
   if (import.meta.env.DEV) console.error(error);
   return (
     <div className="mx-auto max-w-lg p-8">
-      <ErrorState error={error} title="This page crashed" onRetry={() => window.location.reload()} />
+      <ErrorState error={error} title={t("page.crashed")} onRetry={() => window.location.reload()} />
     </div>
   );
 }

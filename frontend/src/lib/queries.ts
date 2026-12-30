@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, api } from "./api";
+import { fetchReadiness, serviceProblems } from "./health";
 import type {
   AnalysisBrief,
   AnalysisReport,
@@ -42,9 +43,28 @@ export const keys = {
   insights: (color: Side | null, last: InsightsLast) => ["insights", { color, last }] as const,
   shares: (gameId: string | null) => ["shares", gameId ?? "all"] as const,
   publicShare: (token: string) => ["public-share", token] as const,
+  serviceStatus: ["service-status"] as const,
 };
 
 const ACTIVE = new Set(["queued", "running"]);
+
+/* ---------------------------------------------------------------- server status */
+
+/**
+ * The server's readiness, checked when the shell opens, every minute, and when the tab regains focus;
+ * every 20 seconds while something is wrong, so the banner clears soon after a recovery.
+ */
+export function useServiceStatus() {
+  return useQuery({
+    queryKey: keys.serviceStatus,
+    queryFn: ({ signal }) => fetchReadiness(signal),
+    select: serviceProblems,
+    staleTime: 20_000,
+    retry: false,
+    refetchOnWindowFocus: true,
+    refetchInterval: (query) => (query.state.data === null || query.state.data?.status !== "ok" ? 20_000 : 60_000),
+  });
+}
 
 /* ---------------------------------------------------------------- auth */
 

@@ -2,6 +2,7 @@
  * Evaluation helpers. Mirrors backend `domain/evaluation.py` so the graph, the eval bar and the
  * stored per-move win percentages agree exactly (Lichess logistic fit, cp clamped to ±1000).
  */
+import type { Translator } from "../i18n/translate";
 import type { Eval, Side } from "./types";
 
 const K = 0.00368208;
@@ -54,17 +55,17 @@ export function formatEval(evaluation: Eval): string {
   return `${pawns > 0 ? "+" : "−"}${Math.abs(pawns).toFixed(2)}`;
 }
 
-/** Short spoken description for screen readers. */
-export function describeEval(evaluation: Eval): string {
+/** Short spoken description for screen readers. Pawn counts keep a decimal point, like the evaluation itself. */
+export function describeEval(evaluation: Eval, t: Translator["t"]): string {
   if (evaluation.mate !== null) {
-    if (evaluation.mate === 0) return evaluation.winner ? `Checkmate, ${evaluation.winner} wins` : "Game over";
-    const side = evaluation.mate > 0 ? "White" : "Black";
-    return `${side} mates in ${Math.abs(evaluation.mate)}`;
+    if (evaluation.mate === 0) return evaluation.winner ? t(`eval.checkmate.${evaluation.winner}`) : t("eval.gameOver");
+    const side = evaluation.mate > 0 ? "white" : "black";
+    return t(`eval.mates.${side}`, { count: Math.abs(evaluation.mate) });
   }
-  if (evaluation.cp === null) return "No evaluation";
+  if (evaluation.cp === null) return t("eval.none");
+  if (Math.abs(evaluation.cp) < 30) return t("eval.equal", { eval: formatEval(evaluation) });
   const pawns = Math.abs(evaluation.cp / 100).toFixed(1);
-  if (Math.abs(evaluation.cp) < 30) return `Roughly equal (${formatEval(evaluation)})`;
-  return `${evaluation.cp > 0 ? "White" : "Black"} is better by ${pawns} pawns`;
+  return t(evaluation.cp > 0 ? "eval.better.white" : "eval.better.black", { pawns });
 }
 
 /** Mover-relative win percentage. */

@@ -1,3 +1,4 @@
+import { useI18n } from "../../i18n/context";
 import { Segmented } from "../ui/Segmented";
 import { useSetGameSide } from "../../lib/queries";
 import type { Side } from "../../lib/types";
@@ -16,24 +17,25 @@ export function SidePicker({
   white: string;
   black: string;
 }) {
+  const { t } = useI18n();
   const setSide = useSetGameSide(gameId);
   const pending = setSide.isPending ? setSide.variables : undefined;
   const current: Choice = pending !== undefined ? (pending ?? "none") : (value ?? "none");
   return (
     <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-fog-400">
-      <span aria-hidden>You played</span>
+      <span aria-hidden>{t("side.youPlayed")}</span>
       <Segmented<Choice>
-        label="Which side you played"
+        label={t("side.label")}
         size="sm"
         value={current}
         onChange={(choice) => setSide.mutate(choice === "none" ? null : choice)}
         options={[
-          { value: "white", label: "White", description: white },
-          { value: "black", label: "Black", description: black },
-          { value: "none", label: "Neither", description: "Not my game: leave it out of Insights" },
+          { value: "white", label: t("common.white"), description: white },
+          { value: "black", label: t("common.black"), description: black },
+          { value: "none", label: t("side.neither"), description: t("side.neitherHint") },
         ]}
       />
-      {setSide.isError && <span className="text-q-blunder">Could not save. Try again.</span>}
+      {setSide.isError && <span className="text-q-blunder">{t("side.saveError")}</span>}
     </div>
   );
 }

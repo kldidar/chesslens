@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createTranslator } from "../i18n/translate";
 import { moveNumberLabel, moverOfPly, numberedLine, START_FEN, tryMove } from "./chess";
 import { describeEval, formatEval, moverWinPercent, whiteWinPercent, winPercentFromCp } from "./eval";
 
@@ -47,8 +48,18 @@ describe("formatting", () => {
   });
 
   it("describes evaluations in words", () => {
-    expect(describeEval({ cp: null, mate: -2, winner: null })).toBe("Black mates in 2");
-    expect(describeEval({ cp: 10, mate: null, winner: null })).toMatch(/equal/);
+    const { t } = createTranslator("en");
+    expect(describeEval({ cp: null, mate: -2, winner: null }, t)).toBe("Black mates in 2");
+    expect(describeEval({ cp: 10, mate: null, winner: null }, t)).toMatch(/equal/);
+    expect(describeEval({ cp: -150, mate: null, winner: null }, t)).toBe("Black is better by 1.5 pawns");
+    expect(describeEval({ cp: null, mate: 0, winner: "white" }, t)).toBe("Checkmate, white wins");
+  });
+
+  it("describes evaluations in Russian with plural forms and a decimal point", () => {
+    const { t } = createTranslator("ru");
+    expect(describeEval({ cp: null, mate: 2, winner: null }, t)).toBe("Белые ставят мат в 2 хода");
+    expect(describeEval({ cp: null, mate: -5, winner: null }, t)).toBe("Чёрные ставят мат в 5 ходов");
+    expect(describeEval({ cp: 150, mate: null, winner: null }, t)).toBe("У белых перевес 1.5 пешки");
   });
 });
 
