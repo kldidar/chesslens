@@ -98,7 +98,7 @@ export function useLogin() {
 export function useRegister() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: { email: string; password: string; display_name?: string }) =>
+    mutationFn: (body: { email: string; password: string; display_name?: string; language?: EmailLanguage }) =>
       api.post<User>("/api/auth/register/", body),
     onSuccess: (user) => {
       qc.clear();
@@ -150,8 +150,9 @@ export function useConfirmPasswordReset() {
 export function useUpdateMe() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: Partial<Pick<User, "display_name" | "player_aliases" | "explanation_level" | "board_theme">>) =>
-      api.patch<User>("/api/auth/me/", body),
+    mutationFn: (
+      body: Partial<Pick<User, "display_name" | "player_aliases" | "explanation_level" | "board_theme" | "language">>,
+    ) => api.patch<User>("/api/auth/me/", body),
     onSuccess: (user, body) => {
       qc.setQueryData(keys.me, user);
       // New aliases can identify the user's side in already-imported games.

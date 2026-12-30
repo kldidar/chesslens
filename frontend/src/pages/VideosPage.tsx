@@ -2,6 +2,7 @@ import { Clapperboard } from "lucide-react";
 import { Link } from "react-router";
 import { RenderCard } from "../components/video/RenderCard";
 import { EmptyState, ErrorState, Skeleton } from "../components/ui/Feedback";
+import { Container } from "../components/ui/Layout";
 import { useI18n } from "../i18n/context";
 import { useVideoLibrary } from "../lib/queries";
 
@@ -10,7 +11,7 @@ export default function VideosPage() {
   const { t } = useI18n();
   const videos = useVideoLibrary();
   return (
-    <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
+    <Container className="py-5">
       <h1 className="text-title sm:text-page-title">{t("videos.title")}</h1>
       <p className="mt-1 text-body-ui text-muted">{t("videos.lead")}</p>
       <div className="mt-6">
@@ -41,6 +42,6 @@ export default function VideosPage() {
           </div>
         )}
       </div>
-    </div>
+    </Container>
   );
 }

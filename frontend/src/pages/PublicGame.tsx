@@ -1,5 +1,5 @@
 import { EyeOff, GraduationCap, Link2Off } from "lucide-react";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { ExplanationView } from "../components/analysis/CoachCard";
 import { boardDecorations } from "../components/analysis/decorations";
@@ -11,11 +11,9 @@ import { SummaryStrip } from "../components/analysis/SummaryStrip";
 import { BoardControls } from "../components/board/BoardControls";
 import { ChessBoard } from "../components/board/ChessBoard";
 import { EvalBar } from "../components/board/EvalBar";
-import { Logo } from "../components/layout/Logo";
-import { AppearanceSwitch } from "../components/ui/AppearanceSwitch";
-import { ButtonLink } from "../components/ui/Button";
 import { ErrorState, PageLoader } from "../components/ui/Feedback";
 import { Segmented } from "../components/ui/Segmented";
+import { Container } from "../components/ui/Layout";
 import { useI18n } from "../i18n/context";
 import { enumLabel } from "../i18n/labels";
 import { ApiError } from "../lib/api";
@@ -33,28 +31,6 @@ function useNoIndex() {
     document.head.appendChild(meta);
     return () => meta.remove();
   }, []);
-}
-
-function Shell({ children }: { children: ReactNode }) {
-  const { t } = useI18n();
-  return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="border-b border-hairline bg-canvas">
-        <div className="mx-auto flex h-16 max-w-content items-center gap-3 px-4 sm:px-6 lg:px-8">
-          <Logo />
-          <span className="ml-auto hidden text-body-ui text-muted sm:inline">{t("public.banner")}</span>
-          {/* A shared page follows the reader's system until they choose (DESIGN_DIRECTION §2). */}
-          <AppearanceSwitch compact className="ml-auto sm:ml-0" />
-          <ButtonLink to="/register" size="sm" variant="secondary">
-            {t("public.cta")}
-          </ButtonLink>
-        </div>
-      </header>
-      <main id="main" className="flex-1" tabIndex={-1}>
-        {children}
-      </main>
-    </div>
-  );
 }
 
 /** Saved explanations of the current move (the viewer cannot generate new ones). */
@@ -132,13 +108,14 @@ function SharedGame({ token, data }: { token: string; data: PublicShare }) {
     .join(" · ");
 
   return (
-    <div className="mx-auto max-w-content px-4 py-5 sm:px-6 lg:px-8">
+    <Container className="py-5">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-title leading-tight sm:text-page-title">
             {game.white} <span className="text-muted">{t("common.versus")}</span> {game.black}
           </h1>
           {subtitle && <p className="mt-1 truncate text-body-ui text-muted">{subtitle}</p>}
+          <p className="mt-1.5 text-caption text-muted">{t("public.banner")}</p>
           {data.share.hide_names && (
             <p className="mt-1.5 flex items-center gap-1.5 text-caption text-muted">
               <EyeOff className="h-3.5 w-3.5" aria-hidden /> {t("public.namesHidden")}
@@ -258,7 +235,7 @@ function SharedGame({ token, data }: { token: string; data: PublicShare }) {
           <p className="px-1 text-caption text-muted">{t("public.shortcuts")}</p>
         </div>
       </div>
-    </div>
+    </Container>
   );
 }
 
@@ -273,27 +250,21 @@ export default function PublicGame() {
   if (shared.isError) {
     const gone = shared.error instanceof ApiError && shared.error.status === 404;
     return (
-      <Shell>
-        <div className="mx-auto max-w-xl px-4 py-16">
-          {gone ? (
-            <div className="panel p-8 text-center" role="alert">
-              <Link2Off className="mx-auto h-8 w-8 text-muted" aria-hidden />
-              <h1 className="mt-4 text-title">{t("public.gone")}</h1>
-              <p className="mt-2 text-body-ui text-muted">{errorText(shared.error)}</p>
-              <Link to="/" className="mt-6 inline-block text-body-ui text-accent-ink hover:underline">
-                {t("public.whatIs")}
-              </Link>
-            </div>
-          ) : (
-            <ErrorState error={shared.error} title={t("public.loadError")} onRetry={() => void shared.refetch()} />
-          )}
-        </div>
-      </Shell>
+      <div className="mx-auto max-w-xl px-4 py-16">
+        {gone ? (
+          <div className="panel p-8 text-center" role="alert">
+            <Link2Off className="mx-auto h-8 w-8 text-muted" aria-hidden />
+            <h1 className="mt-4 text-title">{t("public.gone")}</h1>
+            <p className="mt-2 text-body-ui text-muted">{errorText(shared.error)}</p>
+            <Link to="/" className="mt-6 inline-block text-body-ui text-accent-ink hover:underline">
+              {t("public.whatIs")}
+            </Link>
+          </div>
+        ) : (
+          <ErrorState error={shared.error} title={t("public.loadError")} onRetry={() => void shared.refetch()} />
+        )}
+      </div>
     );
   }
-  return (
-    <Shell>
-      <SharedGame token={token} data={shared.data} />
-    </Shell>
-  );
+  return <SharedGame token={token} data={shared.data} />;
 }

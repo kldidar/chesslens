@@ -1,10 +1,13 @@
-import { ArrowLeft, Clapperboard, Info } from "lucide-react";
+import { Clapperboard, Info, ListVideo, Settings } from "lucide-react";
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { RenderCard } from "../components/video/RenderCard";
 import { Badge, ClassificationBadge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
+import { useStudioBar, type StudioBarConfig } from "../components/layout/shell";
+import { Breadcrumbs } from "../components/ui/Breadcrumbs";
 import { EmptyState, ErrorState, InlineError, PageLoader, Skeleton } from "../components/ui/Feedback";
+import { Container } from "../components/ui/Layout";
 import { Segmented } from "../components/ui/Segmented";
 import { useI18n } from "../i18n/context";
 import { cn, formatDuration } from "../lib/format";
@@ -126,7 +129,7 @@ function PlanSummary({ data, pending }: { data: VideoPlanResponse | undefined; p
       {plan.featured.length > 0 ? (
         <ul className="flex flex-col gap-1.5" aria-label={t("studio.featured")}>
           {plan.featured.map((m) => (
-            <li key={m.ply} className="flex items-center gap-2 text-body-ui">
+            <li key={m.ply} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body-ui">
               <span className="w-24 shrink-0 font-mono text-primary">{m.label}</span>
               <span className="text-muted">{m.kind}</span>
               <Badge className="ml-auto">{m.source === "ai" ? t("studio.sourceAi") : t("studio.sourceEngine")}</Badge>
@@ -163,6 +166,21 @@ export default function VideoStudio() {
   const game = useGame(gameId);
   const runs = useGameAnalyses(gameId);
   const me = useMe();
+  const navigate = useNavigate();
+  // Below 640 px the studio bar replaces the top bar (SCREEN_MAP §2): back to the game's analysis.
+  const players = game.data ? t("common.vs", { white: game.data.white, black: game.data.black }) : t("studio.title");
+  const studioBar = useMemo<StudioBarConfig>(
+    () => ({
+      title: players,
+      back: { to: `/games/${gameId}`, label: t("studio.backToAnalysis") },
+      actions: [
+        { id: "videos", label: t("nav.videos"), icon: <ListVideo />, onSelect: () => void navigate("/videos") },
+        { id: "settings", label: t("nav.settings"), icon: <Settings />, onSelect: () => void navigate("/settings") },
+      ],
+    }),
+    [players, gameId, navigate, t],
+  );
+  useStudioBar(studioBar);
   if (game.isPending || runs.isPending || me.isPending) return <PageLoader />;
   if (game.isError) {
     return (
@@ -228,13 +246,15 @@ function Studio({
     (config.moments === null || config.moments.length > 0);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
-      <Link
-        to={`/games/${gameId}`}
-        className="mb-2 inline-flex items-center gap-1.5 text-body-ui text-muted hover:text-primary"
-      >
-        <ArrowLeft size={14} aria-hidden /> {t("studio.backToAnalysis")}
-      </Link>
+    <Container className="py-5">
+      <Breadcrumbs
+        className="mb-2 max-sm:hidden"
+        items={[
+          { label: t("nav.games"), to: "/dashboard" },
+          { label: placeholder, to: `/games/${gameId}` },
+          { label: t("studio.title") },
+        ]}
+      />
       <h1 className="text-title sm:text-page-title">{t("studio.title")}</h1>
       <p className="mt-1 text-body-ui text-muted">
         {placeholder} · {t("studio.lead")}
@@ -255,9 +275,9 @@ function Studio({
           </EmptyState>
         </div>
       ) : (
-        <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <form
-            className="panel flex flex-col gap-6 p-5"
+            className="panel flex flex-col gap-6 p-4 sm:p-5"
             aria-label={t("studio.options")}
             onSubmit={(e) => {
               e.preventDefault();
@@ -298,7 +318,7 @@ function Studio({
                 ]}
               />
             </Field>
-            <div className="grid gap-6 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
               <Field label={t("studio.theme")}>
                 <Segmented
                   label={t("studio.theme")}
@@ -335,7 +355,7 @@ function Studio({
                 />
               </Field>
             </div>
-            <div className="grid gap-6 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
               <Field label={t("studio.speed")}>
                 <Segmented
                   label={t("studio.speed")}
@@ -484,6 +504,6 @@ function Studio({
           </div>
         </div>
       )}
-    </div>
+    </Container>
   );
 }

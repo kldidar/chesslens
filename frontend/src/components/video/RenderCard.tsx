@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { useI18n } from "../../i18n/context";
 import { formatDuration } from "../../lib/format";
 import { useCancelVideo, useDeleteVideo } from "../../lib/queries";
+import { notify } from "../../state/notifications";
 import type { VideoRender } from "../../lib/types";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
@@ -117,7 +118,9 @@ export function RenderCard({ video, showGameLink = false }: { video: VideoRender
                 size="sm"
                 variant="quiet"
                 loading={remove.isPending}
-                onClick={() => remove.mutate(video.id)}
+                onClick={() =>
+                  remove.mutate(video.id, { onSuccess: () => notify("success", t("render.deleted", { title })) })
+                }
                 icon={<Trash2 size={14} aria-hidden />}
                 aria-label={t("render.delete", { title })}
               >

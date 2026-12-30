@@ -42,7 +42,6 @@ export const ru: Russian<typeof en> = {
   "share.created": "создана {when}",
 
   "public.banner": "Общий анализ · только чтение",
-  "public.cta": "Анализируйте свои партии",
   "public.namesHidden": "Тот, кто поделился партией, скрыл имена игроков.",
   "public.noVideoSupport": "Ваш браузер не может воспроизвести это видео MP4.",
   "public.shortcuts": "Клавиши: ← → ход · Home/End · Пробел — проиграть · F — перевернуть",
@@ -50,4 +49,5 @@ export const ru: Russian<typeof en> = {
   "public.gone": "Ссылка недоступна",
   "public.whatIs": "Что такое ChessLens?",
   "public.loadError": "Не удалось загрузить партию по ссылке",
+  "share.revokedNotice": "Ссылка выключена и больше не открывает партию.",
 };

@@ -3,7 +3,8 @@ import { useI18n } from "../../i18n/context";
 import { APPEARANCES, useAppearance, type Appearance } from "../../lib/appearance";
 import { Segmented } from "./Segmented";
 
-const ICONS = { graphite: Moon, paper: Sun, system: Monitor } as const;
+/** The icon of each appearance, shared with the account menu. */
+export const APPEARANCE_ICONS = { graphite: Moon, paper: Sun, system: Monitor } as const;
 
 /**
  * Graphite, Paper or System (DESIGN_DIRECTION §2). The choice applies at once and is kept on this device.
@@ -20,7 +21,7 @@ export function AppearanceSwitch({ compact = false, className }: { compact?: boo
       size={compact ? "sm" : "md"}
       className={className}
       options={APPEARANCES.map((value) => {
-        const Icon = ICONS[value];
+        const Icon = APPEARANCE_ICONS[value];
         const name = t(`appearance.${value}`);
         return {
           value,

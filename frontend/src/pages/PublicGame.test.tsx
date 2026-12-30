@@ -78,7 +78,8 @@ describe("PublicGame", () => {
     expect(screen.getByText(/checked against the Stockfish analysis/)).toBeInTheDocument();
     // No way to request new explanations or engine work on the owner's behalf.
     expect(screen.queryByRole("button", { name: /explain this move/i })).toBeNull();
-    expect(screen.getByRole("link", { name: "Analyse your games" })).toHaveAttribute("href", "/register");
+    // The way to an account is in the public bar now (PublicShell); the page says what the reader is looking at.
+    expect(screen.getByText("Shared analysis · read-only")).toBeInTheDocument();
     expect(document.head.querySelector('meta[name="robots"]')).toHaveAttribute("content", "noindex, nofollow");
     expect(urls).toEqual(["/api/public/shares/tok_abcdefghijklmnopqrstu/"]);
   });

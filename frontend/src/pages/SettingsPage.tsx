@@ -1,11 +1,13 @@
 import { Check } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { BoardThemePreview } from "../components/board/BoardThemePreview";
+import { LanguageSwitch } from "../components/layout/LanguageSwitch";
 import { AppearanceSwitch } from "../components/ui/AppearanceSwitch";
 import { Button } from "../components/ui/Button";
 import { InlineError, PageLoader, Skeleton } from "../components/ui/Feedback";
 import { Field, TextInput } from "../components/ui/Field";
 import { Segmented } from "../components/ui/Segmented";
+import { Container } from "../components/ui/Layout";
 import { useI18n } from "../i18n/context";
 import { ApiError } from "../lib/api";
 import { cn } from "../lib/format";
@@ -13,6 +15,7 @@ import { BOARD_THEMES } from "../lib/theme";
 import { useChangePassword, useMe, useRevokeShare, useShares, useUpdateMe } from "../lib/queries";
 import { ShareLinkRow } from "../components/sharing/ShareLinkRow";
 import type { BoardTheme, ExplanationLevel, User } from "../lib/types";
+import { notify } from "../state/notifications";
 
 const LEVELS = ["beginner", "intermediate", "advanced"] as const satisfies readonly ExplanationLevel[];
 const THEMES = Object.keys(BOARD_THEMES) as BoardTheme[];
@@ -27,6 +30,20 @@ function AppearanceSection() {
       </h2>
       <AppearanceSwitch />
       <p className="text-caption text-muted">{t("appearance.hint")}</p>
+    </section>
+  );
+}
+
+/** English or Russian. Saved on the account, so every device the user signs in on follows it (ADR-0009). */
+function LanguageSection() {
+  const { t } = useI18n();
+  return (
+    <section className="panel mt-8 space-y-3 p-6" aria-labelledby="language-heading">
+      <h2 id="language-heading" className="text-title-sm">
+        {t("language.label")}
+      </h2>
+      <LanguageSwitch />
+      <p className="text-caption text-muted">{t("language.hint")}</p>
     </section>
   );
 }
@@ -257,7 +274,7 @@ function PublicLinks() {
               link={link}
               showGame
               revoking={revoke.isPending && revoke.variables === link.id}
-              onRevoke={() => revoke.mutate(link.id)}
+              onRevoke={() => revoke.mutate(link.id, { onSuccess: () => notify("success", t("share.revokedNotice")) })}
             />
           ))}
         </ul>
@@ -271,19 +288,24 @@ export default function SettingsPage() {
   const { t } = useI18n();
   const me = useMe();
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6 lg:px-8">
-      <h1 className="text-page-title">{t("settings.title")}</h1>
-      {me.data && <p className="mt-2 text-body-ui text-muted">{t("settings.signedInAs", { email: me.data.email })}</p>}
-      {me.data ? (
-        <>
-          <AppearanceSection />
-          <SettingsForm user={me.data} />
-          <ChangePassword email={me.data.email} />
-          <PublicLinks />
-        </>
-      ) : (
-        <PageLoader />
-      )}
-    </div>
+    <Container className="py-8">
+      <div className="max-w-2xl">
+        <h1 className="text-page-title">{t("settings.title")}</h1>
+        {me.data && (
+          <p className="mt-2 text-body-ui text-muted">{t("settings.signedInAs", { email: me.data.email })}</p>
+        )}
+        {me.data ? (
+          <>
+            <AppearanceSection />
+            <LanguageSection />
+            <SettingsForm user={me.data} />
+            <ChangePassword email={me.data.email} />
+            <PublicLinks />
+          </>
+        ) : (
+          <PageLoader />
+        )}
+      </div>
+    </Container>
   );
 }

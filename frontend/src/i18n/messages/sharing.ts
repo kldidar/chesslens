@@ -29,7 +29,6 @@ export const en = {
   "share.created": "created {when}",
 
   "public.banner": "Shared analysis · read-only",
-  "public.cta": "Analyse your games",
   "public.namesHidden": "The person who shared this game hid the players' names.",
   "public.noVideoSupport": "Your browser cannot play this MP4 video.",
   "public.shortcuts": "Shortcuts: ← → move · Home/End · Space play · F flip",
@@ -37,4 +36,5 @@ export const en = {
   "public.gone": "This link isn't available",
   "public.whatIs": "What is ChessLens?",
   "public.loadError": "This shared game could not be loaded",
+  "share.revokedNotice": "Link turned off. It no longer opens the game.",
 } as const;

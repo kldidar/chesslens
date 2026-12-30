@@ -27,4 +27,5 @@ export const ru: Russian<typeof en> = {
   "library.delete": "Удалить партию",
   "library.deleteGame": "Удалить партию {white} — {black}",
   "library.deleteConfirm": "Удалить партию {white} — {black}? Её анализ тоже будет удалён.",
+  "library.deleted": "Партия {white} — {black} удалена.",
 };

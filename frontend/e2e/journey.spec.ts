@@ -13,7 +13,7 @@ test("import, analyse, navigate, inspect a key moment and explore", async ({ pag
 
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /See beyond/ })).toBeVisible();
-  await page.getByRole("link", { name: "Get started" }).click();
+  await page.getByRole("link", { name: "Create account" }).click();
 
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill("a-long-e2e-password-42");

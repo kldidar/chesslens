@@ -3,10 +3,6 @@ import type { en } from "../landing";
 
 /** Russian for messages/landing.ts: same keys, the four Russian plural forms. */
 export const ru: Russian<typeof en> = {
-  "landing.account": "Аккаунт",
-  "landing.openGames": "Открыть мои партии",
-  "landing.signIn": "Войти",
-  "landing.getStarted": "Начать",
   "landing.headline": "Смотрите дальше <accent>ходов.</accent>",
   "landing.lead":
     "ChessLens превращает PGN в проверенную движком историю вашей партии: где она переломилась, что вы упустили и каким было сильнейшее продолжение на самом деле.",
@@ -43,7 +39,4 @@ export const ru: Russian<typeof en> = {
   "landing.feature.video.title": "Ваша партия как фильм",
   "landing.feature.video.body":
     "Соберите настоящее MP4-видео с ключевыми моментами — широкое, вертикальное или квадратное — и поделитесь им.",
-
-  "landing.footer.tagline": "ChessLens — смотрите дальше ходов.",
-  "landing.footer.credits": "Анализ: Stockfish (GPL-3.0) · Фигуры: Colin M.L. Burnett",
 };

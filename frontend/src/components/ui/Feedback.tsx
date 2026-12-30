@@ -1,5 +1,5 @@
 import { AlertCircle, AlertTriangle, CircleCheck, Info, OctagonAlert, RotateCcw } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useI18n } from "../../i18n/context";
 import { cn } from "../../lib/format";
 
@@ -25,12 +25,26 @@ export function Spinner({ size = 20, className }: { size?: number; className?: s
   );
 }
 
-export function PageLoader({ label }: { label?: string }) {
+/**
+ * A page that is loading. With `delayMs` the spinner appears only if the wait lasts, so a fast load does not
+ * flash it; the space it holds is there from the start, so the frame around it does not move.
+ */
+export function PageLoader({ label, delayMs = 0 }: { label?: string; delayMs?: number }) {
   const { t } = useI18n();
+  const [shown, setShown] = useState(delayMs === 0);
+  useEffect(() => {
+    if (delayMs === 0) return;
+    const id = window.setTimeout(() => setShown(true), delayMs);
+    return () => window.clearTimeout(id);
+  }, [delayMs]);
   return (
     <div className="flex min-h-[40vh] items-center justify-center gap-3 text-secondary" role="status">
-      <Spinner />
-      <span>{label ?? t("common.loading")}</span>
+      {shown && (
+        <>
+          <Spinner />
+          <span>{label ?? t("common.loading")}</span>
+        </>
+      )}
     </div>
   );
 }

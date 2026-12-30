@@ -4,7 +4,6 @@ export const en = {
   "design.lead":
     "The tokens and components every ChessLens screen is built from. Colour values are read from the live theme, so switch the appearance to compare Graphite and Paper.",
   "design.contents": "On this page",
-  "design.back": "Back to ChessLens",
   "design.px": "{value} px",
 
   "design.colour.title": "Colour",
@@ -130,4 +129,19 @@ export const en = {
   "design.layout.breakpoints": "Breakpoints",
   "design.layout.widths": "Widths",
   "design.layout.shortcut": "Next move",
+  "design.nav.title": "Navigation",
+  "design.nav.lead":
+    "The parts of the frame around every page: where you are, the way back, the language and appearance, and the notices that confirm what you did. Below 768 px the four sections move to a tab bar at the bottom edge.",
+  "design.nav.breadcrumbs": "Breadcrumbs",
+  "design.nav.demoGame": "Paul Morphy vs Duke Karl / Count Isouard",
+  "design.nav.switches": "Language and appearance",
+  "design.nav.account": "Account menu",
+  "design.nav.demoName": "A. Player",
+  "design.nav.demoEmail": "player@example.com",
+  "design.nav.notices": "Notices",
+  "design.nav.noticesLead":
+    "A notice confirms something already done, or says that a part of it failed. It never holds the only copy of an error a form needs: the form shows that in place. Errors stay nine seconds, the rest five; hovering or focusing one pauses it.",
+  "design.nav.showNotice": "Show a notice",
+  "design.nav.showError": "Show an error",
+  "design.nav.noticeText": "Game deleted.",
 } as const;

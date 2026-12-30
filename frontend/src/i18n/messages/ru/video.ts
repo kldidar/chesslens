@@ -110,4 +110,5 @@ export const ru: Russian<typeof en> = {
   "videos.pick": "Выбрать партию",
   "videos.emptyBody":
     "Откройте проанализированную партию и нажмите «Создать видео», чтобы получить MP4 с её ключевыми моментами.",
+  "render.deleted": "Видео «{title}» удалено.",
 };
