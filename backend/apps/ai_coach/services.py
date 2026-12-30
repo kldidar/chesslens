@@ -202,7 +202,14 @@ class CoachService:
                     return explanation, False
                 if explanation.status == JobStatus.COMPLETED and _is_fresh(explanation, ctx) and not force:
                     return explanation, False
+            # A queued job has no result yet. Clear the previous one, so the row never presents old text as
+            # checked against the engine while it is being redone (constraint explanation_checked_has_content).
             explanation.status = JobStatus.QUEUED
+            explanation.content = None
+            explanation.engine_checked = False
+            explanation.validation = {}
+            explanation.source = ""
+            explanation.fallback_reason = ""
             explanation.started_at = None
             explanation.finished_at = None
             explanation.save()

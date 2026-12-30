@@ -5,11 +5,27 @@ from django.db import models
 from django.db.models import Q
 from django.utils import timezone
 
-from apps.common.models import JobStatus, TimeStampedModel, UUIDModel
+from apps.common.models import JobStatus, TimeStampedModel, UUIDModel, one_of
 from apps.games.models import Game, GameMove
 
 from .domain.classification import Classification, Phase
 from .domain.evaluation import Evaluation
+
+
+def evaluation_check(prefix: str, *, name: str) -> models.CheckConstraint:
+    """The database form of ``Evaluation``'s invariants for the columns ``<prefix>_cp/_mate/_winner``.
+
+    Exactly one of cp and mate is set. A winner goes with a mate score only, and agrees with its sign;
+    mate 0 is a checkmate on the board, whose winner is stored. So no stored evaluation contradicts itself.
+    """
+    cp, mate, winner = f"{prefix}_cp", f"{prefix}_mate", f"{prefix}_winner"
+    condition = (
+        Q(**{f"{cp}__isnull": False, f"{mate}__isnull": True, winner: ""})
+        | Q(**{f"{cp}__isnull": True, f"{mate}__gt": 0, winner: "white"})
+        | Q(**{f"{cp}__isnull": True, f"{mate}__lt": 0, winner: "black"})
+        | Q(**{f"{cp}__isnull": True, mate: 0, f"{winner}__in": ["black", "white"]})
+    )
+    return models.CheckConstraint(condition=condition, name=name)
 
 
 class EvalFieldsMixin:
@@ -22,12 +38,12 @@ class EvalFieldsMixin:
 
 
 class AnalysisRun(UUIDModel, TimeStampedModel):
-    game = models.ForeignKey(Game, on_delete=models.CASCADE, related_name="analysis_runs")
+    game = models.ForeignKey(Game, on_delete=models.CASCADE, related_name="analysis_runs", db_index=False)
     requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
-    status = models.CharField(max_length=10, choices=JobStatus.choices, default=JobStatus.QUEUED, db_index=True)
+    status = models.CharField(max_length=10, choices=JobStatus.choices, default=JobStatus.QUEUED)
     preset = models.CharField(max_length=20)
     config = models.JSONField()  # frozen engine settings + thresholds + algorithm version
-    config_hash = models.CharField(max_length=64, db_index=True)
+    config_hash = models.CharField(max_length=64)  # looked up per game only: analysis_game_created_idx
     engine_name = models.CharField(max_length=100, blank=True)
     positions_total = models.PositiveIntegerField(default=0)
     positions_done = models.PositiveIntegerField(default=0)
@@ -44,13 +60,18 @@ class AnalysisRun(UUIDModel, TimeStampedModel):
 
     class Meta:
         ordering = ["-created_at"]
-        indexes = [models.Index(fields=["game", "-created_at"], name="analysis_game_created_idx")]
+        indexes = [
+            models.Index(fields=["game", "-created_at"], name="analysis_game_created_idx"),
+            # The stale-job reaper's query; only running jobs are in it, so it stays tiny.
+            models.Index(fields=["heartbeat_at"], condition=Q(status="running"), name="analysis_running_heartbeat_idx"),
+        ]
         constraints = [
             models.UniqueConstraint(
                 fields=["game", "config_hash"],
                 condition=Q(status__in=["queued", "running"]),
                 name="uniq_active_analysis_per_config",
-            )
+            ),
+            one_of("status", JobStatus.values, name="analysis_status_valid"),
         ]
 
     def mark_failed(self, code: str, message: str) -> None:
@@ -81,7 +102,7 @@ class PositionEvaluation(models.Model):
 class PositionAnalysis(models.Model):
     """Evaluation of the position after ``ply`` half-moves (ply 0 = initial position)."""
 
-    run = models.ForeignKey(AnalysisRun, on_delete=models.CASCADE, related_name="positions")
+    run = models.ForeignKey(AnalysisRun, on_delete=models.CASCADE, related_name="positions", db_index=False)
     ply = models.PositiveSmallIntegerField()
     fen = models.CharField(max_length=100)
     eval_cp = models.IntegerField(null=True, blank=True)
@@ -94,7 +115,10 @@ class PositionAnalysis(models.Model):
 
     class Meta:
         ordering = ["ply"]
-        constraints = [models.UniqueConstraint(fields=["run", "ply"], name="uniq_run_position_ply")]
+        constraints = [
+            models.UniqueConstraint(fields=["run", "ply"], name="uniq_run_position_ply"),
+            evaluation_check("eval", name="position_eval_valid"),
+        ]
 
     @property
     def evaluation(self) -> Evaluation:
@@ -102,7 +126,7 @@ class PositionAnalysis(models.Model):
 
 
 class PrincipalVariation(models.Model):
-    position = models.ForeignKey(PositionAnalysis, on_delete=models.CASCADE, related_name="lines")
+    position = models.ForeignKey(PositionAnalysis, on_delete=models.CASCADE, related_name="lines", db_index=False)
     rank = models.PositiveSmallIntegerField()  # 1 = best
     eval_cp = models.IntegerField(null=True, blank=True)
     eval_mate = models.SmallIntegerField(null=True, blank=True)
@@ -113,7 +137,11 @@ class PrincipalVariation(models.Model):
 
     class Meta:
         ordering = ["rank"]
-        constraints = [models.UniqueConstraint(fields=["position", "rank"], name="uniq_pv_rank")]
+        constraints = [
+            models.UniqueConstraint(fields=["position", "rank"], name="uniq_pv_rank"),
+            models.CheckConstraint(condition=Q(rank__gte=1), name="pv_rank_positive"),
+            evaluation_check("eval", name="pv_eval_valid"),
+        ]
 
     @property
     def evaluation(self) -> Evaluation:
@@ -121,7 +149,7 @@ class PrincipalVariation(models.Model):
 
 
 class MoveAnalysis(models.Model):
-    run = models.ForeignKey(AnalysisRun, on_delete=models.CASCADE, related_name="moves")
+    run = models.ForeignKey(AnalysisRun, on_delete=models.CASCADE, related_name="moves", db_index=False)
     game_move = models.ForeignKey(GameMove, on_delete=models.CASCADE, related_name="analyses")
     ply = models.PositiveSmallIntegerField()
     color = models.CharField(max_length=5)
@@ -147,7 +175,15 @@ class MoveAnalysis(models.Model):
 
     class Meta:
         ordering = ["ply"]
-        constraints = [models.UniqueConstraint(fields=["run", "ply"], name="uniq_run_move_ply")]
+        constraints = [
+            models.UniqueConstraint(fields=["run", "ply"], name="uniq_run_move_ply"),
+            models.CheckConstraint(condition=Q(ply__gte=1), name="move_ply_positive"),
+            one_of("color", ["white", "black"], name="move_color_valid"),
+            one_of("classification", [c.value for c in Classification], name="move_classification_valid"),
+            one_of("phase", [p.value for p in Phase], name="move_phase_valid"),
+            evaluation_check("before", name="move_before_eval_valid"),
+            evaluation_check("after", name="move_after_eval_valid"),
+        ]
         indexes = [models.Index(fields=["run", "classification"], name="move_run_class_idx")]
 
     @property
@@ -172,3 +208,7 @@ class TacticalAnnotation(models.Model):
 
     class Meta:
         ordering = ["order"]
+        constraints = [
+            one_of("line", ["played", "best"], name="annotation_line_valid"),
+            one_of("confidence", ["engine_confirmed", "heuristic"], name="annotation_confidence_valid"),
+        ]

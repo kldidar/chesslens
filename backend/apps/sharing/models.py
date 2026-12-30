@@ -24,7 +24,10 @@ class ShareLink(UUIDModel, TimeStampedModel):
     working immediately. The link is pinned to the analysis run (and optional video) the owner chose.
     """
 
-    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="share_links")
+    # Denormalised from game.owner for the owner's list; indexed by share_owner_created_idx.
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="share_links", db_index=False
+    )
     game = models.ForeignKey(Game, on_delete=models.CASCADE, related_name="share_links")
     run = models.ForeignKey(AnalysisRun, on_delete=models.CASCADE, related_name="share_links")
     video = models.ForeignKey(
