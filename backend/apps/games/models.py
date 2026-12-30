@@ -4,7 +4,7 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Q
 
-from apps.common.models import TimeStampedModel, UUIDModel
+from apps.common.models import TimeStampedModel, UUIDModel, one_of
 
 
 class PgnImport(UUIDModel, TimeStampedModel):
@@ -21,6 +21,9 @@ class PgnImport(UUIDModel, TimeStampedModel):
     game_count = models.PositiveIntegerField(default=0)
     committed = models.JSONField(default=dict, blank=True)  # {"<index>": "<game uuid>"}
 
+    class Meta:
+        indexes = [models.Index(fields=["created_at"], name="pgnimport_created_idx")]  # hourly purge
+
 
 class GameResult(models.TextChoices):
     WHITE_WINS = "1-0", "White won"
@@ -35,7 +38,10 @@ class Side(models.TextChoices):
 
 
 class Game(UUIDModel, TimeStampedModel):
-    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="games")
+    # Indexed by game_owner_created_idx, whose first column is the owner.
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="games", db_index=False
+    )
     source_import = models.ForeignKey(
         PgnImport, on_delete=models.SET_NULL, null=True, blank=True, related_name="games"
     )
@@ -68,13 +74,17 @@ class Game(UUIDModel, TimeStampedModel):
     class Meta:
         ordering = ["-created_at"]
         indexes = [models.Index(fields=["owner", "-created_at"], name="game_owner_created_idx")]
+        constraints = [
+            one_of("result", GameResult.values, name="game_result_valid"),
+            one_of("user_color", Side.values, null=True, name="game_user_color_valid"),
+        ]
 
     def __str__(self) -> str:
         return f"{self.white} vs {self.black}"
 
 
 class GameMove(models.Model):
-    game = models.ForeignKey(Game, on_delete=models.CASCADE, related_name="moves")
+    game = models.ForeignKey(Game, on_delete=models.CASCADE, related_name="moves", db_index=False)  # uniq_game_move_ply
     ply = models.PositiveSmallIntegerField()  # 1-based half-move index
     san = models.CharField(max_length=12)
     uci = models.CharField(max_length=5)

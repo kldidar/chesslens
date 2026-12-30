@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 from django.db import models
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.chess_analysis.models import MoveAnalysis
-from apps.common.models import JobStatus, TimeStampedModel, UUIDModel
+from apps.common.models import JobStatus, TimeStampedModel, UUIDModel, one_of
 from apps.users.models import ExplanationLevel
 
 
@@ -16,7 +17,8 @@ class ExplanationSource(models.TextChoices):
 class CoachExplanation(UUIDModel, TimeStampedModel):
     """One explanation of one analysed move at one reader level."""
 
-    move = models.ForeignKey(MoveAnalysis, on_delete=models.CASCADE, related_name="explanations")
+    # Indexed by uniq_explanation_move_level, whose first column is the move.
+    move = models.ForeignKey(MoveAnalysis, on_delete=models.CASCADE, related_name="explanations", db_index=False)
     level = models.CharField(max_length=12, choices=ExplanationLevel.choices)
     status = models.CharField(max_length=10, choices=JobStatus.choices, default=JobStatus.QUEUED)
     source = models.CharField(max_length=8, choices=ExplanationSource.choices, blank=True)
@@ -34,7 +36,17 @@ class CoachExplanation(UUIDModel, TimeStampedModel):
     finished_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["move", "level"], name="uniq_explanation_move_level")]
+        constraints = [
+            models.UniqueConstraint(fields=["move", "level"], name="uniq_explanation_move_level"),
+            one_of("status", JobStatus.values, name="explanation_status_valid"),
+            one_of("level", ExplanationLevel.values, name="explanation_level_valid"),
+            one_of("source", ExplanationSource.values, blank=True, name="explanation_source_valid"),
+            # "Checked against the engine" is claimed only for stored content of a finished explanation.
+            models.CheckConstraint(
+                condition=Q(engine_checked=False) | Q(status=JobStatus.COMPLETED, content__isnull=False),
+                name="explanation_checked_has_content",
+            ),
+        ]
 
     def mark_running(self) -> None:
         self.status = JobStatus.RUNNING

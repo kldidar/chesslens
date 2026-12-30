@@ -328,7 +328,7 @@ def test_video_api_end_to_end(
 
     # Expiry: the file is purged and the link answers 410.
     VideoRender.objects.filter(id=video_id).update(expires_at=timezone.now() - timedelta(seconds=1))
-    assert services.purge_expired() == {"files": 1, "jobs": 0}
+    assert services.purge_expired() == {"files": 1, "jobs": 0, "orphans": 0}
     assert session_client.get(f"/api/videos/{video_id}/file/").status_code == 410
     assert session_client.get(f"/api/videos/{video_id}/").json()["expired"] is True
     assert not list(media.glob("videos/*.mp4"))

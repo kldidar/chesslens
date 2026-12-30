@@ -370,3 +370,7 @@ def test_engine_text_is_upgraded_once_ai_is_configured(user: Any, auth_client: A
         upgraded = auth_client.post(url(run, move.ply), {"level": "beginner"}, format="json")
     assert upgraded.status_code == 201 and upgraded.json()["status"] == "queued"
     assert upgraded.json()["id"] == first["id"]
+    # While it is redone, the earlier engine text is not presented as this job's checked result (Day 08).
+    assert first["engine_checked"] is True
+    assert upgraded.json()["content"] is None and upgraded.json()["engine_checked"] is False
+    assert upgraded.json()["source"] is None

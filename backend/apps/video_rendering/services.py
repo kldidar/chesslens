@@ -36,6 +36,7 @@ from .encoder import EncoderError, Mp4Encoder
 from .models import RenderStage, VideoRender, random_file_name
 from .render import FrameRenderer, moment_label
 from .scenes import LineDemo, Moment, MovePoint, Plan, PlanError, SideSummary, VideoInput, plan_video
+from .storage import remove_stored_file
 
 logger = logging.getLogger(__name__)
 
@@ -273,16 +274,7 @@ class VideoService:
     def delete(self, video: VideoRender) -> None:
         if video.status in ACTIVE_JOB_STATUSES:
             self.cancel(video)  # a running executor notices the missing row and cleans up
-        remove_file(video)
-        video.delete()
-
-
-def remove_file(video: VideoRender) -> None:
-    if video.file_name:
-        try:
-            default_storage.delete(video.file_name)
-        except OSError:
-            logger.warning("Could not delete video file for %s", video.id)
+        video.delete()  # the file goes once the delete commits (signals.py), as for a cascade
 
 
 def enqueue_render(video: VideoRender) -> None:
@@ -358,22 +350,17 @@ class RenderExecutor:
             self._report(video, encoder.frames)
             VideoRender.objects.filter(id=video.id).update(stage=RenderStage.FINALIZING, updated_at=timezone.now())
             size = encoder.finish()
-        if not VideoRender.objects.filter(id=video.id).exists():  # deleted while finalising
+        now = timezone.now()
+        # One statement checks that the row still exists and completes it. If the video, its game, its
+        # analysis or its owner was deleted meanwhile, the file has no row left to clean it up (BF-2).
+        completed = VideoRender.objects.filter(id=video.id).update(
+            status=JobStatus.COMPLETED, stage=RenderStage.DONE, frames_done=plan.total_frames, file_size=size,
+            duration_seconds=round(plan.duration, 2), finished_at=now, heartbeat_at=now,
+            expires_at=now + timedelta(days=settings.VIDEO_RETENTION_DAYS), updated_at=now,
+        )
+        if not completed:  # deleted while finalising
             destination.unlink(missing_ok=True)
             return
-        now = timezone.now()
-        video.status = JobStatus.COMPLETED
-        video.stage = RenderStage.DONE
-        video.frames_done = plan.total_frames
-        video.file_size = size
-        video.duration_seconds = round(plan.duration, 2)
-        video.finished_at = now
-        video.heartbeat_at = now
-        video.expires_at = now + timedelta(days=settings.VIDEO_RETENTION_DAYS)
-        video.save(update_fields=[
-            "status", "stage", "frames_done", "file_size", "duration_seconds", "finished_at", "heartbeat_at",
-            "expires_at", "updated_at",
-        ])
         logger.info("Video %s rendered: %s frames, %s bytes", video.id, plan.total_frames, size)
 
     @staticmethod
@@ -395,11 +382,11 @@ class RenderExecutor:
 
 # -- retention ------------------------------------------------------------------------------------------
 def purge_expired(now: Any = None) -> dict[str, int]:
-    """Delete files past their retention date and old failed/cancelled jobs."""
+    """Delete files past their retention date, old failed/cancelled jobs, and files no row refers to."""
     now = now or timezone.now()
-    counts = {"files": 0, "jobs": 0}
+    counts = {"files": 0, "jobs": 0, "orphans": 0}
     for video in VideoRender.objects.filter(status=JobStatus.COMPLETED, expires_at__lte=now).exclude(file_name=""):
-        remove_file(video)
+        remove_stored_file(video.file_name, video_id=str(video.id))
         video.file_name = ""
         video.save(update_fields=["file_name", "updated_at"])
         counts["files"] += 1
@@ -407,13 +394,21 @@ def purge_expired(now: Any = None) -> dict[str, int]:
     counts["jobs"], _ = VideoRender.objects.filter(
         status__in=[JobStatus.FAILED, JobStatus.CANCELLED], updated_at__lt=stale
     ).delete()
-    # Temporary files left by a worker that was killed mid-encode.
     folder = Path(default_storage.path("videos"))
     if folder.is_dir():
         cutoff = time.time() - 24 * 3600
+        # Temporary files left by a worker that was killed mid-encode.
         for tmp in folder.glob(".render-*.mp4"):
             if tmp.stat().st_mtime < cutoff:
                 tmp.unlink(missing_ok=True)
+        # Files whose row is gone: left by deletes before Day 08 (BF-2). A render's name is saved on its row
+        # before encoding starts, so a file of a live render always has a row; the day's grace is a margin.
+        known = set(VideoRender.objects.exclude(file_name="").values_list("file_name", flat=True))
+        for path in folder.glob("*.mp4"):
+            if path.name.startswith(".") or f"videos/{path.name}" in known or path.stat().st_mtime >= cutoff:
+                continue
+            path.unlink(missing_ok=True)
+            counts["orphans"] += 1
     return counts
 
 

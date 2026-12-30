@@ -2,7 +2,8 @@
 
 _Written on roadmap Day 03 (2026-12-26) from the code at `9597f12`; updated on Day 06 (2026-12-30) for the
 conventions in [ADR-0012](../adr/0012-api-conventions-for-release-1.md); updated on Day 07 (2026-12-30) for account
-security in [ADR-0013](../adr/0013-account-security.md). The product flows that use these endpoints are in [`docs/product/USER_FLOWS.md`](../product/USER_FLOWS.md)._
+security in [ADR-0013](../adr/0013-account-security.md); on Day 08 an explanation being redone stopped
+returning its previous text ([ADR-0014](../adr/0014-database-schema-rules.md)). The product flows that use these endpoints are in [`docs/product/USER_FLOWS.md`](../product/USER_FLOWS.md)._
 
 **Kept honest by a test.** `backend/tests/test_api_contract.py` fails when:
 * a route exists in Django but not in the [endpoint index](#2-endpoint-index), or the other way round;
@@ -255,7 +256,8 @@ event and opening, ignoring case, up to 100 characters. Each GameSummary has:
 **Changing a game:**
 * `PATCH /api/games/{game_id}/` with `{user_color: "white" | "black" | null}` → GameDetail.
 * `DELETE /api/games/{game_id}/` → `204`. The game's analyses, explanations, renders and share links are
-  deleted with it. Rendered MP4 files are **not yet** removed from storage (BF-2, §5).
+  deleted with it, and their MP4 files are removed from storage once the delete commits (BF-2, fixed on
+  Day 08).
 
 ### 3.4 Analysis
 `GET /api/analysis/presets/` → `[{name, label, description, depth, multipv}]`. The presets are `quick`
@@ -325,8 +327,8 @@ When the provider is not configured, `reason` is a plain sentence; it never cont
 | `status` | job status | |
 | `source` | string \| null | which path produced the text: the AI provider or the deterministic engine explainer |
 | `provider`, `model` | string \| null | |
-| `content` | object \| null | structured sections (see `docs/ai-explanation-methodology.md`) |
-| `engine_checked` | bool | **true only if the validator passed this exact text** |
+| `content` | object \| null | structured sections (see `docs/ai-explanation-methodology.md`); null while queued or running |
+| `engine_checked` | bool | **true only if the validator passed this exact text**; always false while queued or running, enforced by the database (Day 08) |
 | `checks` | `{moves, lines, numbers, rejected_drafts}` | how much was verified, and how many AI drafts were rejected |
 | `fallback_reason`, `fallback_message` | string \| null | why engine-based text is shown instead of AI text |
 | `updated_at` | datetime | |
@@ -517,4 +519,4 @@ These are recorded so the contract says what the code does today. Each has an ow
 | API-4 | A CSRF failure on login or register returns Django's HTML 403 page instead of the JSON envelope. | Users do not see it, because the SPA always fetches the CSRF cookie first; other clients would. | **Resolved** on Day 07 (ADR-0013) |
 | API-5 | `validation_error.details` is a field→messages object from serializers, but a `[{field, message}]` list from video options and analytics filters. | Clients need two parsers. | **Resolved** on Day 06 (ADR-0012) |
 | API-6 | The API has no version, in the path or in headers. | Breaking changes cannot be rolled out side by side. Day 06 decides whether R1 needs a version; the SPA and the API ship together. | **Resolved** on Day 06 (ADR-0012) |
-| BF-2 | Deleting a game deletes its render rows by cascade, but leaves their MP4 files in storage. The retention purge finds files only through rows, so these are never removed. Verified on 2026-12-26 with a throwaway test: 0 rows, the file still present. | A user who deletes a game keeps a private video, possibly with player names, on the server indefinitely. Nobody can reach it through the API, because nothing references it. | 08 (deletion semantics), or earlier if the owner asks |
+| BF-2 | Deleting a game deletes its render rows by cascade, but leaves their MP4 files in storage. The retention purge finds files only through rows, so these are never removed. Verified on 2026-12-26 with a throwaway test: 0 rows, the file still present. | A user who deletes a game keeps a private video, possibly with player names, on the server indefinitely. Nobody can reach it through the API, because nothing references it. | **Resolved** on Day 08 (ADR-0014): the file goes with its row, for every cascade |

@@ -6,6 +6,105 @@ A commit cannot contain its own hash, so each day's hash is recorded at the top 
 
 ---
 
+## Day 08 — Core database schema
+
+* **Date:** 2026-12-30
+* **Status:** DONE
+* **Previous day's commits:** Day 07 = `42f778e`, `ea19495`, merged with PR #9 as `9960201` after backend,
+  frontend and docker passed (docker on a rerun: the image registry answered 429 "Data limit exceeded").
+* **Commits:**
+  * `day-08: feat(db): add ChessLens domain models`;
+  * `day-08: docs(db): document the schema and its rules`.
+
+### Objective
+Stable domain persistence: constraints, indexes, ownership rules and a migration strategy, with model tests
+and a schema diagram. Acceptance: migrations apply cleanly to an empty database; relationships and ownership
+are tested; large PGN data is stored efficiently. Close BF-2 (deleting a game left its MP4 files).
+
+### Verified as already in place
+Every entity the roadmap names exists:
+* users, games and move snapshots (`GameMove`);
+* analysis runs, position evaluations (a per-run table and a global engine cache), variations and tactical
+  annotations;
+* coach explanations, video renders and share links.
+
+Primary keys of exposed objects are random UUIDs. Uniqueness already held per game and ply, per run and
+ply, and per position and rank, with partial unique indexes against duplicate active jobs.
+
+### What changed
+* **BF-2 fixed.** A `post_delete` receiver removes a render's file when its row is deleted by any path: the
+  video, its analysis, its game or its owner. The removal runs after commit, so a rolled-back delete keeps
+  the file. A render finishing as its row is deleted now completes with one conditional `UPDATE` and
+  removes its file if no row is left, where before a delete between the existence check and the save left
+  the file. The hourly purge also removes MP4 files that no row refers to and that are more than a day old.
+* **25 check constraints** for:
+  * job statuses, render stages, results and sides;
+  * classifications, phases, annotation lines and confidences, reader levels and sources;
+  * ply and rank bounds;
+  * the evaluation invariants on four column triples;
+  * `explanation_checked_has_content`.
+* **A bug found by the new check.** When an explanation was queued again (an engine text upgraded to AI,
+  or a forced redo), the row kept its previous text and `engine_checked: true` until the new job finished,
+  and the API returned them. The service now clears the result when it re-queues. A test asserts it, and
+  the API contract says so.
+* **Indexes 63 → 45.** Removed:
+  * nine foreign-key indexes already led by a composite index or unique key;
+  * the `created_at` index in every table;
+  * unused `status`, `config_hash` and `fingerprint` indexes and their text-pattern twins.
+
+  Added partial indexes for the reaper and the purge, `(owner, fingerprint)` for render reuse, and a
+  `created_at` index on imports for their purge.
+* **Ownership:** seven cross-table rules in `apps/common/integrity.py`, and `manage.py check_ownership`.
+* **Docs and tools:**
+  * `docs/database/SCHEMA.md`, with the diagram written by `tools/schema_diagram.py`;
+  * ADR-0014;
+  * the data model in `ARCHITECTURE.md` corrected: it named `AIExplanation` and the wrong unique and
+    deduplication keys;
+  * the API contract (BF-2 resolved; explanation fields while queued);
+  * R-21 in the risk register; README; `CLAUDE.md` (regenerate the diagram after a model change).
+
+### Checks run (results)
+| Check | Result |
+|---|---|
+| Backend ruff / mypy (strict, 97 files) / migrations check / bandit / dependency audit gate | pass / pass / no changes / pass / pass (1 accepted finding, R-03) |
+| Backend pytest | **325 passed** (286 + 39 in `tests/test_schema.py`) |
+| Frontend vitest | 76 passed (no frontend change) |
+| E2E on a local stack (Django, two Celery workers, Vite) | **2 passed** (27.8 s) |
+| Migrations on the local database with real analyses | applied; no existing row broke a new check |
+| Migrations in a throwaway database | applied from empty, unapplied to zero, applied again, `migrate --check` clean |
+| Mutation: file-cleanup receiver not connected | 3 deletion tests fail; restored |
+| Mutation: a repeated index added / a foreign-key index dropped | each caught by name |
+| Mermaid 11.17.2 in Chromium | the diagram renders: 13 tables, 18 relations |
+| Manual: delete a game whose video the E2E rendered | the file was gone after the delete; `check_ownership` clean |
+
+### Acceptance
+* **Migrations apply cleanly from an empty database:** the round trip runs in the test suite, and CI
+  checks for missing migrations.
+* **Relationships and ownership are tested:**
+  * the cascades from a game, a video, an import and an account, with another user's data unchanged;
+  * the seven ownership rules, each broken once and detected;
+  * the access matrix from Day 07.
+* **Large PGN data is stored efficiently:**
+  * a 435 kB, 50-game import is stored in 136 kB (31%);
+  * a game keeps its mainline, at under 30% of the uploaded text, with clocks in a column;
+  * about 120 bytes per ply for a game and 1 kB per ply for each analysis (SCHEMA.md §8).
+
+### Findings during the day
+* A real BF-2 orphan existed locally: a video file from 2026-12-16 with no row. The new purge rule
+  removes such files after a day.
+* The engine cache never expires (R-21, Day 25).
+* `delete()` clears the instance's id even when the transaction rolls back, so a test must keep the id
+  beforehand. The first draft of the rollback test (and of a manual check) tripped on it.
+* Django re-creates a foreign key's constraint when its index setting changes, so the migration revalidates
+  those keys. That is acceptable at release-1 sizes and noted in SCHEMA.md §9.
+
+### Remaining / handed on
+* **Day 16:** library search without a trigram index; measure with a large library.
+* **Day 25:** R-21 (engine cache bound) and API-1.
+* **Day 47:** the encoder still writes through `default_storage.path()` (R-07).
+
+---
+
 ## Day 07 — User identity and authentication
 
 * **Date:** 2026-12-30

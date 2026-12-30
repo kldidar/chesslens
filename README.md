@@ -27,7 +27,8 @@ explains your mistakes and renders shareable MP4 videos of the key moments.
 Django 6 + DRF, PostgreSQL, Redis, Celery (queues `analysis`, `ai`, `video`), python-chess, Stockfish,
 Pillow + FFmpeg (libx264), Pydantic · React 19 + TypeScript (strict) + Vite, TanStack Query · Playwright.
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) and the decision records in [docs/adr](docs/adr).
+See [ARCHITECTURE.md](ARCHITECTURE.md), the database schema in [docs/database/SCHEMA.md](docs/database/SCHEMA.md)
+and the decision records in [docs/adr](docs/adr).
 
 ## Quick start with Docker
 

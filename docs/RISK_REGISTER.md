@@ -37,6 +37,7 @@ product cannot ship).
 | R-18 | Two interface languages (EN, RU) in release 1 widen the scope of many days (ADR-0009) | Medium | Medium | Open (Russian layouts measured on Day 05) | 09, 11, 28, 38, 39, 44, 49, 52 |
 | R-19 | Rate limits keyed on a client-chosen `X-Forwarded-For` | Medium | High | Mitigated 2026-12-30 (ADR-0013); depends on `TRUSTED_PROXY_COUNT` | 07, 53 |
 | R-20 | Someone keeps another person's sign-in paused by failing on purpose | Low | Medium | Accepted (ADR-0013) | 07 → revisit if reported |
+| R-21 | The shared engine cache (`PositionEvaluation`) never expires and grows with every distinct position | Medium | Medium | Open | 25 |
 
 ## Details
 
@@ -252,4 +253,16 @@ product cannot ship).
   the attacker's own rate.
 * **Revisit if:** a user reports it, or a deployment sees it in the logs. Options then: count failures per
   account and client together, or ask for a reset link instead of pausing.
+
+### R-21 — Engine cache without a bound
+* **Risk:**
+  * `PositionEvaluation` caches Stockfish results by position and engine settings, for all users. That is
+    the point: a position analysed once is not analysed again.
+  * Nothing removes rows. Each distinct position adds about 730 bytes (measured on Day 08), so a million
+    analysed positions is roughly 0.7 GB plus its index, and the table only grows.
+  * It holds no personal data (a position and engine lines, no game or user), so this is a cost and
+    operations risk, not a privacy one.
+  * Found while measuring storage on Day 08 (`docs/database/SCHEMA.md` §8).
+* **Plan (Day 25):** choose a bound, for example evict rows unused for N days (this needs a last-used
+  column) or cap the table and drop the oldest. Measure the hit rate before and after.
 
