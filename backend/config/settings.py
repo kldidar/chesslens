@@ -34,9 +34,13 @@ if not SECRET_KEY:
     else:
         raise ImproperlyConfigured("DJANGO_SECRET_KEY must be set when DJANGO_DEBUG is false.")
 
-ALLOWED_HOSTS: list[str] = env.list(
-    "DJANGO_ALLOWED_HOSTS", default=["localhost", "127.0.0.1"] if DEBUG else []
-)
+ALLOWED_HOSTS: list[str] = [
+    host for host in env.list("DJANGO_ALLOWED_HOSTS", default=["localhost", "127.0.0.1"] if DEBUG else [])
+    if host
+]
+if not DEBUG and not ALLOWED_HOSTS:
+    # Without it Django starts, then answers every request with 400 and no hint why.
+    raise ImproperlyConfigured("DJANGO_ALLOWED_HOSTS must name the site's host(s) when DJANGO_DEBUG is false.")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -200,7 +204,8 @@ USE_TZ = True
 # Django REST Framework
 # ---------------------------------------------------------------------------
 REST_FRAMEWORK = {
-    "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"],
+    # Session auth with a WWW-Authenticate challenge, so "not signed in" is 401 everywhere (API-3).
+    "DEFAULT_AUTHENTICATION_CLASSES": ["apps.common.authentication.ChallengeSessionAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],

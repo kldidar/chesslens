@@ -293,10 +293,10 @@ def test_latest_completed_analysis_wins(user: Any) -> None:
 
 @pytest.mark.django_db
 def test_report_requires_login_and_valid_filters(api_client: APIClient, auth_client: APIClient) -> None:
-    assert api_client.get("/api/analytics/report/").status_code in (401, 403)
+    assert api_client.get("/api/analytics/report/").status_code == 401
     bad = auth_client.get("/api/analytics/report/?color=green&last=7")
     assert bad.status_code == 400
-    assert {d["field"] for d in bad.json()["error"]["details"]} == {"color", "last"}
+    assert set(bad.json()["error"]["details"]) == {"color", "last"}
     ok = auth_client.get("/api/analytics/report/?color=white&last=10")
     assert ok.status_code == 200 and ok.json()["filters"] == {"color": "white", "last": 10}
 

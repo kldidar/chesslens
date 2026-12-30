@@ -197,7 +197,7 @@ export function usePresets() {
 export function useGameAnalyses(gameId: string) {
   return useQuery({
     queryKey: keys.analyses(gameId),
-    queryFn: ({ signal }) => api.get<AnalysisBrief[]>(`/api/games/${gameId}/analyses/`, signal),
+    queryFn: ({ signal }) => api.getAll<AnalysisBrief>(`/api/games/${gameId}/analyses/`, signal),
   });
 }
 
@@ -302,7 +302,7 @@ const anyActive = (videos: VideoRender[] | undefined) => Boolean(videos?.some((v
 export function useRunVideos(runId: string | null) {
   return useQuery({
     queryKey: keys.runVideos(runId ?? "none"),
-    queryFn: ({ signal }) => api.get<VideoRender[]>(`/api/analyses/${runId}/videos/`, signal),
+    queryFn: ({ signal }) => api.getAll<VideoRender>(`/api/analyses/${runId}/videos/`, signal),
     enabled: runId !== null,
     refetchInterval: (query) => (anyActive(query.state.data) ? 1000 : false),
   });
@@ -311,7 +311,7 @@ export function useRunVideos(runId: string | null) {
 export function useVideoLibrary() {
   return useQuery({
     queryKey: keys.videoLibrary,
-    queryFn: ({ signal }) => api.get<VideoRender[]>("/api/videos/", signal),
+    queryFn: ({ signal }) => api.getAll<VideoRender>("/api/videos/", signal),
     refetchInterval: (query) => (anyActive(query.state.data) ? 1500 : false),
   });
 }
@@ -376,7 +376,7 @@ export function useInsights(color: Side | null, last: InsightsLast) {
 export function useShares(gameId: string | null) {
   return useQuery({
     queryKey: keys.shares(gameId),
-    queryFn: ({ signal }) => api.get<ShareLink[]>(`/api/shares/${gameId ? `?game=${gameId}` : ""}`, signal),
+    queryFn: ({ signal }) => api.getAll<ShareLink>(`/api/shares/${gameId ? `?game=${gameId}` : ""}`, signal),
   });
 }
 

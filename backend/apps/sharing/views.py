@@ -14,7 +14,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.common.api import current_user
+from apps.common.api import current_user, paginated_response
 from apps.common.exceptions import NotFoundError, error_body
 from apps.video_rendering.views import serve_video_file
 
@@ -48,7 +48,7 @@ class ShareListView(APIView):
                 shares = shares.filter(game_id=uuid.UUID(game_id))
             except ValueError as exc:
                 raise NotFoundError("Game not found.") from exc
-        return Response([owner_payload(s) for s in shares[:200]])
+        return paginated_response(request, self, shares.order_by("-created_at", "-id"), owner_payload)
 
     def post(self, request: Request) -> Response:
         body = CreateShareSerializer(data=request.data)

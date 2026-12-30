@@ -46,6 +46,18 @@ class ServiceUnavailableError(DomainError):
     default_code = "service_unavailable"
 
 
+def field_errors(*pairs: tuple[str, str]) -> dict[str, list[str]]:
+    """``validation_error`` details in the API's one shape: field name → list of messages (API-5).
+
+    It is the shape DRF serializers already produce, so clients need one parser. An error that belongs to
+    no single field goes under ``non_field_errors``, as in DRF.
+    """
+    out: dict[str, list[str]] = {}
+    for field, message in pairs:
+        out.setdefault(field or "non_field_errors", []).append(message)
+    return out
+
+
 def error_body(code: str, message: str, details: Any = None) -> dict[str, Any]:
     body: dict[str, Any] = {"code": code, "message": message}
     if details is not None:
