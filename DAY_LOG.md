@@ -16,6 +16,7 @@ A commit cannot contain its own hash, so each day's hash is recorded at the top 
   Day 12 entry, and one rerun when ECR's monthly data limit refused the backend job's images).
 * **Commits:**
   * `day-13: feat(pgn): parse and validate PGN games`;
+  * `day-13: test(e2e): take section links from the main navigation`;
   * `day-13: docs(pgn): record the parser decisions`.
 
 ### Objective
