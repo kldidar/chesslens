@@ -42,7 +42,7 @@ backend/                 Django project (uv-managed)
   apps/video_rendering/  scene planner, Pillow frame renderer, FFmpeg encoder, render jobs
   apps/sharing/          revocable public share links
   apps/analytics/        player-improvement aggregates (computed from stored analyses)
-  tools/                 CI tooling outside the Django apps (pip-audit gate)
+  tools/                 tooling outside the Django apps (audit and licence gates, catalogues, schema diagram)
   Dockerfile             one image for web, workers and beat (builds the SPA in a Node stage)
 frontend/                React + TypeScript (strict) + Vite SPA
   src/pages/             route-level screens (Landing, Dashboard, GameWorkspace, Insights, …)
@@ -51,8 +51,9 @@ frontend/                React + TypeScript (strict) + Vite SPA
   src/state/             Zustand workspace store (current ply, playback, overlays)
   e2e/                   Playwright end-to-end suite (runs against the real stack)
   tooling/               build-time tooling (third-party licence notices)
-docker-compose.yml       full stack: postgres, redis, migrate, web, three workers, beat
-scripts/                 rootless dev services (Postgres/Redis) when Docker is unavailable
+docker-compose.yml       full stack: postgres, redis, migrate, web, three workers, beat (all health-checked)
+docker-compose.dev.yml   PostgreSQL and Redis alone, for development on this machine
+scripts/                 setup, dev (the app in one terminal), check (what CI runs), dev services
 docs/                    methodology docs, ADRs (docs/adr/), licensing, risk register, audits
 ```
 
@@ -209,7 +210,7 @@ stopped (at most once), then fails it with a clear message.
 
 ## 11. Further reading
 
-* Decisions: ADR-0001 (stack and topology) … ADR-0014 (database schema rules) in `docs/adr/`.
+* Decisions: ADR-0001 (stack and topology) … ADR-0018 (reproducible development and CI) in `docs/adr/`.
 * Database: [`docs/database/SCHEMA.md`](docs/database/SCHEMA.md).
 * Methodology: chess evaluation, AI explanation, analytics, video rendering (`docs/*-methodology.md`).
 * Product flows and API: [`docs/product/USER_FLOWS.md`](docs/product/USER_FLOWS.md),

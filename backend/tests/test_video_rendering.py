@@ -251,6 +251,17 @@ def test_encoder_failure_leaves_no_partial_file(tmp_path: Path) -> None:
     assert not list(tmp_path.glob(".render-*"))
 
 
+def test_an_aborted_encoder_closes_its_pipe(tmp_path: Path) -> None:
+    """A worker renders many videos, so a failed one must not leave its pipe to FFmpeg open."""
+    with pytest.raises(ValueError), Mp4Encoder(tmp_path / "out.mp4", 64, 64, 5) as encoder:
+        encoder.write(Image.new("RGB", (64, 64)))  # a frame that is still in the buffer when FFmpeg stops
+        encoder.write(Image.new("RGB", (32, 32)))
+    process = encoder._proc
+    assert process is not None and process.stdin is not None
+    assert process.returncode is not None
+    assert process.stdin.closed
+
+
 # -- jobs + API (real analysis) -----------------------------------------------------------------------
 @pytest.fixture
 def media(tmp_path: Path, settings: Any) -> Path:

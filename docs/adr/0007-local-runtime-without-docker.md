@@ -1,6 +1,8 @@
 # ADR-0007 — Rootless local runtime when Docker is unavailable
 
-**Status:** accepted · 2026-12-14
+**Status:** accepted · 2026-12-14 · since Day 12 the fallback: a new checkout gets PostgreSQL and Redis from
+Docker, and `scripts/dev-services.sh` keeps using this runtime where it already holds data
+([ADR-0018](0018-reproducible-development-and-ci.md)).
 
 ## Context
 The development machine (WSL2 Ubuntu 26.04) has no Docker integration enabled and no passwordless

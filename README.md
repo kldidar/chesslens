@@ -34,35 +34,26 @@ Pillow + FFmpeg (libx264), Pydantic · React 19 + TypeScript (strict) + Vite, Ta
 See [ARCHITECTURE.md](ARCHITECTURE.md), the database schema in [docs/database/SCHEMA.md](docs/database/SCHEMA.md)
 and the decision records in [docs/adr](docs/adr).
 
-## Quick start with Docker
+## Run it
+
+Development needs [uv](https://docs.astral.sh/uv/), Node 22 and Docker (or, without Docker, the rootless
+runtime of [ADR-0007](docs/adr/0007-local-runtime-without-docker.md)). No API key or other secret is needed.
 
 ```bash
-cp .env.example .env          # then set DJANGO_SECRET_KEY, see docs/environment.md
-docker compose up --build
+scripts/setup.sh      # once: dependencies, .env, PostgreSQL and Redis, database tables
+scripts/dev.sh        # Django, the Celery workers and Vite in one terminal: open http://127.0.0.1:5173
+scripts/check.sh      # the checks CI runs
 ```
 
-The app is served at http://localhost:8000. Compose starts the web server, a migration step, one worker
-per queue, Celery beat, PostgreSQL and Redis.
-
-## Local development without Docker
-
-Requirements: Python 3.12 with [uv](https://docs.astral.sh/uv/), Node 22, Stockfish, and PostgreSQL +
-Redis. If you cannot install system packages,
-[`scripts/bootstrap-runtime.sh`](scripts/bootstrap-runtime.sh) sets up a rootless local runtime
-([ADR-0007](docs/adr/0007-local-runtime-without-docker.md)).
+The full stack in Docker, as it would run in production (web, a migration step, one worker per queue,
+beat, PostgreSQL and Redis, each with a health check), after `scripts/setup.sh` has written a secret key:
 
 ```bash
-cp .env.example .env                               # keeps DJANGO_DEBUG=true for local work
-scripts/dev-services.sh start                      # PostgreSQL :5433 + Redis :6380 from .runtime/
-
-cd backend && uv sync
-uv run python manage.py migrate
-uv run python manage.py runserver 127.0.0.1:8000
-uv run celery -A config worker -Q analysis,default,ai -c 4 -n main@%h   # separate terminal
-uv run celery -A config worker -Q video -c 1 -n video@%h                # separate terminal
-
-cd frontend && npm ci && npm run dev               # http://127.0.0.1:5173 (proxies /api to :8000)
+docker compose up --build --wait      # http://localhost:8000
 ```
+
+[docs/development.md](docs/development.md) explains each step, the two ways to run PostgreSQL and Redis,
+the test database, and what to do when something does not start.
 
 ## Configuration
 
@@ -89,17 +80,20 @@ cd frontend && npm run e2e           # full journey against the running stack, n
 ```
 
 E2E runs against a started stack: either `docker compose up -d` (set `E2E_BASE_URL=http://127.0.0.1:8000`)
-or the local services from [Local development without Docker](#local-development-without-docker).
+or `scripts/dev.sh`.
 The account-recovery test (`e2e/account.spec.ts`) reads the reset email from a folder: start the `default`
 queue worker with `EMAIL_URL=filemail:////absolute/folder` and run with `E2E_MAIL_DIR=/absolute/folder`.
 Without `E2E_MAIL_DIR` it is skipped and says so.
 
-CI (GitHub Actions) runs these checks on every push and pull request:
-- backend: ruff, mypy, a migration check, pytest, bandit, and a dependency audit
-  (`tools/pip_audit_gate.py`: pip-audit with documented exceptions that expire on their own);
+`scripts/check.sh` runs every check, and CI (GitHub Actions) runs the same script on every push and pull
+request ([ADR-0018](docs/adr/0018-reproducible-development-and-ci.md)):
+- backend: the lockfile, ruff, mypy, a migration check, pytest (any warning fails), bandit, a licence gate
+  for runtime packages (`tools/license_gate.py`) and a dependency audit (`tools/pip_audit_gate.py`:
+  pip-audit with documented exceptions that expire on their own);
 - frontend: typecheck, lint, a Prettier check, tests, build (which fails on a copyleft package in the
   browser bundle or on an exposed secret, and writes `third-party-licenses.txt`) and npm audit;
-- docker: builds the image and checks that it contains the engine, FFmpeg, the SPA and the licence notices.
+- docker: builds the image, checks that it contains the engine, FFmpeg, the SPA and the licence notices, then
+  starts the whole stack and waits until every service reports healthy.
 
 ## Documentation
 
@@ -112,6 +106,7 @@ CI (GitHub Actions) runs these checks on every push and pull request:
   trend, statistical tests.
 - [Video rendering methodology](docs/video-rendering-methodology.md): scene planning, determinism,
   storage, privacy.
+- [Development setup](docs/development.md): setup, daily commands, local services, checks, troubleshooting.
 - [Environment configuration](docs/environment.md): `.env`, every variable, production settings.
 - [Architecture](ARCHITECTURE.md): services, queues, storage, deployment assumptions.
 - [Product context](PRODUCT.md): who ChessLens is for, where it is used, what it must never do.

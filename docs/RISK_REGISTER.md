@@ -29,7 +29,7 @@ product cannot ship).
 | R-10 | Layout overflow at tablet width on every signed-in page (UI-1) | Low | Medium | Mitigated 2026-12-31 (the shell rebuilt; 0 px on 14 routes at 320–1440 px in EN and RU, ADR-0017) | 34, 49 |
 | R-11 | A public share link exposes a game beyond its owner's intent | Low | High | Mitigated | 42, 51 |
 | R-12 | Engine I/O thread keeps a process alive at exit | Low | Low | Mitigated | 19 |
-| R-13 | Backend licence inventory is checked by hand only | Medium | Medium | Open | 12, 53 |
+| R-13 | Backend licence inventory is checked by hand only | Low | Medium | Mitigated 2026-12-31 (licence gate in CI) | 53 |
 | R-14 | Redis 8 licence (RSALv2/SSPLv1/AGPLv3) for a hosted deployment | Low | Medium | Open (LR-4) | 53 |
 | R-15 | Browser bundle shipped without third-party notices | — | — | Closed 2026-12-23 | 02 |
 | R-16 | Queued (not yet running) jobs are lost if Redis restarts | Medium | Medium | Open | 24 |
@@ -218,10 +218,12 @@ product cannot ship).
 ### R-13 — Manual backend licence inventory
 * **Risk:** a new or upgraded Python dependency could bring a copyleft or unknown licence without anyone
   noticing. The frontend has a build-time check; the backend does not yet.
-* **Plan:**
-  * Day 12 adds a CI step that lists runtime package licences from `importlib.metadata`.
-  * It fails on any licence missing from a reviewed allow-list (python-chess, psycopg, CairoSVG and
-    certifi are listed explicitly with their reasons).
+* **Mitigation (Day 12, ADR-0018):** `tools/license_gate.py` runs in `scripts/check.sh`, so in CI on every
+  push. It lists every runtime package with its licence and fails on one that is not permissive unless it is
+  on a reviewed list with its reason (python-chess, psycopg, psycopg-binary, CairoSVG, certifi,
+  imageio-ffmpeg). The list pins each reviewed licence, so a relicensed package fails until it is read again.
+* **Left:** packages whose metadata understates what they ship (imageio-ffmpeg's FFmpeg binary) are caught
+  only because they are on the list; the final licence review is on Day 53.
 
 ### R-14 — Redis 8 licence
 * **Risk:** Redis 8 is offered under RSALv2, SSPLv1 or AGPLv3. ChessLens uses it unmodified, as a

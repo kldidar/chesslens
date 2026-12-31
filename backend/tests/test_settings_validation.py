@@ -51,6 +51,10 @@ def test_a_complete_production_environment_loads() -> None:
     ("overrides", "message"),
     [
         ({"DJANGO_SECRET_KEY": ""}, "DJANGO_SECRET_KEY must be set"),
+        # The template once shipped this value; a copied .env must not run production with it (F-12-2).
+        ({"DJANGO_SECRET_KEY": "change-me-to-a-long-random-string"}, "DJANGO_SECRET_KEY is a placeholder"),
+        ({"DJANGO_SECRET_KEY": "dev-insecure-key-never-use-in-production"}, "DJANGO_SECRET_KEY is a placeholder"),
+        ({"DJANGO_SECRET_KEY": "django-insecure-abc"}, "DJANGO_SECRET_KEY is a placeholder"),
         ({"DJANGO_ALLOWED_HOSTS": ""}, "DJANGO_ALLOWED_HOSTS must name"),
         ({"DJANGO_ALLOWED_HOSTS": ","}, "DJANGO_ALLOWED_HOSTS must name"),
         ({"LOG_FORMAT": "xml"}, "LOG_FORMAT must be"),
