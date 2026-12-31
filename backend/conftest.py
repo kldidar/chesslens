@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Iterator
 from typing import Any
 
 import pytest
 from django.conf import settings
+from django.utils import translation
 from rest_framework.test import APIClient
 
 
@@ -31,6 +33,15 @@ def _shutdown_engine_at_exit() -> Any:
     from apps.chess_analysis.engine import shutdown_engine
 
     shutdown_engine()
+
+
+@pytest.fixture(autouse=True)
+def _default_language() -> Iterator[None]:
+    """LocaleMiddleware activates a request's language in the test's thread and leaves it there; without this, a
+    test that sends `Accept-Language: ru` would turn every later test's messages Russian."""
+    translation.deactivate()
+    yield
+    translation.deactivate()
 
 
 @pytest.fixture

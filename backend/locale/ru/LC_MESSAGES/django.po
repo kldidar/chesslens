@@ -52,3 +52,95 @@ msgstr "Укажите 'white' или 'black' либо уберите этот �
 #: apps/analytics/views.py
 msgid "Use 10, 25, 50 or all."
 msgstr "Укажите 10, 25, 50 или all."
+
+#: apps/games/services.py
+msgid "There is no game with this number in the file."
+msgstr "В файле нет партии с таким номером."
+
+#: apps/games/pgn.py
+msgid "{variant} is not supported: ChessLens analyses standard chess only."
+msgstr "{variant} не поддерживается: ChessLens анализирует только классические шахматы."
+
+#: apps/games/pgn.py
+msgid "The starting position in the FEN tag cannot be read."
+msgstr "Начальную позицию в теге FEN не удаётся прочитать."
+
+#: apps/games/pgn.py
+msgid "The starting position in the FEN tag is not a legal position."
+msgstr "Начальная позиция в теге FEN невозможна по правилам."
+
+#: apps/games/pgn.py
+msgid "Move {move} '{san}' is not a legal move in that position."
+msgstr "Ход {move} «{san}» невозможен в этой позиции."
+
+#: apps/games/pgn.py
+msgid "Move {move} '{san}' is ambiguous: more than one piece can make that move."
+msgstr "Ход {move} «{san}» неоднозначен: так может пойти больше одной фигуры."
+
+#: apps/games/pgn.py
+msgid "Move {move} '{san}' is not valid move notation."
+msgstr "Ход {move} «{san}» записан не по правилам нотации."
+
+#: apps/games/pgn.py
+msgid "Move {move} is a null move, which a played game cannot contain."
+msgstr "Ход {move} — пустой ход, а в сыгранной партии его быть не может."
+
+#: apps/games/pgn.py
+msgid "The moves cannot be read near move {move}."
+msgstr "Ходы не удаётся прочитать около хода {move}."
+
+#: apps/games/pgn.py
+msgid "A comment before move {move} has no closing brace, so the rest of the game cannot be read."
+msgstr "У комментария перед ходом {move} нет закрывающей фигурной скобки, поэтому остаток партии не прочитать."
+
+#: apps/games/pgn.py
+msgid "The game is longer than the supported {limit} half-moves."
+msgstr "Партия длиннее допустимых {limit} полуходов."
+
+#: apps/games/pgn.py
+msgid "This game has no moves."
+msgstr "В этой партии нет ходов."
+
+#: apps/games/pgn.py
+msgid "A tag cannot be read and was skipped: {line}"
+msgstr "Тег не удаётся прочитать, он пропущен: {line}"
+
+#: apps/games/pgn.py
+msgid "Some tags were too long or too many and were shortened."
+msgstr "Некоторые теги были слишком длинными или их было слишком много; они сокращены."
+
+#: apps/games/pgn.py
+msgid "Comments longer than {limit} characters were shortened."
+msgstr "Комментарии длиннее {limit} символов сокращены."
+
+#: apps/games/pgn.py
+msgid "Only the first comments of the game were kept (at most {limit})."
+msgstr "Сохранены только первые комментарии партии (не больше {limit})."
+
+#: apps/games/pgn.py
+msgid "'{result}' is not a chess result; the game is treated as unfinished."
+msgstr "«{result}» — не шахматный результат; партия считается незавершённой."
+
+#: apps/games/pgn.py
+msgid "The game has no final result; it will be analysed as unfinished."
+msgstr "У партии нет итогового результата; она будет проанализирована как незавершённая."
+
+#: apps/games/pgn.py
+msgid "The moves do not end with a result (1-0, 0-1, 1/2-1/2 or *); the file may be cut short."
+msgstr "Ходы не заканчиваются результатом (1-0, 0-1, 1/2-1/2 или *); возможно, файл обрезан."
+
+#: apps/games/pgn.py
+msgid "The Result tag says {tag}, but the moves end with {movetext}; the tag is used."
+msgstr "В теге Result указано {tag}, а ходы заканчиваются на {movetext}; используется значение тега."
+
+#: apps/games/pgn.py
+msgid "The game ends in checkmate, but the result says {result}."
+msgstr "Партия заканчивается матом, но в результате указано {result}."
+
+#: apps/games/pgn.py
+msgid "The final position is a draw by the rules, but the result says {result}."
+msgstr "Итоговая позиция — ничья по правилам, но в результате указано {result}."
+
+#: apps/games/pgn.py
+msgid "Side lines were ignored ({count}); only the main line is imported."
+msgstr "Побочные варианты пропущены ({count}); импортируется только основная линия."

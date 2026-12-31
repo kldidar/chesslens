@@ -232,8 +232,27 @@ Each **PreviewGame** has:
 * the players: `white`, `black`, `white_elo`, `black_elo`;
 * the headers: `event`, `site`, `date`, `result`, `eco`, `opening`, `time_control`;
 * `ply_count`, `final_status`, `has_clock`;
-* `is_valid` and `issues: [{…}]`;
+* `is_valid` and `issues: ParseIssue[]`;
 * `preview_san: string[]`, the first 16 moves.
+
+Each **ParseIssue** is `{code, severity, message, ply, params}` (ADR-0019):
+* `code` is stable and `params` holds its values; `message` says the same in the request's language
+  (`Accept-Language`, ADR-0017); `ply` is the half-move concerned, or null;
+* `severity: "error"` makes the game impossible to import (`is_valid: false`); `"warning"` does not.
+* Errors:
+  * `unsupported_variant` (`variant`): any variant but standard chess, Chess960 included;
+  * `invalid_fen`, `illegal_position`: the FEN tag cannot be read, or is not a legal position;
+  * `illegal_move`, `ambiguous_move`, `invalid_notation` (`move`, `san`), `null_move` (`move`),
+    `unreadable_moves` (`move`);
+  * `unclosed_comment` (`move`): a `{` comment is never closed, so the rest of the game cannot be read;
+  * `too_long` (`limit`): more half-moves than `ANALYSIS_MAX_PLIES`;
+  * `no_moves`.
+* Warnings:
+  * `unreadable_tag` (`line`), `tags_shortened`, `comment_shortened` (`limit`), `comments_dropped` (`limit`);
+  * `unknown_result` (`result`), `no_result`, `missing_termination` (the moves do not end with a result,
+    so the file may be cut short), `result_mismatch` (`tag`, `movetext`; the tag is used),
+    `checkmate_result` and `draw_result` (`result`: the final position contradicts it);
+  * `variations_ignored` (`count`): side lines are not imported.
 
 Errors: `invalid_input`, `file_too_large`, `unsupported_format`, `unreadable_file`, `empty_pgn`,
 `no_games_found`, `rate_limited`.
@@ -243,7 +262,7 @@ Errors: `invalid_input`, `file_too_large`, `unsupported_format`, `unreadable_fil
 * Committing an index a second time returns the game created the first time.
 * Errors:
   * `empty_selection`;
-  * `invalid_selection`, with `details` listing the invalid entries;
+  * `invalid_selection`, with `details` giving each invalid index its reason, in the request's language;
   * `not_found` when the preview has expired. Previews expire 24 hours after creation if nothing was
     committed, otherwise after 7 days.
 

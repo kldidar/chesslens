@@ -74,8 +74,10 @@ def test_stalemate_and_threefold_detection() -> None:
 
 
 def test_insufficient_material_final_status() -> None:
-    pgn = '[SetUp "1"]\n[FEN "8/8/8/8/8/2k5/1r6/K1B5 w - - 0 1"]\n[Result "1/2-1/2"]\n\n1. Bxb2+ Kxb2 1/2-1/2'
-    assert parse_one(pgn).final_status == "insufficient_material"
+    # 1...Kxb2 would be illegal (the king on a1 guards b2); after 1.Bxb2+ neither side can mate.
+    pgn = '[SetUp "1"]\n[FEN "8/8/8/8/8/2k5/1r6/K1B5 w - - 0 1"]\n[Result "1/2-1/2"]\n\n1. Bxb2+ 1/2-1/2'
+    game = parse_one(pgn)
+    assert game.is_valid and game.final_status == "insufficient_material"
 
 
 def test_warnings_for_unfinished_and_inconsistent_results() -> None:
@@ -89,7 +91,7 @@ def test_warnings_for_unfinished_and_inconsistent_results() -> None:
 def test_variations_are_ignored_with_warning() -> None:
     game = parse_one('[White "a"]\n[Black "b"]\n\n1. e4 (1. d4 d5) e5 2. Nf3 *')
     assert [m.san for m in game.moves] == ["e4", "e5", "Nf3"]
-    assert any("variation" in i.message for i in game.issues)
+    assert any(i.code == "variations_ignored" and i.params == {"count": 1} for i in game.issues)
 
 
 def test_game_without_moves_is_invalid() -> None:

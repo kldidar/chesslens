@@ -6,6 +6,14 @@ No version has been released or tagged yet.
 ## [Unreleased]
 
 ### Added
+- Day 13: the import preview explains each problem in a game with a stable code and a message in the
+  interface's language (English or Russian), and points at the move concerned. New checks: a variant other
+  than standard chess named as such, a comment that is never closed, a null move, a result tag that
+  contradicts the moves or the final position, moves that stop without a result (a file cut short), tags that
+  could not be read.
+- Day 13: comments and annotation symbols (`!`, `?!`, `$14`) are read with each move; other programs'
+  `[%eval]` values are left out. They are saved from Day 14.
+
 - Day 12: three commands for development: `scripts/setup.sh` once (dependencies, `.env` with a key of its
   own, PostgreSQL and Redis, tables), `scripts/dev.sh` every day (Django, the Celery workers and Vite in one
   terminal; Ctrl+C stops all), and `scripts/check.sh`, the checks CI runs.
@@ -56,6 +64,9 @@ No version has been released or tagged yet.
 - Day 02: licence texts next to the chess-piece SVGs; the font licence names all three bundled fonts.
 
 ### Changed
+- Day 13: side lines in a PGN are skipped without being read, so a mistake inside one no longer rejects the
+  game; the preview says how many were skipped.
+
 - Day 12: CI runs the same check script as developers, starts PostgreSQL and Redis the way developers do, and
   starts the whole Docker stack and waits until every service is healthy. Any warning in the backend tests now
   fails them.
@@ -102,6 +113,9 @@ No version has been released or tagged yet.
   on stale exceptions.
 
 ### Security
+- Day 13: reading a PGN costs at most about 0.2 s for any 1 MB file. Before, crafted uploads kept a server
+  process busy for up to 130 s (R-22, ADR-0019). Tests prove that parsing runs no code and opens nothing.
+
 - Day 12: the configuration template no longer offers a secret key, and production settings refuse a key that
   anyone can read (an old template's placeholder, the development key, Django's `django-insecure-` keys).
 - Day 09: the frontend build fails if a `VITE_` variable would expose something that looks like a secret,
@@ -117,6 +131,13 @@ No version has been released or tagged yet.
   route for both anonymous access and another user's identifiers.
 
 ### Fixed
+- Day 13: a comment that was never closed swallowed every following game in the file, and the game itself
+  looked fine; it is now an error for that game only, and the other games are read.
+- Day 13: two games without a blank line between them were joined into one, and a blank line between moves
+  split one game in two.
+- Day 13: an unknown variant was reported as an unreadable position, and a message could show the parser's
+  internal error text.
+
 - Day 12: scheduled clean-ups (retrying stuck jobs, deleting expired imports and videos) never ran in local
   development, because no beat was started; the development worker now runs it.
 - Day 12: a video render that failed or was cancelled left the worker's pipe to the encoder open.
@@ -137,6 +158,8 @@ No version has been released or tagged yet.
   checked against the engine.
 
 ### Documentation
+- Day 13: ADR-0019 (bounded PGN parsing); the API contract lists every import issue code with its values.
+
 - Day 12: `docs/development.md` (setup, daily commands, local services, the test database, checks,
   troubleshooting) and ADR-0018.
 - Day 11: ADR-0017 (the application shell, navigation, the language on the account and server messages in

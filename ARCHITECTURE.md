@@ -210,7 +210,7 @@ stopped (at most once), then fails it with a clear message.
 
 ## 11. Further reading
 
-* Decisions: ADR-0001 (stack and topology) … ADR-0018 (reproducible development and CI) in `docs/adr/`.
+* Decisions: ADR-0001 (stack and topology) … ADR-0019 (bounded PGN parsing) in `docs/adr/`.
 * Database: [`docs/database/SCHEMA.md`](docs/database/SCHEMA.md).
 * Methodology: chess evaluation, AI explanation, analytics, video rendering (`docs/*-methodology.md`).
 * Product flows and API: [`docs/product/USER_FLOWS.md`](docs/product/USER_FLOWS.md),

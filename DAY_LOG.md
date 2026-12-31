@@ -6,6 +6,127 @@ A commit cannot contain its own hash, so each day's hash is recorded at the top 
 
 ---
 
+## Day 13 — PGN parser service
+
+* **Date:** 2026-12-31
+* **Status:** DONE
+* **Previous day's commits:** Day 11 = `089992a`, `230d244`, `308525a`, merged with PR #13 as `1e1229d`.
+  Day 12 = `31a7339`, `6c03683`, `d953d23`, `591378b`, `c4a1aa9`, merged with PR #14 as `0e4a78a`. GitHub
+  could be reached again; both pull requests passed every check (PR #14 after two fixes, recorded in the
+  Day 12 entry, and one rerun when ECR's monthly data limit refused the backend job's images).
+* **Commits:**
+  * `day-13: feat(pgn): parse and validate PGN games`;
+  * `day-13: test(e2e): take section links from the main navigation`;
+  * `day-13: docs(pgn): record the parser decisions`.
+
+### Objective
+A PGN parsing service on python-chess: headers, moves, comments and results; several games per file; other
+variants refused explicitly; malformed and incomplete input validated; file-size and ply limits. Acceptance:
+valid, incomplete, malformed and multi-game PGNs produce predictable structured outcomes, and the parser
+cannot execute uploaded content.
+
+### Starting point
+`apps/games/pgn.py` (239 lines) parsed with python-chess, replayed moves for legality, and had game and ply
+limits; `tests/test_pgn.py` had 14 tests. Probing it with incomplete, malformed and oversized files found
+the defects F-13-1 to F-13-6 below, so the parser was rewritten around them (ADR-0019) rather than patched.
+
+### What changed
+* **Games are split before python-chess reads them** (`split_games`): it follows `{…}` and `;` comments line
+  by line and ends a game where the next one's tags begin, at a blank line after a result, or at a blank line
+  before new tags. Each game is read on its own, so no game affects another.
+* **Bounded reading:** a visitor skips every side line unparsed, stops parsing moves at `max_plies` (600) and
+  keeps at most 2,000 comments a game. Tags: 60 per game, 200 characters each; comments: 1,000 characters.
+* **Issues:** `{code, severity, message, ply, params}` with 22 codes (11 errors, 11 warnings), listed in the
+  API contract §3.3. Messages go through `gettext` and follow `Accept-Language`; all 23 new server messages
+  have Russian lines (the commit's "no game with this number" detail too). The frontend type gained `code`
+  and `params`.
+* **Checks added:** an explicit `unsupported_variant` (Chess960, Crazyhouse, Bughouse…) before the board is
+  built; `invalid_fen` and `illegal_position` kept apart; `null_move`; `unclosed_comment`; `unreadable_tag`;
+  `missing_termination`, `result_mismatch`, `checkmate_result`, `draw_result` (stalemate, insufficient
+  material); `variations_ignored` with a count.
+* **Comments and annotation symbols** are read per move and for the game: `[%…]` commands removed (clocks are
+  read as before, other engines' `[%eval]` never imported), whitespace collapsed, invisible and control
+  characters dropped. Persisting them is Day 14's model change.
+* **The stored normalised PGN** carries the cleaned (shortened) tags.
+* **Fixtures:** `backend/tests/fixtures/pgn/`, seven files with 37 games (annotated, several games,
+  incomplete, malformed, other variants, contradictory results, hostile content). Each game's expected
+  outcome was worked out by hand and is written in `tests/test_pgn_fixtures.py`.
+* **Tests:** 31 in `test_pgn_fixtures.py` (expected outcomes, the same outcome alone and inside the file,
+  replay of each importable game, comments, clocks without evals, every limit, side lines never parsed,
+  every issue code produced, messages in both languages, no code run, the parser module's imports and
+  calls); 2 in `test_games_api.py` (issue shape and both languages through the API, translated commit
+  details); 23 translation checks for the new messages. Two old tests were corrected: one asserted a
+  message's wording instead of its code, and one used an illegal move (`Kxb2`, the king on a1 guards b2) to
+  set up insufficient material.
+* **Test isolation:** `conftest.py` resets the active language around every test. Django's `LocaleMiddleware`
+  leaves a request's language active in the test's thread, so a test sending `Accept-Language: ru` made later
+  tests' messages Russian (6 failures in a combined run, none alone).
+* **E2E:** the journey's section links now come from the main navigation, and after clicking Videos it waits
+  for `/videos`. The Video Studio shows the same title as the library's card, so the spec went on while still
+  in the studio, where "Games" matched both the main navigation and the breadcrumb.
+* **Docs:** ADR-0019, API contract §3.3, `USER_FLOWS.md` F-02, risk R-22 (new, mitigated), ARCHITECTURE's ADR
+  range.
+
+### Parse time at the 1 MB upload limit
+Best of two runs each, `max_games=50`, `max_plies=600`, Stockfish not involved.
+
+| Input (1 MB) | Before | After |
+|---|---|---|
+| one legal game of 250,000 plies | 2.65 s | 0.13 s |
+| side lines everywhere | 1.67 s | 0.15 s |
+| lines of `{;} ;{ }` | 25.79 s | 0.18 s |
+| comments after one move (`{c} {c} …`) | **129.62 s** | 0.16 s |
+| null moves (`-- -- …`) | 1.84 s | 0.14 s |
+| annotation symbols everywhere | 0.16 s | 0.20 s |
+| one giant comment, an unclosed comment, many tiny games, tags only, one giant tag, unterminated quotes, unknown words | 0.00–0.08 s | 0.02–0.12 s |
+
+The cases that were cheap before cost slightly more now, because the text is scanned once more by the
+splitter; none exceeds 0.2 s.
+
+### Checks run (results)
+| Check | Result |
+|---|---|
+| `scripts/check.sh backend` | 9 of 9 pass in 85 s. pytest **477 passed** (421 before: 31 fixture tests, 2 API tests, 23 translation checks); ruff, mypy (strict, 100 files), bandit clean; licence gate 50 permissive and 6 reviewed; audit passed (R-03) |
+| `scripts/check.sh frontend` | 8 of 8 pass in 27 s: 1,908 vitest, typecheck, lint, Prettier, build (entry 467.4 kB, 148.0 kB gzip, unchanged), notices, `npm audit` 0 |
+| Parser, combined run with the translation tests | 95 passed after the language reset (6 failed before it) |
+| Audit hook while parsing every fixture in Russian | no `exec`, `compile`, `import`, `open`, process, socket or file event; the same hook sees all of them when they do happen |
+| E2E journey (`scripts/dev.sh`, Stockfish 17.1) | passed in 20.5 s after the navigation fix: register, import, analyse, key moment, probe, MP4 render and download, Insights, share and revoke |
+
+### Acceptance
+* **Valid, incomplete, malformed and multi-game PGNs produce predictable structured outcomes:** each of the
+  37 fixture games has its outcome written down (validity, plies, result, final position, issue codes with
+  their plies and values), and a test compares every game read alone and inside its file, twice.
+* **The parser cannot execute uploaded content:** it only reads text with python-chess; a test reads the
+  module's syntax tree (allowed imports only; no `eval`, `exec`, `compile`, `open`, `__import__`, `getattr`)
+  and another parses every fixture, including shell, Python, SQL, template and HTML text in tags and
+  comments, under an audit hook that records no event. Hostile text comes back as plain text.
+* **File-size and ply limits:** the 1 MB upload and 50-game limits stay in the import service; the parser
+  now enforces the 600-ply limit while reading, and every measured 1 MB input parses in at most 0.2 s.
+
+### Findings during the day
+* F-13-1: a comment that was never closed swallowed every following game, and the game holding it was
+  reported valid.
+* F-13-2: a game that started without a blank line was appended to the previous one, and a blank line among
+  the moves split one game in two.
+* F-13-3: an illegal move inside a side line made the whole game invalid, although side lines are never
+  imported; an unknown variant was reported as an unreadable FEN; a tag line python-chess could not read
+  was dropped without a word; a file cut mid-game, and a Result tag contradicting the moves, went unnoticed.
+* F-13-4: the ply limit was checked after the whole game had been read; crafted 1 MB uploads cost up to
+  130 s of a web worker (R-22).
+* F-13-5: issues were English sentences only, one with python-chess's exception text (I18N-1, parser part),
+  and the commit's "no game with this number" detail was English only.
+* F-13-6: comments, annotation symbols and the movetext result were discarded, and the stored PGN kept
+  untrimmed tags.
+* Test isolation: the request language leaked between tests (fixed in `conftest.py`).
+* The E2E journey had not run since Day 11. A race in the spec (above) made one of its locators match two
+  links; the app was right.
+
+### Remaining
+* Day 14: persist comments and annotation symbols with the moves (model change), duplicate detection and the
+  documented import, list and detail endpoints.
+
+---
+
 ## Day 12 — Local infrastructure and CI
 
 * **Date:** 2026-12-31

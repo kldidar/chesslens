@@ -38,6 +38,7 @@ product cannot ship).
 | R-19 | Rate limits keyed on a client-chosen `X-Forwarded-For` | Medium | High | Mitigated 2026-12-30 (ADR-0013); depends on `TRUSTED_PROXY_COUNT` | 07, 53 |
 | R-20 | Someone keeps another person's sign-in paused by failing on purpose | Low | Medium | Accepted (ADR-0013) | 07 → revisit if reported |
 | R-21 | The shared engine cache (`PositionEvaluation`) never expires and grows with every distinct position | Medium | Medium | Open | 25 |
+| R-22 | One crafted PGN upload keeps a web worker busy for minutes | Low | High | Mitigated 2026-12-31 (bounded parser, ADR-0019) | 13 |
 
 ## Details
 
@@ -296,3 +297,18 @@ product cannot ship).
 * **Plan (Day 25):** choose a bound, for example evict rows unused for N days (this needs a last-used
   column) or cap the table and drop the oldest. Measure the hit rate before and after.
 
+### R-22 — Crafted PGN ties up a web worker
+* **Risk:**
+  * The preview parses the uploaded text inside the web request, and the commit parses it again. Before
+    Day 13 the work grew with what the file contained, not with what ChessLens keeps: python-chess read a
+    whole game before the ply limit was checked, parsed every side line, and re-filtered a move's comments
+    each time it added one.
+  * Measured on Day 13 with 1 MB files (the upload limit): 2.7 s for one legal 250,000-ply game, 1.7 s for
+    side lines, 26 s for lines of `{;}` and 130 s for comments after one move. The import throttle limits
+    how often, not how long, so a few requests could occupy every web worker.
+  * Found while probing the parser for Day 13; no report or incident.
+* **Mitigation (ADR-0019):** python-chess reads at most 600 main-line moves and 2,000 comments of a game and
+  skips side lines unparsed; the text is split into games first. Every measured 1 MB case now parses in at
+  most 0.2 s. Tests count the moves python-chess parses, so the bound cannot silently go away.
+* **Left:** parsing still happens in the request. If a future limit (more games or plies per import) raises
+  the cost, move the preview to a worker.

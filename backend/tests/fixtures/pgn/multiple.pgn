@@ -1,0 +1,35 @@
+[Event "Rated Blitz game"]
+[Site "https://example.org/blitz/1"]
+[Date "2024.03.09"]
+[White "Alice"]
+[Black "Bob"]
+[Result "0-1"]
+[UTCDate "2024.03.09"]
+[WhiteElo "1450"]
+[BlackElo "1500"]
+[Variant "Standard"]
+[TimeControl "300+0"]
+[ECO "C50"]
+[Termination "Normal"]
+
+1. e4 { [%eval 0.36] [%clk 0:05:00] } 1... e5 { [%eval 0.31] [%clk 0:05:00] } 2. Nf3 { [%clk 0:04:58] } 2... Nc6 { [%clk 0:04:57] } 3. Bc4 { [%clk 0:04:55] } 3... Nd4 { [%clk 0:04:50] } 4. Nxe5?? { [%eval -2.1] [%clk 0:04:40] } 4... Qg5 { [%clk 0:04:45] } 5. Nxf7 { [%clk 0:04:30] } 5... Qxg2 { [%clk 0:04:40] } 6. Rf1 { [%clk 0:04:20] } 6... Qxe4+ { [%clk 0:04:35] } 7. Be2 { [%clk 0:04:10] } 7... Nf3# { [%clk 0:04:30] } 0-1
+
+[Event "Endgame practice"]
+[White "Carla"]
+[Black "Dmitri"]
+[Result "1-0"]
+[Variant "From Position"]
+[SetUp "1"]
+[FEN "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1"]
+
+1. Ra8# 1-0
+
+[Event "Club evening"]
+[White "Erik"]
+[Black "Farah"]
+[Result "1-0"]
+[Termination "Black resigned"]
+
+1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 1-0
+
+1. e4 c5 2. Nf3 d6 *

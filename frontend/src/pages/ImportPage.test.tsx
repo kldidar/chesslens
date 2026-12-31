@@ -49,7 +49,15 @@ const PREVIEW: ImportPreview = {
       final_status: "ongoing",
       has_clock: false,
       is_valid: false,
-      issues: [{ severity: "error", message: "Move 3. 'Ke3' is not a legal move in that position.", ply: 5 }],
+      issues: [
+        {
+          code: "illegal_move",
+          severity: "error",
+          message: "Move 3. 'Ke3' is not a legal move in that position.",
+          ply: 5,
+          params: { move: "3.", san: "Ke3" },
+        },
+      ],
       preview_san: [],
     },
   ],
