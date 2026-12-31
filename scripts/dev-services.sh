@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # PostgreSQL on 127.0.0.1:5433 and Redis on 127.0.0.1:6380 for local development.
 #
-#   scripts/dev-services.sh [start|stop|status]
+#   scripts/dev-services.sh [start|stop|status|pull]
 #
 # Two ways to provide them, with the same ports and credentials (.env.example works with both):
 #   docker   docker-compose.dev.yml: the full stack's images and health checks (ADR-0018)
@@ -41,7 +41,20 @@ mode() {
 
 # -- Docker -------------------------------------------------------------------------------------------
 compose() { docker compose -f "$ROOT/docker-compose.dev.yml" "$@"; }
-docker_start() { compose up --detach --wait --wait-timeout 180; }
+# Registries refuse bursts from shared addresses (ECR Public answers "toomanyrequests" to busy CI runners)
+# and `up` gives up at the first refusal, so missing images are pulled first, with retries.
+docker_pull() {
+  local try
+  for try in 1 2 3 4 5; do
+    compose pull --quiet --policy missing && return 0
+    if [ "$try" -lt 5 ]; then
+      echo "image pull refused; retrying in $((try * 15)) s" >&2
+      sleep $((try * 15))
+    fi
+  done
+  return 1
+}
+docker_start() { docker_pull && compose up --detach --wait --wait-timeout 180; }
 docker_stop() { compose stop; }
 docker_status() { compose ps; }
 
@@ -93,8 +106,14 @@ case "${1:-start}" in
     echo "using: $MODE"
     "${MODE}_status"
     ;;
+  pull)
+    # Docker only: fetch the images without starting them (CI's docker job uses it for the full stack,
+    # whose PostgreSQL and Redis are the same images).
+    [ "$MODE" = docker ] || { echo "pull needs Docker (DEV_SERVICES=docker)" >&2; exit 1; }
+    docker_pull
+    ;;
   *)
-    echo "usage: $0 [start|stop|status]" >&2
+    echo "usage: $0 [start|stop|status|pull]" >&2
     exit 1
     ;;
 esac

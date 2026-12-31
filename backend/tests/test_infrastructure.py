@@ -138,6 +138,14 @@ def test_backend_ci_starts_services_the_way_developers_do() -> None:
     assert "services" not in CI["jobs"]["backend"]
 
 
+def test_the_stack_job_pulls_with_retries_before_starting() -> None:
+    # `compose up` gives up at the registry's first "toomanyrequests"; the script's pull retries.
+    runs = [step.get("run", "") for step in steps("docker")]
+    pull = next(i for i, run in enumerate(runs) if "scripts/dev-services.sh pull" in run)
+    up = next(i for i, run in enumerate(runs) if "docker compose up" in run)
+    assert pull < up
+
+
 def test_one_version_of_python_and_node_everywhere() -> None:
     python = (ROOT / "backend" / ".python-version").read_text(encoding="utf-8").strip()
     node = (ROOT / "frontend" / ".nvmrc").read_text(encoding="utf-8").strip()

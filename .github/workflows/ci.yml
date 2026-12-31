@@ -86,6 +86,8 @@ jobs:
             python -c "import imageio_ffmpeg, subprocess; subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), \"-hide_banner\", \"-version\"], check=True, capture_output=True); print(\"ffmpeg ok\")"
             test -f "$FRONTEND_DIST/index.html" && echo "spa ok"
             test -s "$FRONTEND_DIST/third-party-licenses.txt" && echo "notices ok"'
+      - name: Pull PostgreSQL and Redis, retrying when the registry refuses
+        run: DEV_SERVICES=docker scripts/dev-services.sh pull
       - name: Start the full stack and wait until every service reports healthy
         run: |
           docker compose up --detach --no-build --wait --wait-timeout 300

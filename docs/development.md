@@ -138,8 +138,15 @@ Every image comes from a named registry: Docker's official images through the EC
 pulls from shared CI runners and cannot be reached from some networks. A test fails on an image that would
 come from Docker Hub.
 
+ECR Public limits shared addresses too: busy CI runners are sometimes refused with `toomanyrequests`.
+`scripts/dev-services.sh` pulls missing images before starting them and retries a refused pull four times
+(15 to 60 s apart); `scripts/dev-services.sh pull` does only that, and CI's docker job uses it for the full
+stack's PostgreSQL and Redis. A refusal while the image itself is built still fails the job; run it again.
+
 ## Troubleshooting
 
+* **`toomanyrequests` while pulling.** The registry refused a burst from your address; the script has
+  already retried. Wait a minute and start again.
 * **Port 5433 or 6380 is in use.** The other provider, or another checkout, is running:
   `scripts/dev-services.sh status`, and stop the one you do not need.
 * **`DJANGO_SECRET_KEY is a placeholder`.** The `.env` was copied from an old template. Generate a key with
