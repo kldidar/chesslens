@@ -10,6 +10,8 @@ import { expect, test } from "@playwright/test";
  */
 test("import, analyse, navigate, inspect a key moment and explore", async ({ page, browser }) => {
   const email = `e2e-${Date.now()}@example.com`;
+  // Section links come from the main navigation: pages with breadcrumbs repeat "Games".
+  const nav = page.getByRole("navigation", { name: "Main" });
 
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /See beyond/ })).toBeVisible();
@@ -123,18 +125,20 @@ test("import, analyse, navigate, inspect a key moment and explore", async ({ pag
   expect(bytes.length).toBeGreaterThan(50_000);
 
   // The library lists it; back on the dashboard the game shows as analysed.
-  await page.getByRole("link", { name: "Videos" }).click();
+  await nav.getByRole("link", { name: "Videos" }).click();
+  // The studio shows the same title, so wait for the library itself before going on.
+  await expect(page).toHaveURL(/\/videos$/);
   await expect(page.getByRole("heading", { name: "Opera Game recap" })).toBeVisible();
-  await page.getByRole("link", { name: "Games" }).click();
+  await nav.getByRole("link", { name: "Games" }).click();
   await expect(page.getByText(/Analysed/)).toBeVisible();
 
   // Insights only count games where the user's side is known; this account has no player aliases.
-  await page.getByRole("link", { name: "Insights" }).click();
+  await nav.getByRole("link", { name: "Insights" }).click();
   await expect(page.getByRole("heading", { name: "No analysed games yet" })).toBeVisible();
   await expect(page.getByText(/1 analysed game is waiting for your side to be known/)).toBeVisible();
 
   // Claim White in the game, then the single game shows up — as observations, never as a pattern.
-  await page.getByRole("link", { name: "Games" }).click();
+  await nav.getByRole("link", { name: "Games" }).click();
   await page
     .getByRole("link", { name: /Paul Morphy/ })
     .first()
@@ -142,7 +146,7 @@ test("import, analyse, navigate, inspect a key moment and explore", async ({ pag
   const sides = page.getByRole("radiogroup", { name: "Which side you played" });
   await sides.getByRole("radio", { name: "White" }).click();
   await expect(sides.getByRole("radio", { name: "White" })).toHaveAttribute("aria-checked", "true");
-  await page.getByRole("link", { name: "Insights" }).click();
+  await nav.getByRole("link", { name: "Insights" }).click();
   const sample = page.getByTestId("insights-sample");
   await expect(sample).toContainText("Based on 1 analysed game");
   await expect(sample).toContainText("one game is not enough to tell a habit from a one-off");
@@ -151,7 +155,7 @@ test("import, analyse, navigate, inspect a key moment and explore", async ({ pag
   await expect(page.getByText("Pattern", { exact: true })).toHaveCount(0);
 
   // Sharing: private until the owner makes a link; the public page works signed-out; turning it off is immediate.
-  await page.getByRole("link", { name: "Games" }).click();
+  await nav.getByRole("link", { name: "Games" }).click();
   await page
     .getByRole("link", { name: /Paul Morphy/ })
     .first()
