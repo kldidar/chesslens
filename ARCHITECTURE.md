@@ -98,8 +98,8 @@ constraints, indexes and the migration strategy, is in [`docs/database/SCHEMA.md
 |---|---|---|
 | `User` | custom auth user; `player_aliases`, `explanation_level` | unique email, stored lower case |
 | `PgnImport` | raw uploaded/pasted PGN held for preview → commit | owner-scoped, size-capped |
-| `Game` | one imported game + headers; private by default | index (owner, created_at) |
-| `GameMove` | one ply: SAN, UCI, FEN after, clock | unique (game, ply) |
+| `Game` | one imported game: normalised header columns, all headers as written, a fingerprint; private by default | index (owner, created_at); unique (owner, fingerprint): each game once per user (ADR-0020) |
+| `GameMove` | one ply: SAN, UCI, FEN after, clock, comment, NAGs | unique (game, ply) |
 | `PositionEvaluation` | **global engine cache** keyed by EPD + engine-config hash | unique (epd, config_hash) |
 | `AnalysisRun` | one analysis of a game with a frozen config (engine version, depth, multipv, thresholds) | partial unique: one *active* run per (game, config_hash) |
 | `PositionAnalysis` | evaluation of position after ply *n* within a run | unique (run, ply) |
@@ -210,7 +210,7 @@ stopped (at most once), then fails it with a clear message.
 
 ## 11. Further reading
 
-* Decisions: ADR-0001 (stack and topology) … ADR-0019 (bounded PGN parsing) in `docs/adr/`.
+* Decisions: ADR-0001 (stack and topology) … ADR-0020 (game persistence and duplicates) in `docs/adr/`.
 * Database: [`docs/database/SCHEMA.md`](docs/database/SCHEMA.md).
 * Methodology: chess evaluation, AI explanation, analytics, video rendering (`docs/*-methodology.md`).
 * Product flows and API: [`docs/product/USER_FLOWS.md`](docs/product/USER_FLOWS.md),

@@ -6,6 +6,13 @@ No version has been released or tagged yet.
 ## [Unreleased]
 
 ### Added
+- Day 14: each game is kept once per user. Importing a file again, or the same game from another file, opens
+  the saved game instead of making a copy. The import preview marks such games **In your library**, leaves
+  them unselected and links to them; after importing several games a notice says how many were added and how
+  many were already there.
+- Day 14: comments and annotation symbols are saved with each move, and the comment before the first move
+  with the game. They are the owner's notes: a public share link does not include them.
+
 - Day 13: the import preview explains each problem in a game with a stable code and a message in the
   interface's language (English or Russian), and points at the move concerned. New checks: a variant other
   than standard chess named as such, a comment that is never closed, a null move, a result tag that
@@ -64,6 +71,13 @@ No version has been released or tagged yet.
 - Day 02: licence texts next to the chess-piece SVGs; the font licence names all three bundled fonts.
 
 ### Changed
+- Day 14: game details are stored in one form: an unknown event, site or round is empty rather than "?",
+  dates are written `YYYY.MM.DD` with `??` for an unknown month or day (dates with dashes or slashes are read
+  too), and an ECO code is kept only when it is a real one. Existing games are converted. The original tags
+  are still kept as written.
+- Day 14: a game's PGN is written from what is stored, with the comments and symbols and without clock
+  commands, so it always matches the moves.
+
 - Day 13: side lines in a PGN are skipped without being read, so a mistake inside one no longer rejects the
   game; the preview says how many were skipped.
 
@@ -131,6 +145,9 @@ No version has been released or tagged yet.
   route for both anonymous access and another user's identifiers.
 
 ### Fixed
+- Day 14: a game's date came only from `Date` while its calendar date also used `UTCDate`, and `c41` or
+  `Z99` were stored as opening codes.
+
 - Day 13: a comment that was never closed swallowed every following game in the file, and the game itself
   looked fine; it is now an error for that game only, and the other games are read.
 - Day 13: two games without a blank line between them were joined into one, and a blank line between moves
@@ -158,6 +175,10 @@ No version has been released or tagged yet.
   checked against the engine.
 
 ### Documentation
+- Day 14: ADR-0020 (game persistence and duplicates); the API contract describes the duplicate rules, the
+  stored tag values, the commit's per-game results and the move notes; the schema document covers the new
+  constraints and the three-step data migration.
+
 - Day 13: ADR-0019 (bounded PGN parsing); the API contract lists every import issue code with its values.
 
 - Day 12: `docs/development.md` (setup, daily commands, local services, the test database, checks,

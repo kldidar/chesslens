@@ -6,6 +6,115 @@ A commit cannot contain its own hash, so each day's hash is recorded at the top 
 
 ---
 
+## Day 14 — Game persistence and import API
+
+* **Date:** 2026-12-31
+* **Status:** DONE
+* **Previous day's commits:** Day 13 = `5c060b9`, `31d8eaa`, `5e44aef`, `782ba76`, merged with PR #15 as
+  `16697b4` after every check passed.
+* **Commits:**
+  * `day-14: feat(games): persist imported PGN games`;
+  * `day-14: test(e2e): wait for the reset page before filling it`;
+  * `day-14: docs(games): record the persistence decisions`.
+
+### Objective
+Save and retrieve imported games: an import endpoint, a paste endpoint, a preview and selection of the games
+in a multi-game file, normalised headers, stored and reconstructable moves, a duplicate-detection strategy
+and ownership checks, with the import, list and detail endpoints documented. Acceptance: a selected game can
+be stored and reopened, and a PGN holding several games does not silently discard the others.
+
+### Starting point
+The routes existed and were owner-scoped: `POST /api/imports/preview/` (a multipart `file` or JSON `{pgn}`,
+so upload and paste share one route), `POST /api/imports/{id}/commit/`, `GET /api/games/` and
+`GET/PATCH/DELETE /api/games/{id}/`. A selection with one invalid index was refused whole, and an index
+committed twice returned the first game. Reading the save path and the stored data found F-14-1 to F-14-4.
+
+### What changed
+* **Tags in one form** (`apps/games/normalise.py`, `game_tags`): every spelling of "unknown" becomes `""`,
+  dates become `YYYY.MM.DD` with `??` parts (dashes and slashes read, impossible months and days made `??`,
+  `UTCDate` used when `Date` is missing, `played_on` only for a real date), ECO `A00`–`E99` or `""`, ratings
+  1–3999, results checked, text cut to its column. The preview, the save and the data migration all use it,
+  so the preview shows the stored values. `Game.headers` keeps the tags as written.
+* **Duplicates** (`game_fingerprint`, ADR-0020): SHA-256 of the starting FEN, the UCI moves, the players,
+  event and site (without case), round, date and result. Unique per owner
+  (`uniq_game_owner_fingerprint`). The commit returns the saved game instead of a copy, for an index
+  committed before, the same game from another file, or an identical game earlier in the same file; a lost
+  race (`IntegrityError` inside a savepoint) returns the game that won. Other users' games are never
+  compared.
+* **API:** the commit returns `results: [{index, game_id, created}]` next to `games` (each game once). The
+  preview's games carry `in_library`. Moves gain `comment` and `nags`, games `intro_comment`; `pgn` is the
+  stored game written out (API contract §3.3). The public share payload leaves the notes out (§3.8,
+  `docs/sharing.md`).
+* **Model** (migrations `0004`–`0006`): `GameMove.comment`, `GameMove.nags` (JSON list), `Game.intro_comment`,
+  `Game.fingerprint`; checks `game_eco_valid` and `game_date_valid`. `0005` brings stored games into the new
+  form: tag columns from the headers, fingerprints (the oldest of an owner's twins keeps it, later twins keep
+  NULL, nothing deleted), `pgn` rewritten from the rows. Checked on the local database first: 26 games, no
+  violations, no twins.
+* **Reconstruction** (`pgn.export_pgn`): the PGN is written from the stored tags and rows, the Seven Tag
+  Roster first and the other tags by name (jsonb does not keep their order), with comments and NAGs, without
+  clock commands. The parser uses the same function, so `Game.pgn` always equals the rows.
+* **Import page:** games already in the library start unselected, with an **In your library** badge and an
+  **Open it** link to the saved game; the summary line counts them. After a commit of several games, a notice
+  says how many were added and how many were already there. Six new messages in English and Russian.
+* **Tests (41 backend):** `test_game_persistence.py` (36): every importable fixture game stored through the
+  API and reopened unchanged (moves, comments, NAGs, clocks, replayed positions, `pgn` equal to the rows and
+  read back to the same game, fingerprint recomputed); the preview's values; several games, a refused
+  selection that stores nothing and names each problem, games committed later, the same file imported
+  again; what does and does not tell two games apart; an identical pair in one file; the database refusing
+  a copy and a lost race returning the first game; another user's copy neither found nor shown, another
+  user's preview 404; the date table; tags normalised and kept as written; the data migration on old games
+  and old twins. Plus one sharing test (the owner's notes stay private) and four refused values in the
+  schema tests (`Z99`, `c41`, `5 March`, `????.??.??`). Tests that imported one game twice to get two games
+  now give the second another round (`pgn_fixtures.in_round`). **Frontend:** one import page test (a saved
+  game unselected, badge, link, notices) and 12 catalogue checks for the new messages.
+* **Docs:** ADR-0020, API contract §3.3 and §3.8, `docs/database/SCHEMA.md` (tables, constraints, copied
+  values, row size, the three-step migration), `docs/sharing.md`, `USER_FLOWS.md` F-03, ARCHITECTURE.
+
+### Checks run (results)
+| Check | Result |
+|---|---|
+| `scripts/check.sh backend` | 9 of 9 pass in 101 s. pytest **518 passed** (477 before); ruff, mypy (strict, 101 files), bandit clean; migrations up to date; licence gate 50 permissive and 6 reviewed; audit passed (R-03) |
+| `scripts/check.sh frontend` | 8 of 8 pass in 38 s: **1,921 vitest** (1,908 before), typecheck, lint, Prettier, build (entry 467.9 kB, 148.1 kB gzip), notices, `npm audit` 0 |
+| Race handling | the lost-race test fails when the `IntegrityError` handling is removed |
+| Row width | `GameMove` 121 → 135 bytes on the local database; an empty `jsonb` list takes 5 bytes, an empty array 13 |
+| E2E, both specs (`scripts/dev.sh`, Stockfish 17.1) | both pass (about 28 s), including on two fresh starts of the development server. Before the spec fix the journey passed every time, but the account spec failed on each fresh start (twice of two, F-14-5) and passed on a warm server. One earlier attempt used `filemail:///tmp/…` (three slashes), which is a path relative to `backend/`; that stray folder was removed and the runs repeated with the absolute form the spec names |
+| Import page, by eye | English and Russian at 1280 px: the sample game imported, then previewed again, shows the badge, the count and the link |
+
+### Acceptance
+* **A selected game can be stored and reopened:** every importable fixture game goes through preview and
+  commit and is read back through the detail endpoint with the same moves, positions, clocks, comments and
+  NAGs, and its `pgn` parses back to the same game.
+* **A PGN with several games does not silently discard the others:** each game has its own outcome in the
+  preview; a commit stores every selected game, or none with a reason for each invalid index; games left out
+  can be committed later from the same preview; an identical pair is stored once and reported for both
+  indices; a game already saved is reported with `created: false`, never dropped.
+* **Documented import, list and detail endpoints:** API contract §3.3, with the duplicate rules and the
+  tag values.
+
+### Findings during the day
+* F-14-1: importing the same file again, or the same game from another file, created a copy (with its own
+  analyses and share links).
+* F-14-2: the tag columns disagreed with each other: `date` from `Date` only while `played_on` used
+  `UTCDate`; `2024-03-05` never became a calendar date; ECO cut to three characters, so `c41` and `Z99`
+  were stored as codes; `???` stored as a name.
+* F-14-3: comments and NAGs read by the parser were dropped on save, and the stored PGN was produced apart
+  from the move rows, so nothing tied the two together; rewritten from jsonb, the tags came out in another
+  order.
+* F-14-4 (open): an unknown player is stored as the English word "White" or "Black", so a Russian interface
+  shows it in English. About fifteen places read the stored names; the change goes with I18N-1.
+* F-14-5 (fixed, test only): the account E2E spec failed whenever the development server had just started.
+  The "Forgot password?" page loads on demand, and the sign-in page, which also has an Email field, stays
+  until it arrives; the spec typed the address into the old field, and the new page sent an empty one (the
+  server answered `400`, "This field may not be blank"). The spec now waits for the page's heading. The app
+  behaved correctly.
+
+### Remaining
+* The workspace does not show comments and NAGs yet; they are stored and returned.
+* Day 15: the import experience (drag and drop, progress, retry, format and size limits, accessible
+  controls).
+
+---
+
 ## Day 13 — PGN parser service
 
 * **Date:** 2026-12-31
