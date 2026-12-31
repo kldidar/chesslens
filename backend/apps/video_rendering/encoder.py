@@ -8,6 +8,7 @@ muxing and no metadata (no creation time, no encoder string in the container).
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import os
 import subprocess
@@ -94,9 +95,11 @@ class Mp4Encoder:
         return self.destination.stat().st_size
 
     def abort(self) -> None:
-        if self._proc is not None and self._proc.poll() is None:
-            self._proc.kill()
-            self._proc.wait(timeout=30)
+        if self._proc is not None:
+            if self._proc.poll() is None:
+                self._proc.kill()
+                self._proc.wait(timeout=30)
+            self._close_stdin()
         if self._tmp is not None:
             self._tmp.unlink(missing_ok=True)
             self._tmp = None
@@ -110,6 +113,14 @@ class Mp4Encoder:
             detail = self._stderr.read()[-2000:].decode(errors="replace")
         logger.error("%s: %s", reason, detail.strip())
         self.abort()
+
+    def _close_stdin(self) -> None:
+        # The worker outlives a failed or cancelled render, so its end of the pipe must not stay open.
+        stdin = self._proc.stdin if self._proc is not None else None
+        if stdin is not None and not stdin.closed:
+            # FFmpeg is gone, so flushing the rest of the buffer fails; the pipe is closed all the same.
+            with contextlib.suppress(OSError):
+                stdin.close()
 
     def _close_log(self) -> None:
         if self._stderr is not None:
