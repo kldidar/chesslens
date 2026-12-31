@@ -1,8 +1,8 @@
 # ChessLens — Project State
 
-_Last updated: 2026-12-31 · after **Day 12** of the 54-day roadmap · `main` on GitHub at `4b5bd96`
-(Days 01–10 merged: PR #5 to #12). Day 11 is committed on `roadmap/day-11` and Day 12 on `roadmap/day-12`
-(based on it); neither is pushed yet, because GitHub could not be reached from this machine on 2026-12-31._
+_Last updated: 2026-12-31 · after **Day 13** of the 54-day roadmap · `main` on GitHub at `0e4a78a`
+(Days 01–12 merged: PR #5 to #14). Day 13 is on `roadmap/day-13` and goes to GitHub as its own pull
+request._
 
 This is the single current status source. The plan and per-day status are in
 [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md), the daily history is in [DAY_LOG.md](DAY_LOG.md), and
@@ -10,7 +10,7 @@ the starting point is recorded in [docs/audits/BASELINE_AUDIT.md](docs/audits/BA
 
 ## Current position
 
-* **Roadmap:** Days 01–12 are **DONE**. **Next: Day 13**, the PGN parser service.
+* **Roadmap:** Days 01–13 are **DONE**. **Next: Day 14**, game persistence and the import API.
 * **Distribution intent (owner, 2026-12-23):** a portfolio project published as open source. ChessLens's
   own code is MIT; third-party licences and open legal questions are in `docs/licensing.md` (ADR-0008).
 * **Audience and languages (owner, 2026-12-26):** coaches are a primary audience next to players;
@@ -23,6 +23,10 @@ the starting point is recorded in [docs/audits/BASELINE_AUDIT.md](docs/audits/BA
   before pushing; CI runs the same script and starts the whole Docker stack until every service is healthy
   (ADR-0018, `docs/development.md`). PostgreSQL and Redis come from Docker or, where it already holds data,
   the rootless runtime.
+* **PGN parsing (Day 13):** ADR-0019. Games are split before python-chess reads them, side lines are skipped
+  unparsed, and moves and comments are counted while reading, so any 1 MB file parses in at most 0.2 s.
+  Each problem is an issue with a code, values and a message in the request's language (API contract §3.3).
+  The expected outcome of 37 fixture games is in `backend/tests/test_pgn_fixtures.py`.
 * **Application shell (Day 11):** ADR-0017. A top bar from 768 px, a bottom tab bar below, a studio bar on
   phones in the two studios; an account menu; a public bar and footer; notices, page titles, focus after
   navigation and breadcrumbs. Screens follow `docs/design/SCREEN_MAP.md` §2.
@@ -43,6 +47,7 @@ the starting point is recorded in [docs/audits/BASELINE_AUDIT.md](docs/audits/BA
 | Day | Result | Evidence |
 |---|---|---|
 | 01 | Baseline recorded: environment, structure, checks, UI, findings, gaps per day | `docs/audits/BASELINE_AUDIT.md`, `docs/audits/BASELINE_TEST_REPORT.md` |
+| 13 | The PGN parser rebuilt (ADR-0019). `split_games` delimits games itself, following comments, so a comment never closed spoils only its own game (F-13-1) and games are neither joined nor split (F-13-2). A python-chess visitor skips side lines unparsed, stops at 600 plies and 2,000 comments; worst 1 MB inputs went from up to 130 s to at most 0.2 s (F-13-4, R-22). 22 issue codes with values and translated messages (I18N-1, parser part; F-13-5): other variants refused by name, invalid FEN and illegal positions apart, null moves, unreadable tags, a file cut short, results contradicting the tag, the moves or the final position, side lines counted. Comments and annotation symbols read per move without other engines' evals; tags trimmed in the stored PGN (F-13-6). Seven fixture files, 37 games with hand-worked outcomes; an audit hook and a syntax-tree check prove no code runs. Tests reset the language around each test (it leaked from requests). Backend tests 421 → 477; E2E journey passed. | ADR-0019, `backend/apps/games/pgn.py`, `backend/tests/fixtures/pgn/`, `backend/tests/test_pgn_fixtures.py`, `docs/api/API_CONTRACT.md` §3.3 |
 | 12 | Reproducible development and CI (ADR-0018). `scripts/check.sh` holds every check and CI runs it; `scripts/setup.sh` (dependencies, `.env` with a key of its own, services, migrations) and `scripts/dev.sh` (Django, two workers with beat, Vite in one terminal). `docker-compose.dev.yml`: PostgreSQL and Redis with the stack's images and health checks on 127.0.0.1:5433/6380; `scripts/dev-services.sh` picks Docker or the rootless runtime. Health checks for the three workers (`inspect ping` to their own node) and beat (a heartbeat file from `HeartbeatScheduler`); CI starts the whole stack with `--wait`. Every image names its registry (ECR Public mirror). Python and Node pinned in `.python-version` and `.nvmrc`. Backend licence gate (R-13). pytest fails on any warning (T-1 fixed at its cause). Found and fixed: beat never ran in development (F-12-1), the template's placeholder key ran production (F-12-2), an aborted render left FFmpeg's pipe open (F-12-3). Backend tests 360 → 420. A clean copy of the tree set itself up, passed the backend checks against the Docker services, ran `scripts/dev.sh`, and started the stack healthy. | ADR-0018, `docs/development.md`, `scripts/`, `docker-compose.dev.yml`, `.github/workflows/ci.yml`, `backend/tools/license_gate.py`, `backend/tests/test_infrastructure.py`, `backend/tests/test_license_gate.py` |
 | 11 | The application shell built from SCREEN_MAP §2 (ADR-0017). `AppShell`: a top bar from 768 px (sections with `aria-current`, `EN \| RU`, the account menu with Settings, Appearance and Sign out), a bottom tab bar below it, and a studio bar below 640 px on the two studios with the replay controls at the bottom edge; CSS chooses the bar, so nothing jumps. `PublicShell`: one bar and a footer for the landing, sign-in, share pages and the gallery. The account keeps the interface language (`User.language`, migration 0003) and sign-up starts in the page's language. Field messages from the server follow the page's language: `LocaleMiddleware`, Django's and DRF's translations, ten of ChessLens's own in `backend/locale/ru` compiled by a tool of our own; `message` stays English. Notices with two live regions, page titles in the interface language, focus to the content after navigation, a delayed route loader, breadcrumbs. A sweep of 196 page, width and language combinations found 19 overflows (F-11-1), now 0; UI-1 and UI-1b closed. Sign-up now shows refused-password reasons (F-11-2). Frontend tests 1,800 → 1,908; backend 329 → 360; both E2E specs passed. | ADR-0017, `frontend/src/components/layout/`, `frontend/src/state/notifications.ts`, `frontend/src/components/ui/Toaster.tsx`, `frontend/src/components/ui/Breadcrumbs.tsx`, `backend/apps/users/migrations/0003_account_language.py`, `backend/locale/ru/LC_MESSAGES/django.po`, `backend/tools/compile_messages.py`, `backend/tests/test_translations.py` |
 | 10 | The design system built from the tokens. A generator of our own writes Tailwind 4 theme variables for Graphite, Paper and System, the values JavaScript needs, the favicon set from one drawing of mark B, and the video renderer's palette; a test fails when a committed output drifts. Tailwind's default palette, type scale, radii and shadows are removed, and a guard test fails on any default or pre-Day-10 class, gradient, looping animation, eyebrow or hard-coded colour. Appearance (Graphite, Paper, System) per device, applied before the first paint; share pages follow the system. Geologica and Literata replace Inter and Fraunces. New primitives: fields, menu, tooltip, tabs, dialog, panel, layout, reticle, appearance switch, board theme preview; badge tones with fixed meanings. Every screen migrated; board decorations and charts drawn from board and chart roles (F-10-1: the Paper chart baseline was 2.67:1 on the dark fill, now 4.93:1). The video renderer reads the same palette (DUP-1). Header overflow at 768–1024 px removed (UI-1) and at 320–390 px on signed-in pages (UI-1b). Gallery at `/design` in both languages. Frontend tests 1,543 → 1,800; backend 325 → 329; E2E passed. | ADR-0016, `docs/design/DESIGN_SYSTEM.md`, `docs/design/tokens.json`, `frontend/tooling/tokens.ts`, `frontend/tooling/design-system.test.ts`, `frontend/src/components/ui/`, `frontend/src/lib/appearance.ts`, `frontend/src/pages/DesignSystemPage.tsx`, `backend/apps/video_rendering/palette.py` |
@@ -86,7 +91,7 @@ the starting point is recorded in [docs/audits/BASELINE_AUDIT.md](docs/audits/BA
 
 ## In progress
 
-Nothing. Day 12 is closed; Day 13 has not started. Days 11 and 12 wait to be pushed (Q3 below).
+Nothing. Day 13 is closed; Day 14 has not started.
 
 ## Blocked / decisions needed from the owner
 
@@ -96,11 +101,12 @@ Nothing. Day 12 is closed; Day 13 has not started. Days 11 and 12 wait to be pus
   so CI runs on GitHub. **Standing approval (owner, 2026-12-30):** once every CI check of a day's pull
   request is green, it is merged without asking again (a merge commit; the branch is kept). A red check is
   fixed first; nothing is merged red. PR #6 (Days 03–04), PR #7 (Day 05), PR #8 (Day 06), PR #9
-  (Day 07), PR #10 (Day 08), PR #11 (Day 09) and PR #12 (Day 10) were merged this way, as `5fb7eb5`,
-  `1fcf19b`, `79c7409`, `9960201`, `ab57f34`, `91dbeef` and `4b5bd96`. The connection to GitHub from this machine is unreliable (refused or TLS resets
-  at times), so pushes and API calls are retried. **On 2026-12-31 GitHub was blocked altogether** (its names
-  resolved to 127.0.0.1, and `ghcr.io` refused connections), so Days 11 and 12 are committed locally and will
-  be pushed, one pull request each, when it can be reached.
+  (Day 07), PR #10 (Day 08), PR #11 (Day 09), PR #12 (Day 10), PR #13 (Day 11) and PR #14 (Day 12) were merged this way, as
+  `5fb7eb5`, `1fcf19b`, `79c7409`, `9960201`, `ab57f34`, `91dbeef`, `4b5bd96`, `1e1229d` and `0e4a78a`. The connection to GitHub from this machine is unreliable (refused or TLS resets
+  at times), so pushes and API calls are retried. On 2026-12-31 GitHub was blocked for several hours (its
+  names resolved to 127.0.0.1); Days 11 and 12 were pushed and merged once it could be reached again. When
+  ECR Public refuses CI's image pulls with "Data limit exceeded" (a monthly quota per address), the failed
+  job is run again.
 * **Q4 and the design questions were decided on 2026-12-27** (the owner delegated them): mark B; the
   projector or shared screen is a supported setting, with a Paper pass at 1280×720 in the Day 49 audit;
   share pages follow the viewer's system theme. Reasons in `DESIGN_DIRECTION.md` §14.
@@ -120,7 +126,8 @@ Nothing. Day 12 is closed; Day 13 has not started. Days 11 and 12 wait to be pus
 | D-1/D-2 | **Partly fixed on Day 02:** `ARCHITECTURE.md` corrected, `docs/licensing.md` written, and the dangling `docs/testing.md` reference removed. Still missing: a consolidated `docs/security.md`. | Day 51 / 53 |
 | BF-2 | **Fixed on Day 08 (ADR-0014).** Deleting a game used to leave its MP4 files in storage. Files now follow their rows on every cascade, and the hourly purge removes files orphaned before the fix (the local database had one, from 2026-12-16). | — |
 | DUP-1 | **Colours resolved on Day 10:** the video renderer reads `palette.json`, generated from the tokens. Still different in videos: the fonts (Inter and Fraunces, no Cyrillic), the old ring mark in the frame, and the composition. | Day 44 |
-| I18N-1 | **Partly fixed on Day 11:** field messages from the server (password rules, "email already in use", DRF's field messages) follow the page's language (ADR-0017). Still English in a Russian interface: PGN parser issues in the import preview, coach explanations and their difficulty reason, motif descriptions in a moment, featured-moment kinds in the video studio and the text inside a rendered video (ADR-0015). | Days 13–15 / 38–39 / 44 |
+| I18N-1 | **Partly fixed on Days 11 and 13:** field messages from the server (password rules, "email already in use", DRF's field messages) follow the page's language (ADR-0017), and so do PGN parser issues in the import preview and the commit's details (ADR-0019). Still English in a Russian interface: coach explanations and their difficulty reason, motif descriptions in a moment, featured-moment kinds in the video studio and the text inside a rendered video (ADR-0015). | Days 38–39 / 44 |
+| F-13-x | **Fixed on Day 13** (ADR-0019): an unclosed comment swallowed the following games (F-13-1); games joined or split by blank lines (F-13-2); side-line errors rejected games, unknown variants misreported, unreadable tags and cut files unreported (F-13-3); unbounded parse time, up to 130 s per 1 MB (F-13-4, R-22); English-only issues with an exception text (F-13-5); comments and symbols discarded (F-13-6). | — |
 | R-21 | The shared engine cache (`PositionEvaluation`) never expires; about 730 bytes per distinct position (Day 08). | Day 25 |
 | API-1 | Contract issue found on Day 03 (details in `docs/api/API_CONTRACT.md` §5): GET probes bypass the probe throttle (R-17). API-2, 3, 5 and 6 were resolved on Day 06 (ADR-0012), API-4 on Day 07 (ADR-0013). | Day 25 |
 | R-16 | A job that is still *queued* when Redis restarts is never recovered (Redis runs without persistence; the reaper only handles *running* jobs). Found on Day 02. | Day 24 |
@@ -130,12 +137,18 @@ Nothing. Day 12 is closed; Day 13 has not started. Days 11 and 12 wait to be pus
 | — | No live LLM call has been made (no API key in this environment); providers are tested with mocked clients | Day 37 / 38 |
 | — | python-chess's engine thread is non-daemon. Scripts using the engine must call `shutdown_engine()`; Celery does this on worker shutdown, and pytest uses a session fixture. | — |
 
-## Test status (2026-12-31, Day 12 working tree)
+## Test status (2026-12-31, Day 13 working tree)
 
 `scripts/check.sh` runs all of the checks below except E2E; CI runs the same script.
 
 * **Backend:**
-  * 420/420 pytest (real PostgreSQL, Stockfish 17.1 and FFmpeg), and any warning fails the suite. It includes:
+  * 477/477 pytest (real PostgreSQL, Stockfish 17.1 and FFmpeg), and any warning fails the suite. It includes:
+    * 31 fixture tests for the PGN parser (Day 13): 37 games from seven files, each with its expected
+      outcome, alone and inside its file; replay of every importable game; comments, clocks and dropped
+      evals; every limit; side lines never parsed (python-chess's SAN calls counted); all 22 issue codes
+      produced; messages in both languages; an audit hook that sees no code run, file opened or process
+      started while parsing hostile content; the parser module's imports and calls; plus 14 older parser
+      tests and 2 API tests for issues in both languages;
     * 31 tests for the configuration (Day 12): every long-running service has a health check, each worker
       pings its own node, beat's limit allows two missed passes, every image names its registry, the
       development services equal the stack's and listen on 127.0.0.1 only, the template, CI and services agree
@@ -143,7 +156,7 @@ Nothing. Day 12 is closed; Day 13 has not started. Days 11 and 12 wait to be pus
       and one Node version everywhere, the scripts parse, and beat's heartbeat; checked against two
       deliberate breakages (a worker pinging another node, an image without a registry);
     * 25 tests for the licence gate (Day 12), and one for the encoder's pipe (it fails without the fix);
-    * 27 tests for the server's translations (Day 11): field messages in Russian for `Accept-Language: ru`
+    * 50 tests for the server's translations (27 from Day 11, one per new message from Day 13): field messages in Russian for `Accept-Language: ru`
       and English for any other language, an English `message` even for DRF's own errors, the compiled
       catalogue up to date, every marked message translated with the same placeholders and no unused
       entry, and the compiler's output read by Python's `gettext`; 4 for the account language;
@@ -194,7 +207,8 @@ Nothing. Day 12 is closed; Day 13 has not started. Days 11 and 12 wait to be pus
   120 s and healthy again 30 s after it returned. The image could not be built here (ghcr.io and, at times,
   ECR unreachable), so that run used the image from 2026-12-23 (same runtime packages) with today's code
   mounted; CI builds the image.
-* **E2E:** on Day 11 both specs passed (25.8 s) on a local stack with email written to a folder; sign-out
+* **E2E:** on Day 13 the journey passed (20.5 s) after its section links were taken from the main navigation
+  (a race let "Games" match the breadcrumb too). On Day 11 both specs passed (25.8 s) on a local stack with email written to a folder; sign-out
   now goes through the account menu. On Day 10 the journey passed (19.8 s) and `account.spec.ts` was skipped (no `E2E_MAIL_DIR`);
   a 53 s MP4 rendered through the API used the new palette. On Day 09 the journey passed in 22.9 s.
   Both specs passed on Day 08 (27.8 s; on Day 07 in 32.1 s) against a local stack: Django, both Celery workers and the
@@ -208,8 +222,9 @@ Nothing. Day 12 is closed; Day 13 has not started. Days 11 and 12 wait to be pus
   5. MP4 render and download;
   6. claim a side, Insights;
   7. public share opened signed-out, then revoked.
-* **CI:** PR #5 (Days 01–02) to PR #12 (Day 10) passed backend, frontend and docker, and were merged as
-  `9597f12`, `5fb7eb5`, `1fcf19b`, `79c7409`, `9960201`, `ab57f34`, `91dbeef` and `4b5bd96`.
+* **CI:** PR #5 (Days 01–02) to PR #14 (Day 12) passed backend, frontend and docker, and were merged as
+  `9597f12`, `5fb7eb5`, `1fcf19b`, `79c7409`, `9960201`, `ab57f34`, `91dbeef`, `4b5bd96`, `1e1229d` and
+  `0e4a78a`. From PR #14 the docker job also starts the whole stack and waits until it is healthy.
 
 ## Environment
 
@@ -240,14 +255,13 @@ Full guide: [docs/development.md](docs/development.md).
 
 ## Next task
 
-**Day 13 — PGN parser service.** Goal: parse games safely and deterministically.
-* Tasks: the parsing service on python-chess; headers, moves, comments and results; several games in one
-  file; unsupported variants refused explicitly; malformed and incomplete input validated; file-size and ply
-  limits.
-* Known inputs: `apps/games/pgn.py` already parses (with game and ply limits) and `tests/test_pgn.py` has
-  14 tests with fixtures in `tests/pgn_fixtures.py`; verify them against the roadmap rather than rewrite.
-  Parser issues are still English in a Russian interface (I18N-1, Days 13–15).
-* Deliverables: the parser service and fixture-based tests.
-* Acceptance: valid, incomplete, malformed and multi-game PGNs produce predictable structured outcomes; the
-  parser cannot execute uploaded content.
-* Before it: push Days 11 and 12 (Q3).
+**Day 14 — Game persistence and import API.** Goal: save and retrieve imported games.
+* Tasks: import endpoint, paste-text endpoint, multi-game preview and select flow, normalised headers, move
+  data persistence and reconstruction, duplicate detection and ownership checks.
+* Known inputs: preview and commit exist (`apps/games/services.py`, `views.py`) with owner-scoped access and
+  an idempotent commit per preview index. The Day 13 parser returns comments and annotation symbols
+  (`ParsedMove.comment`, `.nags`, `ParsedGame.comment`) that are not stored yet: that needs a model change,
+  its migration and the schema diagram. There is no duplicate detection across previews yet.
+* Deliverables: documented import, list and detail endpoints.
+* Acceptance: a selected game can be stored and reopened; one PGN containing multiple games does not
+  silently discard the others.

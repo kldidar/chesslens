@@ -147,9 +147,11 @@ Error codes are the `error.code` values from the API contract.
   * busy;
   * `invalid_input`, `file_too_large`, `unsupported_format`, `unreadable_file`, `empty_pgn` and
     `no_games_found`, each with a readable message;
-  * per-game `issues` (illegal move, missing result) inside the preview.
-* **Safety:** PGN is decoded as text and parsed by python-chess only; it is never executed. The uploaded
-  file name is never used as a storage name.
+  * per-game `issues` inside the preview: each has a stable code and a message in the interface's
+    language; an error (an illegal move, another variant, a comment never closed) makes that game
+    impossible to select, a warning (no result, side lines skipped) does not.
+* **Safety:** PGN is decoded as text and parsed by python-chess only; it is never executed (ADR-0019). The
+  uploaded file name is never used as a storage name. Parsing is bounded: about 0.2 s for any 1 MB file.
 * **Scope:** R1. **Verified by:** Days 13–15 and 17.
 
 ### F-03 Choose games from a multi-game file
