@@ -230,10 +230,13 @@ Django's debug page instead.
 Each **PreviewGame** has:
 * `index`;
 * the players: `white`, `black`, `white_elo`, `black_elo`;
-* the headers: `event`, `site`, `date`, `result`, `eco`, `opening`, `time_control`;
+* the headers: `event`, `site`, `date`, `result`, `eco`, `opening`, `time_control`, with the values the game
+  would be stored with (see *Tag values* below);
 * `ply_count`, `final_status`, `has_clock`;
 * `is_valid` and `issues: ParseIssue[]`;
-* `preview_san: string[]`, the first 16 moves.
+* `preview_san: string[]`, the first 16 moves;
+* `in_library`: the id of the user's game that is this same game (see *Duplicates*), or null. Only the
+  user's own games are compared.
 
 Each **ParseIssue** is `{code, severity, message, ply, params}` (ADR-0019):
 * `code` is stable and `params` holds its values; `message` says the same in the request's language
@@ -258,13 +261,44 @@ Errors: `invalid_input`, `file_too_large`, `unsupported_format`, `unreadable_fil
 `no_games_found`, `rate_limited`.
 
 **Commit.** `POST /api/imports/{import_id}/commit/` takes `{indices: int[]}` (1–200 entries) and returns
-`201 {games: GameSummary[]}`.
-* Committing an index a second time returns the game created the first time.
+`201`:
+
+```json
+{ "games": [ GameSummary, … ],
+  "results": [ { "index": 0, "game_id": "uuid", "created": true }, … ] }
+```
+
+* `results` has one entry per selected index, in index order. `created` is false when the user already had
+  the game. `games` lists each game once, in the same order.
+* Games left out can be committed later from the same preview; a selection is all or nothing, so one
+  invalid index stores none of them.
 * Errors:
   * `empty_selection`;
   * `invalid_selection`, with `details` giving each invalid index its reason, in the request's language;
   * `not_found` when the preview has expired. Previews expire 24 hours after creation if nothing was
     committed, otherwise after 7 days.
+
+**Duplicates** (ADR-0020). A user has each game once. A commit returns the existing game, with
+`created: false`, when:
+* the index was committed before from this preview;
+* the user imported the same game from another file or paste;
+* the same game appears earlier in the same file.
+
+Two games are the same when they start from the same position, have the same moves, and the same `white`,
+`black`, `event`, `site` (compared without case), `round`, `date` and `result`. Comments, clocks, ratings,
+the opening name and other tags do not count, and neither does `+` or `#` in the notation. Other users'
+games are never compared.
+
+**Tag values** (ADR-0020). The players, event, site and the other columns hold the tags as read:
+* spaces are collapsed, and `?`, `-`, `????.??.??` and an empty value all become `""`;
+* `date` is `YYYY.MM.DD`, with `??` for an unknown month or day (`2024.03.??`), or `""` without a year.
+  `2024-03-05` and `2024/03/05` are read too; an impossible month or day becomes `??`. `UTCDate` is used
+  when `Date` is missing;
+* `eco` is a code `A00`–`E99`, or `""`; `white_elo`/`black_elo` a number from 1 to 3999, or null;
+* `result` is `1-0`, `0-1`, `1/2-1/2` or `*`;
+* an unknown player is shown as `"White"` or `"Black"`.
+
+`headers` keeps every tag as written in the file.
 
 **GameSummary.** `GET /api/games/?q=&page=&page_size=` lists games newest first. `q` matches players,
 event and opening, ignoring case, up to 100 characters. Each GameSummary has:
@@ -278,8 +312,15 @@ event and opening, ignoring case, up to 100 characters. Each GameSummary has:
 
 **GameDetail.** `GET /api/games/{game_id}/` returns a GameSummary plus:
 * `round`, `termination`, `initial_fen`, `headers` (an object), `has_clock_data`;
-* `pgn`, the normalised mainline;
-* `moves: [{ply, san, uci, fen_after, clock_seconds}]`.
+* `intro_comment`: the comment before the first move, or `""`;
+* `pgn`: the stored game written out as PGN: the tags (Seven Tag Roster first, then the rest by name), the
+  mainline with its comments and NAGs. Clock commands are left out; the clocks are in `moves`;
+* `moves: [{ply, san, uci, fen_after, clock_seconds, comment, nags}]`. `comment` is the comment after the
+  move without `[%…]` commands (at most 1000 characters, `""` when none); `nags` the move's numeric
+  annotation glyphs (`$1`… as `[1]`), in the order written.
+
+Comments, NAGs and `intro_comment` are the owner's notes. A public share link does not include them
+(§3.8).
 
 **Changing a game:**
 * `PATCH /api/games/{game_id}/` with `{user_color: "white" | "black" | null}` → GameDetail.
@@ -465,6 +506,7 @@ When the provider is not configured, `reason` is a plain sentence; it never cont
   video: {width, height, duration_seconds} | null }
 ```
 
+* `moves[]` are `{ply, san, uci, fen_after, clock_seconds}`: the owner's comments and NAGs are not shared.
 * With `hide_names`, the names, ratings, event, site and round are blanked.
 * Responses carry `Cache-Control: private, no-store` and `X-Robots-Tag: noindex, nofollow`.
 * Unknown, expired and revoked tokens all return the same `404 share_not_found`.

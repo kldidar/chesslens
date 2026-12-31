@@ -1,6 +1,6 @@
-import { AlertTriangle, CheckCircle2, FileUp, Info, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, FileUp, Info, Library, XCircle } from "lucide-react";
 import { useRef, useState, type DragEvent } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { InlineError } from "../components/ui/Feedback";
@@ -12,6 +12,7 @@ import type { SimpleKey } from "../i18n/translate";
 import { api } from "../lib/api";
 import { cn } from "../lib/format";
 import { useCommitImport, usePreviewImport } from "../lib/queries";
+import { notify } from "../state/notifications";
 import type { ImportPreview, PreviewGame } from "../lib/types";
 
 const MAX_BYTES = 1_000_000;
@@ -81,6 +82,14 @@ function GameCard({ game, checked, onToggle }: { game: PreviewGame; checked: boo
               {game.ply_count > game.preview_san.length ? " …" : ""}
             </p>
           )}
+          {game.in_library && (
+            <p className="mt-2 text-body-ui text-secondary">
+              {t("import.inLibraryNote")}{" "}
+              <Link to={`/games/${game.in_library}`} className="font-medium text-accent-ink hover:underline">
+                {t("import.openSaved")}
+              </Link>
+            </p>
+          )}
           {(errors.length > 0 || warnings.length > 0) && (
             <ul className="mt-2 space-y-1 text-body-ui">
               {errors.map((issue, i) => (
@@ -98,7 +107,11 @@ function GameCard({ game, checked, onToggle }: { game: PreviewGame; checked: boo
             </ul>
           )}
         </div>
-        {game.is_valid ? (
+        {game.in_library ? (
+          <Badge tone="accent">
+            <Library size={12} aria-hidden /> {t("import.inLibrary")}
+          </Badge>
+        ) : game.is_valid ? (
           <Badge>
             <CheckCircle2 size={12} aria-hidden /> {t("import.valid")}
           </Badge>
@@ -127,7 +140,8 @@ export default function ImportPage() {
 
   function receive(result: ImportPreview) {
     setPreview(result);
-    setSelected(new Set(result.games.filter((g) => g.is_valid).map((g) => g.index)));
+    // Games the user already has start unselected: importing them again would only open the saved copy.
+    setSelected(new Set(result.games.filter((g) => g.is_valid && !g.in_library).map((g) => g.index)));
   }
 
   function previewText() {
@@ -178,12 +192,18 @@ export default function ImportPage() {
     commit.mutate(
       { importId: preview.import_id, indices: [...selected].sort((a, b) => a - b) },
       {
-        onSuccess: async ({ games }) => {
+        onSuccess: async ({ games, results }) => {
+          // An identical pair in one file is one game, so count games, not indices.
+          const added = new Set(results.filter((r) => r.created).map((r) => r.game_id)).size;
+          const existing = games.length - added;
           const only = games.length === 1 ? games[0] : undefined;
           if (!only) {
+            if (added > 0) notify("success", t("import.added", { count: added }));
+            if (existing > 0) notify("info", t("import.existing", { count: existing }));
             void navigate("/dashboard");
             return;
           }
+          if (existing > 0) notify("info", t("import.existing", { count: existing }));
           if (autoAnalyse) {
             try {
               await api.post(`/api/games/${only.id}/analyses/`, { preset: "standard" });
@@ -199,6 +219,7 @@ export default function ImportPage() {
   }
 
   const validCount = preview?.games.filter((g) => g.is_valid).length ?? 0;
+  const libraryCount = preview?.games.filter((g) => g.in_library).length ?? 0;
   const error = clientError ? t(clientError) : previewMutation.error ? errorText(previewMutation.error) : null;
 
   return (
@@ -289,6 +310,7 @@ export default function ImportPage() {
                   ? t("import.foundIn", { count: preview.games.length, file: preview.filename })
                   : t("import.found", { count: preview.games.length })}{" "}
                 · {t("import.importable", { count: validCount })}
+                {libraryCount > 0 && <> · {t("import.inLibraryCount", { count: libraryCount })}</>}
               </p>
               <Button
                 variant="quiet"

@@ -158,14 +158,19 @@ Error codes are the `error.code` values from the API contract.
 * **Story:** As a player with a 40-game export, I want to keep only the games I care about.
 * **Steps:**
   1. The preview lists every game: players, ratings, result, date, opening, move count, first moves and
-     validity.
-  2. All valid games start selected.
-  3. The user adjusts the selection and presses **Import selected**.
+     validity, with the tag values the game will be stored with.
+  2. All valid games start selected, except those already in the user's library, which carry an
+     **In your library** badge and a link to the saved game.
+  3. The user adjusts the selection and presses **Import selected**. One game opens in the workspace;
+     several open the library, with a notice of how many were added and how many were already there.
 * **API:** `POST /api/imports/{import_id}/commit/` with `indices`.
-  * Committing an index again returns the game created the first time, without a duplicate.
+  * A user has each game once (ADR-0020). Committing an index again, importing the same game from another
+    file, or a file holding the same game twice returns the saved game (`created: false`), not a copy.
+  * Games left out can be committed later from the same preview.
   * An uncommitted preview expires after 24 hours.
 * **States:**
   * invalid games are shown with their issues but cannot be selected;
+  * games already in the library start unselected; choosing one opens the saved game;
   * `empty_selection` and `invalid_selection`;
   * `not_found` once the preview has expired (upload again).
 * **Scope:** R1. **Verified by:** Days 14–15.

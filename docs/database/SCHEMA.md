@@ -11,8 +11,8 @@ _Roadmap Day 08 · 2026-12-30. PostgreSQL 18 locally, in CI and in Docker. Writt
 |---|---|---|---|
 | `users_user` (User) | An account: email (stored in lower case), password hash, display name, the player names the user has on chess sites, coaching level, board theme | itself | — |
 | `games_pgnimport` (PgnImport) | The raw text of one upload or paste, kept between preview and commit | `owner` | upload; purged after 24 h if nothing was committed, after 7 days otherwise |
-| `games_game` (Game) | One game: header columns that are searched and shown, all headers as JSON, the normalised mainline PGN, the user's side | `owner` | game |
-| `games_gamemove` (GameMove) | One half-move: SAN, UCI, the position after it, the clock | via game | ply |
+| `games_game` (Game) | One game: header columns that are searched and shown, all headers as JSON, the game written out as PGN, the comment before the first move, the fingerprint that recognises it when imported again, the user's side | `owner` | game |
+| `games_gamemove` (GameMove) | One half-move: SAN, UCI, the position after it, the clock, its comment and NAGs | via game | ply |
 | `chess_analysis_analysisrun` (AnalysisRun) | One analysis job: frozen engine settings, progress, summary, status | via game | analysis |
 | `chess_analysis_positionanalysis` (PositionAnalysis) | The engine's evaluation of one position (ply 0 is the start) | via run | ply + 1 |
 | `chess_analysis_principalvariation` (PrincipalVariation) | One engine line from that position, ranked | via run | ply × lines (2 or 3) |
@@ -50,7 +50,7 @@ erDiagram
         uuid id PK
         timestamptz created_at
         timestamptz updated_at
-        bigint owner_id FK
+        bigint owner_id FK "unique with fingerprint"
         uuid source_import_id FK "null"
         int source_index "null"
         varchar white
@@ -72,6 +72,8 @@ erDiagram
         int ply_count
         text pgn
         jsonb headers
+        varchar intro_comment
+        varchar fingerprint "null; unique with owner"
         bool has_clock_data
         varchar user_color "null"
     }
@@ -83,6 +85,8 @@ erDiagram
         varchar uci
         varchar fen_after
         float8 clock_seconds "null"
+        varchar comment
+        jsonb nags
     }
     PgnImport {
         uuid id PK
@@ -342,7 +346,10 @@ The engine cache (`PositionEvaluation`) has no expiry yet: see §8.
   (`uniq_position_eval`), per move and reader level (`uniq_explanation_move_level`), and one token per
   share link;
 * at most one queued or running analysis per game and engine settings, and one queued or running render per
-  user and configuration (partial unique indexes), so a double click cannot start two jobs.
+  user and configuration (partial unique indexes), so a double click cannot start two jobs;
+* one game per owner and fingerprint (`uniq_game_owner_fingerprint`, Day 14, ADR-0020), so importing a game
+  again returns the saved one. Two users can each have the same game. The fingerprint is NULL only for an
+  older copy that migration `0005` found already stored twice (§9).
 
 **Checks (Day 08).** Serializers check choices, but workers write status fields with `update()`, which
 skips them. The database now refuses values no code should write:
@@ -350,6 +357,7 @@ skips them. The database now refuses values no code should write:
 | Check | Refuses |
 |---|---|
 | `game_result_valid`, `game_user_color_valid` | a result other than `1-0`, `0-1`, `1/2-1/2`, `*`; a side other than white, black or unknown (NULL) |
+| `game_eco_valid`, `game_date_valid` (Day 14) | an ECO code other than `A00`–`E99` or empty; a date not written `YYYY.MM.DD` with `??` for an unknown month or day, or empty |
 | `game_move_ply_positive`, `move_ply_positive`, `pv_rank_positive` | ply 0 for a move; line rank 0 |
 | `analysis_status_valid`, `video_status_valid`, `explanation_status_valid` | a job status outside queued, running, completed, failed, cancelled |
 | `video_stage_valid` | a render stage outside the five the worker reports |
@@ -396,8 +404,9 @@ The roadmap asks for no duplicated values without a documented need. These are t
 | Copy | Of | Why |
 |---|---|---|
 | `VideoRender.owner`, `ShareLink.owner` | the game's owner | owner-scoped lists and limits in one indexed query (§3); kept true by the services and checked by `check_ownership` |
-| `Game` header columns (`white`, `black`, `event`, `opening`, `eco`, `result` …) | `Game.headers` | searched, sorted and shown in the library; `headers` keeps every tag as written |
-| `Game.pgn` and the `GameMove` rows | each other | the PGN is the exportable game; the rows let the board, the analysis and the analytics read one ply without parsing |
+| `Game` header columns (`white`, `black`, `event`, `opening`, `eco`, `result` …) | `Game.headers` | searched, sorted and shown in the library, in one form (`normalise.game_tags`: one way of writing "unknown", one date format); `headers` keeps every tag as written |
+| `Game.pgn` | the tags and the `GameMove` rows | the exportable game. It is written from the stored values (`pgn.export_pgn`), so it always equals them: the rows are the source, and the PGN never holds a move, comment or NAG the rows do not |
+| `Game.fingerprint` | the starting position, the rows and the identifying tags | finds a game imported again in one indexed lookup. A change to its recipe raises `FINGERPRINT_VERSION` and needs a data migration that recomputes it |
 | `MoveAnalysis.ply`, `color`, `played_uci`, `played_san` | its `GameMove` | an analysis is read move by move (Studio, Insights, videos, shared pages) without a join per move |
 | `PositionAnalysis.fen` | `GameMove.fen_after`, `Game.initial_fen` | ply 0 has no move row, and the position an engine judged is kept with its judgement |
 | `AnalysisRun.config` | the presets in settings | the settings an analysis used stay with it when the presets change |
@@ -408,22 +417,22 @@ Measured on 2026-12-30:
 
 * **PGN text.** PostgreSQL compresses text values over about 2 kB. Fifty legal 300-ply games with clock
   comments (435,010 bytes, close to the 50-game import limit) are stored as an import in 136,468 bytes, 31%.
-  Random moves repeat less than real play, so real imports compress at least as well. A game keeps only
-  its normalised mainline: 8,594 bytes uploaded became a 1,183-byte `pgn`, because the clocks moved to
-  `GameMove.clock_seconds`. `tests/test_schema.py` checks both: the import under 50% and the game under 30%
+  Random moves repeat less than real play, so real imports compress at least as well. A game keeps its
+  mainline with comments but without clock commands: 8,594 bytes uploaded became a 1,183-byte `pgn`,
+  because the clocks moved to `GameMove.clock_seconds`. `tests/test_schema.py` checks both: the import under 50% and the game under 30%
   of the uploaded text.
 * **Rows**, average width on the local database with 16 analyses:
 
 | Row | Bytes |
 |---|---|
-| `GameMove` | 121 |
+| `GameMove` | 135 (121 before Day 14; an empty comment and NAG list cost 14 bytes with alignment) |
 | `PositionAnalysis` | 136 |
 | `PrincipalVariation` | 249 (2–3 per position) |
 | `MoveAnalysis` | 183 |
 | `PositionEvaluation` | 729 |
 
-So a game costs about 120 bytes per ply, and each analysis about 1 kB per ply, before indexes. An 80-move
-game is about 19 kB of move rows and 160 kB per analysis.
+So a game costs about 135 bytes per ply, and each analysis about 1 kB per ply, before indexes. An 80-move
+game is about 22 kB of move rows and 160 kB per analysis.
 
 **Known limits:**
 * the engine cache (`PositionEvaluation`) is shared by all users and never expires, so it grows with every
@@ -444,6 +453,12 @@ game is about 19 kB of move rows and 160 kB per analysis.
 * Before adding a check or a unique constraint, query existing rows for violations. PostgreSQL validates
   existing rows when the constraint is added, and the migration fails if one breaks it. Day 08's checks
   were verified against the local database, which had real analyses, before they were applied.
+* When existing rows must change before a constraint can hold, the change takes three migrations. Day 14:
+  `0004` adds the columns; `0005` (data) puts every stored game's tag columns into the new form, computes
+  the fingerprints and rewrites `pgn` from the rows. Where one owner already has the same game twice, the
+  oldest keeps the fingerprint and the later ones keep NULL, so nothing is deleted. `0006` then adds the
+  unique constraint and the two checks. Reversing `0005` clears the fingerprints; the tidied columns and
+  the rewritten `pgn` stay, because the previous code reads them as they are.
 * Renames go in two steps across releases: add and copy, then switch reads, then drop. A deployment can
   then run old and new code against one schema.
 * The release-1 tables are small enough for plain `ALTER TABLE`. Adding an index or constraint to a large

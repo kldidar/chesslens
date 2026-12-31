@@ -20,6 +20,7 @@ The public API response is built from an **allow-list** of fields. It never cont
 
 * the owner's identity (email, display name, player aliases);
 * raw PGN text or PGN headers;
+* the owner's comments and NAGs on the moves, or the comment before the first move;
 * internal ids of the game, the run or the video;
 * which side the owner played;
 * storage paths;

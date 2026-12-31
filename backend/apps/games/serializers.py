@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import uuid
 from typing import Any
 
 from rest_framework import serializers
@@ -8,29 +9,33 @@ from apps.chess_analysis.models import AnalysisRun
 from apps.chess_analysis.serializers import analysis_brief
 
 from .models import Game, GameMove, Side
+from .normalise import game_tags
 from .pgn import ParsedGame
 
 
-def preview_game_dict(parsed: ParsedGame) -> dict[str, Any]:
+def preview_game_dict(parsed: ParsedGame, in_library: uuid.UUID | None = None) -> dict[str, Any]:
+    """One game of a preview, with the values it would be stored with (``normalise.game_tags``)."""
+    tags = game_tags(parsed.headers)
     return {
         "index": parsed.index,
-        "white": parsed.header("White") or "White",
-        "black": parsed.header("Black") or "Black",
-        "white_elo": parsed.elo("White"),
-        "black_elo": parsed.elo("Black"),
-        "event": parsed.header("Event"),
-        "site": parsed.header("Site"),
-        "date": parsed.header("Date"),
-        "result": parsed.result,
-        "eco": parsed.header("ECO"),
-        "opening": parsed.header("Opening"),
-        "time_control": parsed.header("TimeControl"),
+        "white": tags.white,
+        "black": tags.black,
+        "white_elo": tags.white_elo,
+        "black_elo": tags.black_elo,
+        "event": tags.event,
+        "site": tags.site,
+        "date": tags.date,
+        "result": tags.result,
+        "eco": tags.eco,
+        "opening": tags.opening,
+        "time_control": tags.time_control,
         "ply_count": len(parsed.moves),
         "final_status": parsed.final_status,
         "has_clock": parsed.has_clock,
         "is_valid": parsed.is_valid,
         "issues": [i.to_dict() for i in parsed.issues],
         "preview_san": [m.san for m in parsed.moves[:16]],
+        "in_library": str(in_library) if in_library else None,
     }
 
 
@@ -47,7 +52,7 @@ class ImportCommitSerializer(serializers.Serializer[Any]):
 class GameMoveSerializer(serializers.ModelSerializer[GameMove]):
     class Meta:
         model = GameMove
-        fields = ["ply", "san", "uci", "fen_after", "clock_seconds"]
+        fields = ["ply", "san", "uci", "fen_after", "clock_seconds", "comment", "nags"]
 
 
 class GameListSerializer(serializers.ModelSerializer[Game]):
@@ -78,7 +83,7 @@ class GameDetailSerializer(GameListSerializer):
     class Meta(GameListSerializer.Meta):
         fields = [
             *GameListSerializer.Meta.fields,
-            "round", "termination", "initial_fen", "headers", "has_clock_data", "pgn", "moves",
+            "round", "termination", "initial_fen", "headers", "has_clock_data", "intro_comment", "pgn", "moves",
         ]
 
 

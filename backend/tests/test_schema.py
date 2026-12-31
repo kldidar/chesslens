@@ -188,6 +188,10 @@ def rows(user: Any) -> dict[str, models.Model]:
 REFUSED = [
     ("game", {"result": "2-0"}, "game_result_valid"),
     ("game", {"user_color": ""}, "game_user_color_valid"),
+    ("game", {"eco": "Z99"}, "game_eco_valid"),
+    ("game", {"eco": "c41"}, "game_eco_valid"),
+    ("game", {"date": "5 March"}, "game_date_valid"),
+    ("game", {"date": "????.??.??"}, "game_date_valid"),  # unknown is ""
     ("game_move", {"ply": 0}, "game_move_ply_positive"),
     ("run", {"status": "complete"}, "analysis_status_valid"),
     ("position", {"eval_mate": 3, "eval_winner": "white"}, "position_eval_valid"),  # cp and mate both set
@@ -232,6 +236,8 @@ def test_database_accepts_the_edge_values(rows: dict[str, models.Model]) -> None
     position.update(eval_cp=None, eval_mate=0, eval_winner="black")  # checkmate on the board
     position.update(eval_cp=None, eval_mate=-4, eval_winner="black")
     Game.objects.filter(pk=rows["game"].pk).update(user_color=None)  # side unknown
+    Game.objects.filter(pk=rows["game"].pk).update(eco="", date="")  # both unknown
+    Game.objects.filter(pk=rows["game"].pk).update(eco="E99", date="2024.??.??")  # a partial date
     CoachExplanation.objects.filter(pk=rows["explanation"].pk).update(
         status=JobStatus.QUEUED, content=None, engine_checked=False, source=""
     )

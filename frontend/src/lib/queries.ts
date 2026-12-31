@@ -11,6 +11,7 @@ import type {
   ExplanationLevel,
   GameDetail,
   GameSummary,
+  ImportCommit,
   ImportPreview,
   InsightsLast,
   Paginated,
@@ -230,7 +231,7 @@ export function useCommitImport() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ importId, indices }: { importId: string; indices: number[] }) =>
-      api.post<{ games: GameSummary[] }>(`/api/imports/${importId}/commit/`, { indices }),
+      api.post<ImportCommit>(`/api/imports/${importId}/commit/`, { indices }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["games"] }),
   });
 }

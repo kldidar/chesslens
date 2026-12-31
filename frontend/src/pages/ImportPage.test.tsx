@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import type { ImportPreview } from "../lib/types";
+import { useNotifications } from "../state/notifications";
 import ImportPage from "./ImportPage";
 
 const PREVIEW: ImportPreview = {
@@ -31,6 +32,7 @@ const PREVIEW: ImportPreview = {
       is_valid: true,
       issues: [],
       preview_san: ["e4", "e5"],
+      in_library: null,
     },
     {
       index: 1,
@@ -40,7 +42,7 @@ const PREVIEW: ImportPreview = {
       black_elo: null,
       event: "",
       site: "",
-      date: "????.??.??",
+      date: "",
       result: "*",
       eco: "",
       opening: "",
@@ -59,7 +61,19 @@ const PREVIEW: ImportPreview = {
         },
       ],
       preview_san: [],
+      in_library: null,
     },
+  ],
+};
+
+/** A file of three games: the first is already in the user's library (ADR-0020). */
+const WITH_SAVED: ImportPreview = {
+  ...PREVIEW,
+  import_id: "imp-2",
+  games: [
+    { ...PREVIEW.games[0]!, index: 0, in_library: "saved-1" },
+    { ...PREVIEW.games[0]!, index: 1, white: "Erin" },
+    { ...PREVIEW.games[0]!, index: 2, white: "Frank" },
   ],
 };
 
@@ -72,6 +86,7 @@ function setup() {
     [
       { path: "/import", element: <ImportPage /> },
       { path: "/games/:id", element: <p>Workspace</p> },
+      { path: "/dashboard", element: <p>Library</p> },
     ],
     { initialEntries: ["/import"] },
   );
@@ -92,7 +107,8 @@ describe("ImportPage", () => {
       const url = String(input);
       calls.push({ url, init });
       if (url === "/api/imports/preview/") return json(PREVIEW, 201);
-      if (url === "/api/imports/imp-1/commit/") return json({ games: [{ id: "game-1" }] }, 201);
+      if (url === "/api/imports/imp-1/commit/")
+        return json({ games: [{ id: "game-1" }], results: [{ index: 0, game_id: "game-1", created: true }] }, 201);
       if (url === "/api/games/game-1/analyses/") return json({ id: "run-1", status: "queued" }, 201);
       return json({ error: { code: "not_found", message: "nope" } }, 404);
     });
@@ -117,6 +133,52 @@ describe("ImportPage", () => {
     expect(JSON.parse(String(commit?.init?.body))).toEqual({ indices: [0] });
     const start = calls.find((c) => c.url === "/api/games/game-1/analyses/");
     expect(JSON.parse(String(start?.init?.body))).toEqual({ preset: "standard" });
+  });
+
+  it("leaves games already in the library unselected and says what the commit added", async () => {
+    document.cookie = "csrftoken=test-token; path=/";
+    useNotifications.getState().clear();
+    const calls: { url: string; init: RequestInit | undefined }[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = String(input);
+      calls.push({ url, init });
+      if (url === "/api/imports/preview/") return json(WITH_SAVED, 201);
+      if (url === "/api/imports/imp-2/commit/")
+        return json(
+          {
+            games: [{ id: "saved-1" }, { id: "game-2" }, { id: "game-3" }],
+            results: [
+              { index: 0, game_id: "saved-1", created: false },
+              { index: 1, game_id: "game-2", created: true },
+              { index: 2, game_id: "game-3", created: true },
+            ],
+          },
+          201,
+        );
+      return json({ error: { code: "not_found", message: "nope" } }, 404);
+    });
+
+    const router = setup();
+    await userEvent.type(screen.getByLabelText("PGN text"), "1. e4");
+    await userEvent.click(screen.getByRole("button", { name: "Preview games" }));
+
+    expect(await screen.findByText(/1 already in your library/)).toBeInTheDocument();
+    expect(screen.getByText("In your library")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open it" })).toHaveAttribute("href", "/games/saved-1");
+    const boxes = screen.getAllByRole("checkbox", { name: /vs/ });
+    expect(boxes.map((b) => (b as HTMLInputElement).checked)).toEqual([false, true, true]);
+
+    // Choosing the saved game as well is allowed: the server returns it instead of copying it.
+    await userEvent.click(boxes[0]!);
+    await userEvent.click(screen.getByRole("button", { name: /Import 3 games/ }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/dashboard"));
+
+    const commit = calls.find((c) => c.url === "/api/imports/imp-2/commit/");
+    expect(JSON.parse(String(commit?.init?.body))).toEqual({ indices: [0, 1, 2] });
+    expect(useNotifications.getState().notices.map((n) => [n.tone, n.message])).toEqual([
+      ["success", "2 games added to your library"],
+      ["info", "1 game was already in your library"],
+    ]);
   });
 
   it("explains a rejected PGN by its error code", async () => {

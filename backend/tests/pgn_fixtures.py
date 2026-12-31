@@ -94,3 +94,9 @@ CHESS960 = """[Event "Fischer Random"]
 """
 
 MULTI = "\n\n".join([SHILLING_TRAP, ILLEGAL_MOVE, CHESS960, OPERA_GAME])
+
+
+def in_round(pgn: str, number: int) -> str:
+    """The same moves as another round's game. One user holds one copy of a game (ADR-0020), so a test that
+    needs two games with these moves gives the second its own round, as a real event would."""
+    return pgn.replace("]\n\n", f']\n[Round "{number}"]\n\n', 1)

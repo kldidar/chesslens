@@ -254,7 +254,7 @@ def test_report_uses_only_the_users_side_of_analysed_games(user: Any, other_user
     shilling = import_game(user, fx.SHILLING_TRAP, "white")  # Alice (White) falls into the trap
     run = analyse(user, shilling)
     analyse(user, import_game(user, fx.OPERA_GAME, None))   # side unknown → excluded, but counted
-    import_game(user, fx.OPERA_GAME, "white")                # never analysed → excluded
+    import_game(user, fx.in_round(fx.OPERA_GAME, 2), "white")  # never analysed → excluded
     analyse(other_user, import_game(other_user, fx.OPERA_GAME, "white"))  # someone else's game
 
     response = auth_client.get("/api/analytics/report/")
@@ -304,7 +304,7 @@ def test_report_requires_login_and_valid_filters(api_client: APIClient, auth_cli
 @pytest.mark.django_db
 def test_new_aliases_fill_in_unknown_sides_without_overriding_choices(user: Any, auth_client: APIClient) -> None:
     unknown = import_game(user, fx.SHILLING_TRAP, None)          # Alice vs Bob
-    chosen = import_game(user, fx.SHILLING_TRAP, "black")        # user said they were Black
+    chosen = import_game(user, fx.in_round(fx.SHILLING_TRAP, 2), "black")  # user said they were Black
     response = auth_client.patch("/api/auth/me/", {"player_aliases": ["alice"]}, format="json")
     assert response.status_code == 200
     unknown.refresh_from_db()
