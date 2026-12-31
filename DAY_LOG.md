@@ -95,6 +95,9 @@ and local development needs no production secret.
   held port 8000, so its containers were stopped (not removed; its volumes are untouched). The test stacks
   were stopped too; their volumes (`clean1_*`, `chesslens-dev_pgdata`) remain and can be removed.
 * This machine's Node is 22.22.1; jsdom 31.3 asks for 22.22.2. npm warns, the tests pass.
+* The first CI run of PR #14 stopped at the image build (ECR Public answered 429, "Data limit exceeded"),
+  and the two clean-up steps then failed too: the key that Compose needs to read its file was generated only
+  in the start step, which never ran. The key is now generated first, for every step.
 * The Dockerfile pins uv 0.9 while development and CI use the newest uv (0.13.9 here); the lockfile works
   with both. Worth pinning one version later.
 

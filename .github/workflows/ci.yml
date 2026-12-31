@@ -58,10 +58,16 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      # Every later `docker compose` call needs the key to read the file, the clean-up steps too.
+      - name: Generate a secret key for this run
+        run: |
+          key="$(python3 -c 'import secrets; print(secrets.token_urlsafe(50))')"
+          echo "::add-mask::$key"
+          echo "DJANGO_SECRET_KEY=$key" >> "$GITHUB_ENV"
       - name: Check both Compose files
         run: |
           docker compose -f docker-compose.dev.yml config --quiet
-          DJANGO_SECRET_KEY=only-to-read-the-file docker compose config --quiet
+          docker compose config --quiet
       - uses: docker/setup-buildx-action@v3
       - name: Build the production image
         uses: docker/build-push-action@v6
@@ -82,10 +88,7 @@ jobs:
             test -s "$FRONTEND_DIST/third-party-licenses.txt" && echo "notices ok"'
       - name: Start the full stack and wait until every service reports healthy
         run: |
-          key="$(python3 -c 'import secrets; print(secrets.token_urlsafe(50))')"
-          echo "::add-mask::$key"
-          echo "DJANGO_SECRET_KEY=$key" >> "$GITHUB_ENV"
-          DJANGO_SECRET_KEY="$key" docker compose up --detach --no-build --wait --wait-timeout 300
+          docker compose up --detach --no-build --wait --wait-timeout 300
           docker compose ps --all
       - name: The stack serves the API and the app
         run: |
