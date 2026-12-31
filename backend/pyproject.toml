@@ -34,6 +34,8 @@ dev = [
   "djangorestframework-stubs>=3.15",
   "bandit>=1.8",
   "pip-audit>=2.7",
+  "pyyaml>=6",
+  "packaging>=24",
 ]
 
 [tool.uv]
@@ -45,7 +47,8 @@ python_files = ["test_*.py"]
 testpaths = ["tests"]
 markers = ["engine: requires a Stockfish binary (auto-skipped when unavailable)"]
 addopts = "-q --strict-markers"
-filterwarnings = ["ignore::DeprecationWarning:celery.*"]
+# Any warning fails the suite. An exception goes after "error" (later entries win), with its reason.
+filterwarnings = ["error"]
 
 [tool.ruff]
 line-length = 120

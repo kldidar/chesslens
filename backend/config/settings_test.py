@@ -14,6 +14,9 @@ from .settings import *
 from .settings import REST_FRAMEWORK
 
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+# Django's test runner turns DEBUG off, so WhiteNoise would index STATIC_ROOT once per test client and
+# warn that it is missing: tests never run collectstatic. Looking files up per request avoids that.
+WHITENOISE_AUTOREFRESH = True
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]  # speed only
 CELERY_TASK_ALWAYS_EAGER = False
 REST_FRAMEWORK = {

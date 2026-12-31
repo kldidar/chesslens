@@ -1,5 +1,9 @@
-# Full ChessLens stack: `cp .env.example .env` (set DJANGO_SECRET_KEY), then
-# `docker compose up --build` and open http://localhost:8000
+# Full ChessLens stack: `scripts/setup.sh --docker` (or create .env as in docs/environment.md), then
+# `docker compose up --build --wait` and open http://localhost:8000. Local development uses only the
+# postgres and redis services below, through docker-compose.dev.yml (docs/development.md).
+#
+# Images come from the ECR Public mirror of Docker's official images: Docker Hub limits anonymous pulls
+# from shared CI runners and cannot be reached from some networks (ADR-0018).
 
 x-backend: &backend
   build:
@@ -18,6 +22,8 @@ x-backend: &backend
     DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
     DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY in .env}
     SECURE_COOKIES: ${SECURE_COOKIES:-false}
+    # Only beat writes it (config/celery.py); its health check reads the file's age.
+    BEAT_HEARTBEAT_FILE: /tmp/beat-heartbeat
   volumes:
     - media:/app/var/media
   depends_on:
@@ -26,6 +32,15 @@ x-backend: &backend
     redis:
       condition: service_healthy
   restart: unless-stopped
+
+# A worker is healthy when it answers a ping addressed to its own node name (`-n` below) through Redis.
+# While starting, it is probed every few seconds, so `docker compose up --wait` returns soon after.
+x-worker-health: &worker-health
+  interval: 30s
+  timeout: 20s
+  start_period: 60s
+  start_interval: 5s
+  retries: 3
 
 services:
   migrate:
@@ -45,7 +60,8 @@ services:
     <<: *backend
     command: ["celery", "-A", "config", "worker", "-Q", "analysis,default", "-c", "2", "-n", "analysis@%h", "--loglevel=INFO"]
     healthcheck:
-      disable: true
+      <<: *worker-health
+      test: ["CMD-SHELL", "celery -A config inspect ping --destination analysis@$$HOSTNAME --timeout 10 > /dev/null"]
     deploy:
       resources:
         limits:
@@ -56,13 +72,15 @@ services:
     <<: *backend
     command: ["celery", "-A", "config", "worker", "-Q", "ai", "-c", "4", "-n", "ai@%h", "--loglevel=INFO"]
     healthcheck:
-      disable: true
+      <<: *worker-health
+      test: ["CMD-SHELL", "celery -A config inspect ping --destination ai@$$HOSTNAME --timeout 10 > /dev/null"]
 
   worker-video:
     <<: *backend
     command: ["celery", "-A", "config", "worker", "-Q", "video", "-c", "1", "-n", "video@%h", "--loglevel=INFO"]
     healthcheck:
-      disable: true
+      <<: *worker-health
+      test: ["CMD-SHELL", "celery -A config inspect ping --destination video@$$HOSTNAME --timeout 10 > /dev/null"]
     deploy:
       resources:
         limits:
@@ -72,11 +90,18 @@ services:
   beat:
     <<: *backend
     command: ["celery", "-A", "config", "beat", "--loglevel=INFO", "--schedule", "/tmp/celerybeat-schedule"]
+    # Beat answers no ping. It passes through its loop at least once a minute and touches the heartbeat file
+    # each time, so a file older than three minutes means it has stopped scheduling.
     healthcheck:
-      disable: true
+      test: ["CMD", "python", "-c", "import os, sys, time; sys.exit(time.time() - os.path.getmtime('/tmp/beat-heartbeat') > 180)"]
+      interval: 60s
+      timeout: 10s
+      start_period: 30s
+      start_interval: 5s
+      retries: 2
 
   postgres:
-    image: postgres:18-alpine
+    image: public.ecr.aws/docker/library/postgres:18-alpine
     environment:
       POSTGRES_USER: chesslens
       POSTGRES_PASSWORD: chesslens  # local-only container credential; not exposed outside the compose network
@@ -91,7 +116,7 @@ services:
     restart: unless-stopped
 
   redis:
-    image: redis:8-alpine
+    image: public.ecr.aws/docker/library/redis:8-alpine
     command: ["redis-server", "--save", "", "--appendonly", "no"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]

@@ -29,6 +29,6 @@ def test_env_example_log_format_is_valid() -> None:
 
 def test_env_example_contains_no_real_secrets() -> None:
     values = dict(assignments())
-    assert values["DJANGO_SECRET_KEY"].startswith("change-me")
+    assert values["DJANGO_SECRET_KEY"] == "", "the template must not offer a key that could reach production"
     for name in ("ANTHROPIC_API_KEY", "OPENAI_API_KEY"):
         assert values.get(name, "") == "", f"{name} must stay empty in the example"

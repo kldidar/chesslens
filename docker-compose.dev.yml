@@ -1,0 +1,40 @@
+# PostgreSQL and Redis for local development. `scripts/dev-services.sh start` runs
+# `docker compose -f docker-compose.dev.yml up -d --wait`; the app itself runs on the host
+# (docs/development.md). The images, commands and health checks are those of the full stack in
+# docker-compose.yml (tests/test_infrastructure.py keeps them equal). `extends` cannot be used: it would read
+# the whole stack, which refuses to load without a production secret key.
+#
+# The ports are published on this machine only, and they are the rootless runtime's (ADR-0007), so the
+# DATABASE_URL and REDIS_URL in .env.example work with either. Data lives in the `chesslens-dev_pgdata` volume.
+name: chesslens-dev
+
+services:
+  postgres:
+    image: public.ecr.aws/docker/library/postgres:18-alpine
+    environment:
+      POSTGRES_USER: chesslens
+      POSTGRES_PASSWORD: chesslens  # development-only credential; the port listens on 127.0.0.1 only
+      POSTGRES_DB: chesslens
+    ports:
+      - "127.0.0.1:${PGPORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chesslens -d chesslens"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: public.ecr.aws/docker/library/redis:8-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6380}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pgdata:

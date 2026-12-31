@@ -33,6 +33,13 @@ if not SECRET_KEY:
         SECRET_KEY = "dev-insecure-key-never-use-in-production"  # noqa: S105 - dev only
     else:
         raise ImproperlyConfigured("DJANGO_SECRET_KEY must be set when DJANGO_DEBUG is false.")
+# Values everyone can read (an old template's placeholder, the debug key, Django's own) sign nothing safely.
+_PUBLIC_KEY_PREFIXES = ("change-me", "dev-insecure-", "django-insecure-")
+if not DEBUG and SECRET_KEY.startswith(_PUBLIC_KEY_PREFIXES):
+    raise ImproperlyConfigured(
+        "DJANGO_SECRET_KEY is a placeholder. Generate one with: "
+        'python3 -c "import secrets; print(secrets.token_urlsafe(50))"'
+    )
 
 ALLOWED_HOSTS: list[str] = [
     host for host in env.list("DJANGO_ALLOWED_HOSTS", default=["localhost", "127.0.0.1"] if DEBUG else [])
@@ -307,6 +314,10 @@ CELERY_BEAT_SCHEDULE = {
     "purge-expired-imports": {"task": "games.purge_expired_imports", "schedule": 3600.0},
     "purge-expired-videos": {"task": "video_rendering.purge_expired", "schedule": 3600.0},
 }
+CELERY_BEAT_SCHEDULER = "config.celery:HeartbeatScheduler"
+CELERY_BEAT_MAX_LOOP_INTERVAL = 60  # beat wakes at least once a minute, so its heartbeat stays fresh
+# Touched by beat on every pass; the Compose health check reads its age. Empty: no file.
+BEAT_HEARTBEAT_FILE: str = env.str("BEAT_HEARTBEAT_FILE", default="")
 
 # ---------------------------------------------------------------------------
 # Chess engine
