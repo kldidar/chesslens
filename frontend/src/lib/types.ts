@@ -172,10 +172,13 @@ export interface Paginated<T> {
   results: T[];
 }
 
+/** A problem the parser found in one game (API contract §3.3). `message` is in the request's language. */
 export interface ImportIssue {
+  code: string;
   severity: "error" | "warning";
   message: string;
   ply: number | null;
+  params: Record<string, string | number>;
 }
 
 export interface PreviewGame {

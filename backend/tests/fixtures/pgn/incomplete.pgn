@@ -1,0 +1,20 @@
+[Event "Cut short"]
+[White "Ana"]
+[Black "Ben"]
+[Result "1-0"]
+
+1. e4 e5 2. Nf3 N
+
+[Event "No moves"]
+[White "Cara"]
+[Black "Dan"]
+[Result "*"]
+
+[Event "No result"]
+[White "Eve"]
+[Black "Finn"]
+
+1. d4 Nf6 2. c4 g6
+
+[Event "Cut in a tag"]
+[White "Gus

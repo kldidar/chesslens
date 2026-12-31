@@ -62,6 +62,30 @@ def test_commit_rejects_invalid_selection(auth_client: APIClient) -> None:
     assert error["code"] == "invalid_selection" and set(error["details"]) == {"1", "9"}
 
 
+def test_preview_issues_carry_a_code_and_follow_the_request_language(auth_client: APIClient) -> None:
+    english = preview(auth_client, fx.MULTI).json()["games"][1]["issues"][0]
+    assert english == {
+        "code": "illegal_move", "severity": "error", "ply": 9, "params": {"move": "5.", "san": "Ke3"},
+        "message": "Move 5. 'Ke3' is not a legal move in that position.",
+    }
+    response = auth_client.post("/api/imports/preview/", {"pgn": fx.MULTI}, format="json", HTTP_ACCEPT_LANGUAGE="ru")
+    russian = response.json()["games"][1]["issues"][0]
+    assert {k: v for k, v in russian.items() if k != "message"} == {k: v for k, v in english.items() if k != "message"}
+    assert russian["message"] == "Ход 5. «Ke3» невозможен в этой позиции."
+
+
+def test_commit_details_follow_the_request_language(auth_client: APIClient) -> None:
+    p = preview(auth_client, fx.MULTI).json()
+    response = auth_client.post(
+        f"/api/imports/{p['import_id']}/commit/", {"indices": [1, 9]}, format="json", HTTP_ACCEPT_LANGUAGE="ru"
+    )
+    error = response.json()["error"]
+    assert error["message"] == "Some selected games cannot be imported."  # the envelope stays English (ADR-0009)
+    assert error["details"] == {
+        "1": "Ход 5. «Ke3» невозможен в этой позиции.", "9": "В файле нет партии с таким номером.",
+    }
+
+
 def test_upload_file_and_validation(auth_client: APIClient) -> None:
     ok = auth_client.post("/api/imports/preview/", {"file": SimpleUploadedFile(
         "../../etc/My Game.pgn", fx.OPERA_GAME.encode(), content_type="application/x-chess-pgn")},

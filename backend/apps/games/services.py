@@ -14,6 +14,7 @@ from django.core.files.uploadedfile import UploadedFile
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
+from django.utils.translation import gettext
 
 from apps.common.exceptions import DomainError, NotFoundError
 
@@ -110,7 +111,7 @@ class PgnImportService:
             for index in indices:
                 parsed = by_index.get(index)
                 if parsed is None:
-                    problems[str(index)] = "There is no game with this number in the file."
+                    problems[str(index)] = gettext("There is no game with this number in the file.")
                 elif not parsed.is_valid:
                     problems[str(index)] = next(i.message for i in parsed.issues if i.severity == "error")
             if problems:

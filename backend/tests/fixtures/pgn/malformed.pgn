@@ -1,0 +1,64 @@
+[White "Illegal"]
+[Black "Move"]
+[Result "*"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. Ke3 Be7 *
+
+[White "Ambiguous"]
+[Black "Move"]
+[Result "*"]
+
+1. Nf3 Nf6 2. d4 d5 3. Nd2 *
+
+[White "Drop"]
+[Black "Move"]
+[Result "*"]
+
+1. e4 e5 2. N@f3 Nc6 *
+
+[White "Null"]
+[Black "Move"]
+[Result "*"]
+
+1. e4 -- 2. d4 *
+
+[White "Open"]
+[Black "Comment"]
+[Result "*"]
+
+1. e4 e5 2. Nf3 {a comment that is never closed 2... Nc6 3. Bb5 *
+
+[White "After"]
+[Black "Open comment"]
+[Result "1-0"]
+
+1. d4 d5 2. c4 1-0
+
+[White "Tight"]
+[Black "One"]
+[Result "1-0"]
+1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0
+[White "Tight"]
+[Black "Two"]
+[Result "0-1"]
+1. f3 e5 2. g4 Qh4# 0-1
+
+[White "Side line"]
+[Black "Illegal inside"]
+
+1. e4 (1. Ke2 Ke7) e5 2. Nf3 *
+
+[White "Broken]
+[Black "Tag"]
+
+1. c4 e5 *
+
+[White "Same"] [Black "Line"] [Result "*"] 1. e4 e5 *
+
+[White "Blank"]
+[Black "Line"]
+[Result "1/2-1/2"]
+
+1. e4 e5 2. Nf3 Nf6
+
+3. Nxe5 d6 4. Nf3 Nxe4 1/2-1/2

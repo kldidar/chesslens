@@ -1,0 +1,53 @@
+[White "Fischer"]
+[Black "Random"]
+[Variant "Chess960"]
+
+1. e4 e5 *
+
+[White "Crazy"]
+[Black "House"]
+[Variant "Crazyhouse"]
+
+1. e4 e5 *
+
+[White "Atomic"]
+[Black "Game"]
+[Variant "Atomic"]
+
+1. e4 e5 *
+
+[White "Bug"]
+[Black "House"]
+[Variant "Bughouse"]
+
+1. e4 e5 *
+
+[White "Standard"]
+[Black "From FEN"]
+[Variant "From Position"]
+[SetUp "1"]
+[FEN "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1"]
+[Result "1-0"]
+
+1. Ra8# 1-0
+
+[White "Unreadable"]
+[Black "FEN"]
+[SetUp "1"]
+[FEN "this is not a position"]
+
+1. e4 *
+
+[White "No"]
+[Black "Kings"]
+[SetUp "1"]
+[FEN "8/8/8/8/8/8/8/8 w - - 0 1"]
+
+1. e4 *
+
+[White "Wrong side"]
+[Black "In check"]
+[SetUp "1"]
+[FEN "4k3/8/8/8/8/8/4R3/4K3 w - - 0 1"]
+
+1. Re3 *
