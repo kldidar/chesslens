@@ -14,14 +14,17 @@ Read these first, in order: `PROJECT_STATE.md` (current position and next task),
   rewrites.
 * Never commit `.env`, keys, private PGNs, generated videos or engine binaries.
 * Never weaken a test, a lint rule or a CI gate to get a green build.
+* A new check goes into `scripts/check.sh`, never straight into the CI workflow
+  (`tests/test_infrastructure.py` enforces it). pytest fails on any warning: fix its cause, or add a
+  `filterwarnings` entry with the reason.
 
 ## Commands
 ```bash
-scripts/dev-services.sh start                 # Postgres :5433 + Redis :6380 (rootless, from .runtime/)
-cd backend && uv run ruff check . && uv run mypy . && uv run pytest
-cd backend && uv run bandit -q -ll -r apps config tools && uv run python tools/pip_audit_gate.py
-cd frontend && npm run typecheck && npm run lint && npm run format:check && npm test && npm run build
-cd frontend && npm run format                  # Prettier writes; CI runs format:check
+scripts/setup.sh                              # first time: dependencies, .env, services, migrations
+scripts/dev-services.sh start                 # Postgres :5433 + Redis :6380 (Docker, or .runtime/ if it has data)
+scripts/dev.sh                                # Django, workers (beat inside) and Vite in one terminal
+scripts/check.sh [backend|frontend]           # every check; CI runs this same script (ADR-0018)
+cd frontend && npm run format                  # Prettier writes; the checks run format:check
 cd frontend && npm run tokens                  # regenerate CSS, JS values, icons, video palette from tokens.json
 docker compose up -d --build                  # full stack on :8000
 cd frontend && E2E_BASE_URL=http://127.0.0.1:8000 npm run e2e

@@ -6,6 +6,15 @@ No version has been released or tagged yet.
 ## [Unreleased]
 
 ### Added
+- Day 12: three commands for development: `scripts/setup.sh` once (dependencies, `.env` with a key of its
+  own, PostgreSQL and Redis, tables), `scripts/dev.sh` every day (Django, the Celery workers and Vite in one
+  terminal; Ctrl+C stops all), and `scripts/check.sh`, the checks CI runs.
+- Day 12: PostgreSQL and Redis for development from Docker (`docker-compose.dev.yml`), with the rootless
+  runtime kept for machines without Docker; both on the same ports, so one `.env` works with either.
+- Day 12: health checks for the three Celery workers and beat in the Docker stack, so `docker compose ps` shows
+  whether each one works and `docker compose up --wait` returns when the whole stack is ready.
+- Day 12: a licence check for the backend's runtime packages on every build (R-13).
+
 - Day 11: navigation that fits the screen: a top bar with Games, Import, Insights and Videos on wider
   screens, a bottom tab bar on phones, and on a phone in the Analysis and Video Studio a compact bar with
   back, the game's title and "More". The current section is marked.
@@ -47,6 +56,12 @@ No version has been released or tagged yet.
 - Day 02: licence texts next to the chess-piece SVGs; the font licence names all three bundled fonts.
 
 ### Changed
+- Day 12: CI runs the same check script as developers, starts PostgreSQL and Redis the way developers do, and
+  starts the whole Docker stack and waits until every service is healthy. Any warning in the backend tests now
+  fails them.
+- Day 12: every container image comes from a named registry (Docker's official images through the ECR Public
+  mirror), so builds no longer depend on Docker Hub's limits.
+
 - Day 11: messages about a form field (a password that is too common, an address already in use) come in
   the language of the page, not always in English.
 - Day 11: the landing, shared games and the design gallery share one public header instead of three.
@@ -87,6 +102,8 @@ No version has been released or tagged yet.
   on stale exceptions.
 
 ### Security
+- Day 12: the configuration template no longer offers a secret key, and production settings refuse a key that
+  anyone can read (an old template's placeholder, the development key, Django's `django-insecure-` keys).
 - Day 09: the frontend build fails if a `VITE_` variable would expose something that looks like a secret,
   or if the value of a secret from the environment or the backend's `.env` appears in the browser bundle.
 
@@ -100,6 +117,10 @@ No version has been released or tagged yet.
   route for both anonymous access and another user's identifiers.
 
 ### Fixed
+- Day 12: scheduled clean-ups (retrying stuck jobs, deleting expired imports and videos) never ran in local
+  development, because no beat was started; the development worker now runs it.
+- Day 12: a video render that failed or was cancelled left the worker's pipe to the encoder open.
+
 - Day 11: sign-up said nothing when a password was refused for being too common or too close to the email;
   the reason is now shown under the password.
 - Day 11: no page scrolls sideways on a phone any more, in English or Russian; long Russian labels in
@@ -116,6 +137,8 @@ No version has been released or tagged yet.
   checked against the engine.
 
 ### Documentation
+- Day 12: `docs/development.md` (setup, daily commands, local services, the test database, checks,
+  troubleshooting) and ADR-0018.
 - Day 11: ADR-0017 (the application shell, navigation, the language on the account and server messages in
   the request's language); the API contract describes `language` and `Accept-Language`.
 - Day 10: the design system (`docs/design/DESIGN_SYSTEM.md`): the token pipeline, themes and Appearance,

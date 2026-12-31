@@ -64,6 +64,12 @@ packages above, the copyleft ones are psycopg-binary (LGPL-3.0-only) and certifi
 is MIT, BSD, Apache-2.0, ISC, PSF, MIT-0 or MIT-CMU. The LGPL and MPL packages are used unmodified, as
 separately installable libraries, which those licenses allow for software under any license.
 
+**Checked on every build (Day 12, R-13):** `backend/tools/license_gate.py` walks the same runtime closure
+from the installed metadata, prints each package with its licence, and fails on a licence that is not
+permissive unless the package is on its reviewed list: python-chess, psycopg and psycopg-binary, CairoSVG,
+certifi, and imageio-ffmpeg (a BSD wrapper that ships a GPL FFmpeg binary). The list pins the licence each
+package had when it was reviewed, so a change of licence fails the check until someone reads it again.
+
 ## Frontend dependencies (shipped to browsers)
 
 | Package | Version | License | Source |
@@ -137,7 +143,8 @@ These are recorded for a qualified review. They are not decided by assumption.
 ## Re-running the inventory
 
 ```bash
-cd backend && uv export --no-dev --no-hashes --format requirements-txt   # runtime closure; licenses via importlib.metadata
+cd backend && uv run python tools/license_gate.py                        # runtime closure with each license (CI runs it)
+cd backend && uv export --no-dev --no-hashes --format requirements-txt   # the same closure, as locked
 cd frontend && npm ls --omit=dev --all --json                              # runtime closure; licenses in package.json
 cd frontend && npm run build && less dist/third-party-licenses.txt         # what browsers actually receive
 "$(uv run python -c 'import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())')" -buildconf   # FFmpeg build flags

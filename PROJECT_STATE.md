@@ -1,7 +1,8 @@
 # ChessLens — Project State
 
-_Last updated: 2026-12-31 · after **Day 11** of the 54-day roadmap · `main` on GitHub at `4b5bd96`
-(Days 01–10 merged: PR #5 to #12); Day 11 is on the branch `roadmap/day-11`_
+_Last updated: 2026-12-31 · after **Day 12** of the 54-day roadmap · `main` on GitHub at `4b5bd96`
+(Days 01–10 merged: PR #5 to #12). Day 11 is committed on `roadmap/day-11` and Day 12 on `roadmap/day-12`
+(based on it); neither is pushed yet, because GitHub could not be reached from this machine on 2026-12-31._
 
 This is the single current status source. The plan and per-day status are in
 [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md), the daily history is in [DAY_LOG.md](DAY_LOG.md), and
@@ -9,7 +10,7 @@ the starting point is recorded in [docs/audits/BASELINE_AUDIT.md](docs/audits/BA
 
 ## Current position
 
-* **Roadmap:** Days 01–11 are **DONE**. **Next: Day 12**, local infrastructure and CI.
+* **Roadmap:** Days 01–12 are **DONE**. **Next: Day 13**, the PGN parser service.
 * **Distribution intent (owner, 2026-12-23):** a portfolio project published as open source. ChessLens's
   own code is MIT; third-party licences and open legal questions are in `docs/licensing.md` (ADR-0008).
 * **Audience and languages (owner, 2026-12-26):** coaches are a primary audience next to players;
@@ -18,6 +19,10 @@ the starting point is recorded in [docs/audits/BASELINE_AUDIT.md](docs/audits/BA
   `EN | RU` switch is on every screen; signed in, the choice is saved on the account (`User.language`) and
   applies on every device; otherwise the browser decides (ADR-0017). Field messages from the server follow
   the page's language (`Accept-Language`). How to add a string: `docs/frontend/FOUNDATION.md` §7.
+* **Development setup (Day 12):** `scripts/setup.sh` once, `scripts/dev.sh` daily, `scripts/check.sh`
+  before pushing; CI runs the same script and starts the whole Docker stack until every service is healthy
+  (ADR-0018, `docs/development.md`). PostgreSQL and Redis come from Docker or, where it already holds data,
+  the rootless runtime.
 * **Application shell (Day 11):** ADR-0017. A top bar from 768 px, a bottom tab bar below, a studio bar on
   phones in the two studios; an account menu; a public bar and footer; notices, page titles, focus after
   navigation and breadcrumbs. Screens follow `docs/design/SCREEN_MAP.md` §2.
@@ -38,6 +43,7 @@ the starting point is recorded in [docs/audits/BASELINE_AUDIT.md](docs/audits/BA
 | Day | Result | Evidence |
 |---|---|---|
 | 01 | Baseline recorded: environment, structure, checks, UI, findings, gaps per day | `docs/audits/BASELINE_AUDIT.md`, `docs/audits/BASELINE_TEST_REPORT.md` |
+| 12 | Reproducible development and CI (ADR-0018). `scripts/check.sh` holds every check and CI runs it; `scripts/setup.sh` (dependencies, `.env` with a key of its own, services, migrations) and `scripts/dev.sh` (Django, two workers with beat, Vite in one terminal). `docker-compose.dev.yml`: PostgreSQL and Redis with the stack's images and health checks on 127.0.0.1:5433/6380; `scripts/dev-services.sh` picks Docker or the rootless runtime. Health checks for the three workers (`inspect ping` to their own node) and beat (a heartbeat file from `HeartbeatScheduler`); CI starts the whole stack with `--wait`. Every image names its registry (ECR Public mirror). Python and Node pinned in `.python-version` and `.nvmrc`. Backend licence gate (R-13). pytest fails on any warning (T-1 fixed at its cause). Found and fixed: beat never ran in development (F-12-1), the template's placeholder key ran production (F-12-2), an aborted render left FFmpeg's pipe open (F-12-3). Backend tests 360 → 420. A clean copy of the tree set itself up, passed the backend checks against the Docker services, ran `scripts/dev.sh`, and started the stack healthy. | ADR-0018, `docs/development.md`, `scripts/`, `docker-compose.dev.yml`, `.github/workflows/ci.yml`, `backend/tools/license_gate.py`, `backend/tests/test_infrastructure.py`, `backend/tests/test_license_gate.py` |
 | 11 | The application shell built from SCREEN_MAP §2 (ADR-0017). `AppShell`: a top bar from 768 px (sections with `aria-current`, `EN \| RU`, the account menu with Settings, Appearance and Sign out), a bottom tab bar below it, and a studio bar below 640 px on the two studios with the replay controls at the bottom edge; CSS chooses the bar, so nothing jumps. `PublicShell`: one bar and a footer for the landing, sign-in, share pages and the gallery. The account keeps the interface language (`User.language`, migration 0003) and sign-up starts in the page's language. Field messages from the server follow the page's language: `LocaleMiddleware`, Django's and DRF's translations, ten of ChessLens's own in `backend/locale/ru` compiled by a tool of our own; `message` stays English. Notices with two live regions, page titles in the interface language, focus to the content after navigation, a delayed route loader, breadcrumbs. A sweep of 196 page, width and language combinations found 19 overflows (F-11-1), now 0; UI-1 and UI-1b closed. Sign-up now shows refused-password reasons (F-11-2). Frontend tests 1,800 → 1,908; backend 329 → 360; both E2E specs passed. | ADR-0017, `frontend/src/components/layout/`, `frontend/src/state/notifications.ts`, `frontend/src/components/ui/Toaster.tsx`, `frontend/src/components/ui/Breadcrumbs.tsx`, `backend/apps/users/migrations/0003_account_language.py`, `backend/locale/ru/LC_MESSAGES/django.po`, `backend/tools/compile_messages.py`, `backend/tests/test_translations.py` |
 | 10 | The design system built from the tokens. A generator of our own writes Tailwind 4 theme variables for Graphite, Paper and System, the values JavaScript needs, the favicon set from one drawing of mark B, and the video renderer's palette; a test fails when a committed output drifts. Tailwind's default palette, type scale, radii and shadows are removed, and a guard test fails on any default or pre-Day-10 class, gradient, looping animation, eyebrow or hard-coded colour. Appearance (Graphite, Paper, System) per device, applied before the first paint; share pages follow the system. Geologica and Literata replace Inter and Fraunces. New primitives: fields, menu, tooltip, tabs, dialog, panel, layout, reticle, appearance switch, board theme preview; badge tones with fixed meanings. Every screen migrated; board decorations and charts drawn from board and chart roles (F-10-1: the Paper chart baseline was 2.67:1 on the dark fill, now 4.93:1). The video renderer reads the same palette (DUP-1). Header overflow at 768–1024 px removed (UI-1) and at 320–390 px on signed-in pages (UI-1b). Gallery at `/design` in both languages. Frontend tests 1,543 → 1,800; backend 325 → 329; E2E passed. | ADR-0016, `docs/design/DESIGN_SYSTEM.md`, `docs/design/tokens.json`, `frontend/tooling/tokens.ts`, `frontend/tooling/design-system.test.ts`, `frontend/src/components/ui/`, `frontend/src/lib/appearance.ts`, `frontend/src/pages/DesignSystemPage.tsx`, `backend/apps/video_rendering/palette.py` |
 | 09 | The frontend foundation verified (Vite 8, strict TypeScript, lazy routes, route error element, API client, TanStack Query rules, one zustand store) and its gaps closed. Prettier formats the code and CI checks it. A typed message catalogue of our own (664 messages, no new dependency): a misspelt key, a missing value or a missing Russian plural form fails the typecheck, and `chesslens/no-ui-literals` fails a hard-coded string. Every screen moved to it, so the app works fully in Russian; Russian loads as its own 16.8 kB (gzip) chunk before the first paint. Numbers and dates through `Intl` in the reader's locale, evaluations keep the point. API errors are shown by code, never the server's English. Insights sentences are rebuilt from the numbers in the reader's language. The shell shows what part of the server is down, from `/api/health/ready/`. The build fails on an exposed `VITE_*` variable or a secret value in the bundle. Frontend tests 76 → 1,543 (1,329 per-message catalogue checks); the E2E journey passed. | ADR-0015, `docs/frontend/FOUNDATION.md`, `frontend/src/i18n/`, `frontend/tooling/eslint-plugin-chesslens.js`, `frontend/tooling/client-env-guard.ts`, `frontend/src/components/layout/ServiceStatus.tsx`, `frontend/.prettierrc.json` |
@@ -80,7 +86,7 @@ the starting point is recorded in [docs/audits/BASELINE_AUDIT.md](docs/audits/BA
 
 ## In progress
 
-Nothing. Day 11 is closed; Day 12 has not started.
+Nothing. Day 12 is closed; Day 13 has not started. Days 11 and 12 wait to be pushed (Q3 below).
 
 ## Blocked / decisions needed from the owner
 
@@ -92,7 +98,9 @@ Nothing. Day 11 is closed; Day 12 has not started.
   fixed first; nothing is merged red. PR #6 (Days 03–04), PR #7 (Day 05), PR #8 (Day 06), PR #9
   (Day 07), PR #10 (Day 08), PR #11 (Day 09) and PR #12 (Day 10) were merged this way, as `5fb7eb5`,
   `1fcf19b`, `79c7409`, `9960201`, `ab57f34`, `91dbeef` and `4b5bd96`. The connection to GitHub from this machine is unreliable (refused or TLS resets
-  at times), so pushes and API calls are retried.
+  at times), so pushes and API calls are retried. **On 2026-12-31 GitHub was blocked altogether** (its names
+  resolved to 127.0.0.1, and `ghcr.io` refused connections), so Days 11 and 12 are committed locally and will
+  be pushed, one pull request each, when it can be reached.
 * **Q4 and the design questions were decided on 2026-12-27** (the owner delegated them): mark B; the
   projector or shared screen is a supported setting, with a Paper pass at 1280×720 in the Day 49 audit;
   share pages follow the viewer's system theme. Reasons in `DESIGN_DIRECTION.md` §14.
@@ -116,15 +124,25 @@ Nothing. Day 11 is closed; Day 12 has not started.
 | R-21 | The shared engine cache (`PositionEvaluation`) never expires; about 730 bytes per distinct position (Day 08). | Day 25 |
 | API-1 | Contract issue found on Day 03 (details in `docs/api/API_CONTRACT.md` §5): GET probes bypass the probe throttle (R-17). API-2, 3, 5 and 6 were resolved on Day 06 (ADR-0012), API-4 on Day 07 (ADR-0013). | Day 25 |
 | R-16 | A job that is still *queued* when Redis restarts is never recovered (Redis runs without persistence; the reaper only handles *running* jobs). Found on Day 02. | Day 24 |
-| T-1 | "No directory at backend/staticfiles/" warnings in pytest (141 since Day 07, one per test client; the same single cause) | Day 12 |
+| T-1 | **Fixed on Day 12:** the 141 "No directory at backend/staticfiles/" warnings came from WhiteNoise indexing a folder tests never build; test settings now look files up per request. pytest now fails on any warning, which exposed F-12-3 (fixed). | — |
+| F-12-x | **Fixed on Day 12** (ADR-0018): beat never ran in local development, so stuck jobs and expired files stayed (F-12-1); a `.env` copied from the template ran production with its public placeholder key (F-12-2); an aborted render left the worker's pipe to FFmpeg open (F-12-3). | — |
 | — | Stockfish differs by environment: local 17.1, CI 16, Docker 15.1. Analysis works everywhere but classifications can differ slightly. | Day 18 |
 | — | No live LLM call has been made (no API key in this environment); providers are tested with mocked clients | Day 37 / 38 |
 | — | python-chess's engine thread is non-daemon. Scripts using the engine must call `shutdown_engine()`; Celery does this on worker shutdown, and pytest uses a session fixture. | — |
 
-## Test status (2026-12-31, Day 11 working tree)
+## Test status (2026-12-31, Day 12 working tree)
+
+`scripts/check.sh` runs all of the checks below except E2E; CI runs the same script.
 
 * **Backend:**
-  * 360/360 pytest (real PostgreSQL, Stockfish 17.1 and FFmpeg). The suite includes:
+  * 420/420 pytest (real PostgreSQL, Stockfish 17.1 and FFmpeg), and any warning fails the suite. It includes:
+    * 31 tests for the configuration (Day 12): every long-running service has a health check, each worker
+      pings its own node, beat's limit allows two missed passes, every image names its registry, the
+      development services equal the stack's and listen on 127.0.0.1 only, the template, CI and services agree
+      on addresses, CI runs the check script and nothing directly, no check is dropped from it, one Python
+      and one Node version everywhere, the scripts parse, and beat's heartbeat; checked against two
+      deliberate breakages (a worker pinging another node, an image without a registry);
+    * 25 tests for the licence gate (Day 12), and one for the encoder's pipe (it fails without the fix);
     * 27 tests for the server's translations (Day 11): field messages in Russian for `Accept-Language: ru`
       and English for any other language, an English `message` even for DRF's own errors, the compiled
       catalogue up to date, every marked message translated with the same placeholders and no unused
@@ -146,7 +164,8 @@ Nothing. Day 11 is closed; Day 12 has not started.
       the seven ownership rules; PGN compression; the diagram against the models. Checked against
       breakage: without the file-cleanup receiver 3 fail; an added repeated index and a dropped
       foreign-key index are each caught;
-  * ruff and mypy (strict, 99 files) clean, migrations up to date, bandit (`apps config tools`) clean;
+  * ruff and mypy (strict, 100 files) clean, migrations up to date, bandit (`apps config tools`) clean;
+  * the licence gate: 56 runtime packages, 50 permissive and 6 reviewed (R-13);
   * the dependency audit gate passes, with one accepted finding (R-03).
 * **Frontend:**
   * 1,908/1,908 vitest in 35 files. From Day 11: 21 for the shells (sections and `aria-current`, the frame
@@ -167,6 +186,14 @@ Nothing. Day 11 is closed; Day 12 has not started.
   * `npm audit` (production, high) clean;
   * the build writes `third-party-licenses.txt` (35 packages, all permissive). Entry chunk 467.4 kB
     (148.0 kB gzip), CSS 60.2 kB (14.4 kB gzip), Russian 78.9 kB, the gallery 24.7 kB.
+* **Clean environment (Day 12):** a copy of the tree without `.env`, `.runtime`, `node_modules` or `.venv`
+  ran `scripts/setup.sh` (PostgreSQL and Redis from Docker, every migration, a new `.env`; run twice, the
+  second run left `.env` alone), passed all 9 backend checks against the Docker services, ran `scripts/dev.sh`
+  (everything up in about 6 s; Ctrl+C stopped the whole group in 3 s), and started the full stack with
+  `--wait` in 15 s, every service healthy. With Redis stopped, the three workers turned unhealthy in about
+  120 s and healthy again 30 s after it returned. The image could not be built here (ghcr.io and, at times,
+  ECR unreachable), so that run used the image from 2026-12-23 (same runtime packages) with today's code
+  mounted; CI builds the image.
 * **E2E:** on Day 11 both specs passed (25.8 s) on a local stack with email written to a folder; sign-out
   now goes through the account menu. On Day 10 the journey passed (19.8 s) and `account.spec.ts` was skipped (no `E2E_MAIL_DIR`);
   a 53 s MP4 rendered through the API used the new palette. On Day 09 the journey passed in 22.9 s.
@@ -186,10 +213,11 @@ Nothing. Day 11 is closed; Day 12 has not started.
 
 ## Environment
 
-* WSL2 Ubuntu 26.04.1, Python 3.12.14 (uv 0.13.9), Node 22.22.1 (npm 9.2.0).
-* **Docker 29.8.1 and Compose v5.5.1** were available on Day 02. On 2026-12-26 the `docker` command was
-  missing from WSL, which means Docker Desktop's WSL integration is switched off. To re-enable it: Docker
-  Desktop → Settings → Resources → WSL integration.
+* WSL2 Ubuntu 26.04.1, Python 3.12.14 (uv 0.13.9), Node 22.22.1 (npm 9.2.0). jsdom 31.3 and
+  `frontend/package.json` ask for Node 22.22.2 or later; npm warns, and the tests pass.
+* **Docker 29.8.1 and Compose v5.5.1** (Docker Desktop). When the `docker` command is missing from WSL,
+  Docker Desktop is not running, or its WSL integration is off (Settings → Resources → WSL integration).
+  Its own DNS lost `public.ecr.aws` at times on Day 12, and Docker Hub could not be reached at all.
 * Rootless local runtime in `.runtime/` (ADR-0007): PostgreSQL 18.3 on :5433, Redis 8.0.5 on :6380,
   Stockfish 17.1. FFmpeg n9.0.2 comes from `imageio-ffmpeg`.
 * Playwright Chromium needs `LD_LIBRARY_PATH=$PWD/.runtime/root/usr/lib/x86_64-linux-gnu`
@@ -197,34 +225,29 @@ Nothing. Day 11 is closed; Day 12 has not started.
 
 ## Running locally
 
-**With Docker:** `docker compose up -d --build`, then
-`E2E_BASE_URL=http://127.0.0.1:8000 npx playwright test` in `frontend/`.
+Full guide: [docs/development.md](docs/development.md).
 
-**Without Docker:**
-1. Run `scripts/dev-services.sh start`.
-2. In `backend/`, run `uv run python manage.py migrate` (after every pull that adds a migration; on Day 06
-   the local database was missing `sharing.0001_initial`, and only the E2E journey noticed).
-3. In `backend/`, with `DJANGO_DEBUG=true`, start:
-   * `manage.py runserver`;
-   * `celery -A config worker -Q analysis,default,ai -c 4 -n main@%h`;
-   * `celery -A config worker -Q video -c 1 -n video@%h`.
-
-   In debug, reset emails are printed to the first worker's log. For the account E2E, start that worker
-   with `EMAIL_URL=filemail:////absolute/folder` and run Playwright with `E2E_MAIL_DIR=/absolute/folder`.
-4. In `frontend/`, run `npx vite`. Open http://127.0.0.1:5173/?lang=ru for the Russian interface
-   (`?lang=en` switches back). The design system's gallery is at http://127.0.0.1:5173/design.
+1. Once: `scripts/setup.sh`.
+2. Every day: `scripts/dev.sh` (services, new migrations, Django, both workers with beat, Vite), then open
+   http://127.0.0.1:5173. The `EN | RU` switch is in the bar; the design system's gallery is at `/design`.
+   In debug, reset emails are printed to the `main` worker's log. For the account E2E, run with
+   `EMAIL_URL=filemail:////absolute/folder` and run Playwright with `E2E_MAIL_DIR=/absolute/folder`.
+3. Before pushing: `scripts/check.sh`.
+4. The full stack: `docker compose up --build --wait`, then
+   `E2E_BASE_URL=http://127.0.0.1:8000 npx playwright test` in `frontend/`.
 5. After changing `docs/design/tokens.json`, run `npm run tokens` in `frontend/` and commit the generated
    files.
 
 ## Next task
 
-**Day 11 — Application shell and navigation.** Goal: build the usable product frame.
-* Responsive navigation, an account menu, the top-bar strategy, page containers, breadcrumbs where they
-  help, global notifications and route-level loading states, without an admin-template look.
-* Known gaps and inputs: build the shell from SCREEN_MAP §2 (ADR-0011): the top bar from 768 px, a bottom
-  tab bar below it, a studio bar below 640 px. The language switch and the account language (ADR-0009);
-  the Appearance switch joins it in the shell. Use the Day 10 primitives (`Menu`, `Container`,
-  `PageHeader`, `Notice`) and keep UI-1 at 0 px; the English landing header still overflows by 5 px at
-  320 px (UI-1b).
-* Deliverables: the shell for the dashboard, analysis, video and settings routes.
-* Acceptance: navigation works with keyboard and touch; the layout does not jump or overflow on mobile.
+**Day 13 — PGN parser service.** Goal: parse games safely and deterministically.
+* Tasks: the parsing service on python-chess; headers, moves, comments and results; several games in one
+  file; unsupported variants refused explicitly; malformed and incomplete input validated; file-size and ply
+  limits.
+* Known inputs: `apps/games/pgn.py` already parses (with game and ply limits) and `tests/test_pgn.py` has
+  14 tests with fixtures in `tests/pgn_fixtures.py`; verify them against the roadmap rather than rewrite.
+  Parser issues are still English in a Russian interface (I18N-1, Days 13–15).
+* Deliverables: the parser service and fixture-based tests.
+* Acceptance: valid, incomplete, malformed and multi-game PGNs produce predictable structured outcomes; the
+  parser cannot execute uploaded content.
+* Before it: push Days 11 and 12 (Q3).

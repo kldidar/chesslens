@@ -6,6 +6,105 @@ A commit cannot contain its own hash, so each day's hash is recorded at the top 
 
 ---
 
+## Day 12 — Local infrastructure and CI
+
+* **Date:** 2026-12-31
+* **Status:** DONE
+* **Previous day's commits:** Day 11 = `089992a`, `230d244`, `308525a`, on `roadmap/day-11`. Not pushed yet:
+  GitHub could not be reached from this machine all day (its names resolved to 127.0.0.1, and `ghcr.io`
+  refused connections). Day 12 is on `roadmap/day-12`, which starts from Day 11.
+* **Commits:**
+  * `day-12: fix(video): close the encoder's pipe when a render stops`;
+  * `day-12: build(infra): add reproducible local services and CI`;
+  * `day-12: docs(infra): record the development setup`.
+
+### Objective
+Make development reproducible: PostgreSQL and Redis from Compose, Celery worker and beat only where needed,
+health checks, local storage, a test database, CI for the backend and frontend checks, and documented
+setup. Acceptance: a clean environment can start the required services, CI runs the same quality checks,
+and local development needs no production secret.
+
+### What changed
+* **One check script** (`scripts/check.sh [backend|frontend]`): 9 backend checks (the lockfile, ruff, mypy,
+  migrations, pytest, bandit, the licence gate, the dependency audit) and 8 frontend checks. CI prepares
+  the machine and runs it; each check is a log group in GitHub Actions. A test fails if CI runs a check
+  directly or the script loses one.
+* **Local services:** `docker-compose.dev.yml` runs PostgreSQL and Redis with the stack's images, commands
+  and health checks, on 127.0.0.1:5433 and :6380, the rootless runtime's ports. `scripts/dev-services.sh`
+  gains Docker, `status`, and a rule for choosing (the runtime where it holds data, Docker otherwise, or
+  `DEV_SERVICES`). The template's `DATABASE_URL` carries the password Docker needs; the runtime ignores it.
+  CI's backend job starts its services with the same script instead of GitHub's `services:`.
+* **Setup and daily start:** `scripts/setup.sh` (tools, `uv sync --frozen`, `npm ci`, `.env` with a random
+  key and mode 600 if missing, services, migrations, where Stockfish is) and `scripts/dev.sh` (services,
+  migrations, then Django, the `main` worker with beat inside, the `video` worker and Vite in one terminal
+  with tagged lines; Ctrl+C stops the group).
+* **Health checks:** each worker answers `celery inspect ping` addressed to its own node; beat writes a
+  heartbeat file on every pass of its loop (`config.celery.HeartbeatScheduler`, at least once a minute) and
+  is unhealthy when it is older than 180 s; every check probes every 2–5 s while starting. CI's docker job
+  now also starts the whole stack with `--wait`, asks the readiness endpoint and the app through it, prints
+  states and logs on failure, and removes the stack.
+* **Images:** PostgreSQL and Redis from the ECR Public mirror, like the Dockerfile's bases; a test fails on
+  an image that would come from Docker Hub.
+* **Versions:** `backend/.python-version` (3.12) and `frontend/.nvmrc` (22), read by uv, `setup-node`,
+  `scripts/setup.sh` and a test that compares them with the Dockerfile and `engines` (`>=22.22.2 <23`, the
+  lowest Node that every dependency accepts).
+* **Secrets:** the template's `DJANGO_SECRET_KEY` is empty (debug uses its own key; Compose now really
+  refuses to start without one), and with debug off the settings refuse keys starting with `change-me`,
+  `dev-insecure-` or `django-insecure-`.
+* **Tests:** `filterwarnings = ["error"]`; T-1 fixed at its cause (`WHITENOISE_AUTOREFRESH` in test settings);
+  the old Celery exception was no longer needed. The encoder closes FFmpeg's stdin on abort.
+* **Licence gate (R-13):** `tools/license_gate.py`; PyYAML and packaging became explicit development
+  dependencies (both were in the lock already, through bandit and gunicorn).
+* **Docs:** `docs/development.md`, ADR-0018 (and a status note on ADR-0007), README, `CLAUDE.md`,
+  `ARCHITECTURE.md`, `docs/environment.md`, `docs/licensing.md`, the risk register (R-13 mitigated).
+
+### Checks run (results)
+| Check | Result |
+|---|---|
+| `scripts/check.sh backend` (rootless runtime) | 9 of 9 pass. pytest **420 passed** in 42 s with warnings as errors (360 before: 31 configuration, 25 licence gate, 1 encoder, 3 settings). The first run's audit hit a PyPI read timeout; run again, it passed (R-03 accepted) |
+| `scripts/check.sh frontend` | 8 of 8 pass: typecheck, lint, Prettier, **1,908** vitest, build (entry 467.4 kB, 148.0 kB gzip; CSS 60.2 kB; unchanged), notices; `npm audit` first answered with an endpoint error, then 0 vulnerabilities |
+| Licence gate | 56 runtime packages: 50 permissive, 6 reviewed; matches `docs/licensing.md` |
+| Configuration tests against breakage | a worker pinging another node and an image without a registry each fail the tests (3 failures) |
+| `docker compose config` | both files valid; the development file needs no key |
+| Clean copy (no `.env`, `.runtime`, `node_modules`, `.venv`): `scripts/setup.sh` | Docker chosen on its own, every migration applied, `.env` created with mode 600 and a key; a second run left `.env` untouched. The first attempt stopped when Docker Desktop could not resolve `public.ecr.aws`; the image was pulled and the run repeated |
+| Clean copy: `scripts/check.sh backend` on the Docker services | 9 of 9 pass in 60 s, 420 tests |
+| Clean copy: `scripts/dev.sh` | all four processes up in about 6 s; beat started inside `main`; readiness through Vite's proxy: database, Redis, engine and FFmpeg ok; Ctrl+C emptied the process group in 3 s. The first attempt found port 8000 taken and stopped everything with a message, as designed |
+| Clean copy: `docker compose up --wait` | every service healthy in 15 s, `migrate` exited 0; readiness and the app answer on :8000; beat runs `HeartbeatScheduler` |
+| Health checks can fail | ping to another node exits 69, to its own 0; a heartbeat aged 5 minutes exits 1, and beat renewed it within the minute; with Redis stopped the three workers turned unhealthy in about 120 s and healthy 30 s after it returned |
+| Image build | not possible here: `ghcr.io` refused connections and Docker Desktop lost `public.ecr.aws` at times. The stack run used the image from 2026-12-23 (same runtime packages as the lock) with today's backend mounted; CI builds the image |
+
+### Acceptance
+* **A clean environment can start the required services:** a clean copy of the tree set itself up with one
+  command and started PostgreSQL and Redis from Docker, then the app (`scripts/dev.sh`) and the whole stack
+  with every service healthy. CI's backend job does the same on every push.
+* **CI runs the same quality checks:** CI calls `scripts/check.sh`, and a test keeps it that way. To be seen
+  on GitHub once Days 11 and 12 can be pushed.
+* **No production secret for local development:** the template has no key, debug uses its own, the AI coach
+  and email are off by default; `scripts/setup.sh` writes a local key only for the Docker stack.
+
+### Findings during the day
+* F-12-1: no local command started beat, so in development stuck jobs were never retried and expired
+  imports and videos were never deleted. The development worker now runs beat.
+* F-12-2: a `.env` copied from the template passed Compose's required-key check and ran the production
+  configuration with a key printed in the repository; `docs/environment.md` said Compose would refuse.
+* F-12-3: making warnings errors showed an unclosed pipe after an aborted render (a ResourceWarning that the
+  141 static-files warnings had buried).
+* Network on 2026-12-31: GitHub and Docker Hub unreachable, `public.ecr.aws` lost by Docker Desktop's DNS at
+  times, PyPI and npm's audit endpoint slow; every failure seen was a connection, and each passed on retry.
+* Starting Docker Desktop also restarted the Docker stack built on 2026-12-23 (`restart: unless-stopped`); it
+  held port 8000, so its containers were stopped (not removed; its volumes are untouched). The test stacks
+  were stopped too; their volumes (`clean1_*`, `chesslens-dev_pgdata`) remain and can be removed.
+* This machine's Node is 22.22.1; jsdom 31.3 asks for 22.22.2. npm warns, the tests pass.
+* The Dockerfile pins uv 0.9 while development and CI use the newest uv (0.13.9 here); the lockfile works
+  with both. Worth pinning one version later.
+
+### Remaining
+* Push Days 11 and 12 and see CI run the new jobs; merge each when green.
+* Day 13: the PGN parser service.
+* R-04 (one Stockfish version everywhere) on Day 18.
+
+---
+
 ## Day 11 — Application shell and navigation
 
 * **Date:** 2026-12-31

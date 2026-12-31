@@ -15,14 +15,18 @@ image.
 
 ## Creating `.env`
 
+`scripts/setup.sh` creates it ([development.md](development.md)). By hand:
+
 ```bash
 cp .env.example .env
 chmod 600 .env                                   # readable by you only
 python3 -c "import secrets; print(secrets.token_urlsafe(50))"   # paste as DJANGO_SECRET_KEY
 ```
 
-The template's values work for local development as they are. Only `DJANGO_SECRET_KEY` needs a real
-value: Docker Compose refuses to start without one, and production must have one.
+The template's values work for local development as they are; `DJANGO_SECRET_KEY` may stay empty there,
+because debug mode uses a built-in key. Docker Compose refuses to start without a real key, and production
+must have one. With `DJANGO_DEBUG=false`, a key that starts with `change-me`, `dev-insecure-` or
+`django-insecure-` stops the process: anyone can read those (ADR-0018).
 
 ## File format rules
 
@@ -57,9 +61,9 @@ value: Docker Compose refuses to start without one, and production must have one
 
 | Variable | Default | Notes |
 |---|---|---|
-| `DATABASE_URL` | `postgres://chesslens@127.0.0.1:5433/chesslens` | PostgreSQL. The default matches `scripts/dev-services.sh`. Docker overrides it. |
+| `DATABASE_URL` | `postgres://chesslens@127.0.0.1:5433/chesslens` | PostgreSQL. `scripts/dev-services.sh` listens there; the template adds the password its Docker services need (the rootless runtime ignores it). The Docker stack sets its own. |
 | `DB_CONN_MAX_AGE` | `60` | Seconds a DB connection is reused. |
-| `REDIS_URL` | `redis://127.0.0.1:6380/0` | Celery broker. Docker overrides it. |
+| `REDIS_URL` | `redis://127.0.0.1:6380/0` | Celery broker. The Docker stack sets its own. |
 | `CACHE_URL` | `REDIS_URL` with database `/1` | Cache for rate limits and engine probes. Set only to use a different Redis. |
 | `CELERY_BROKER_URL` | `REDIS_URL` | Only if the broker differs from `REDIS_URL`. |
 | `PRIVATE_MEDIA_ROOT` | `var/media` | Where rendered videos are stored. Never served publicly. |
@@ -138,6 +142,7 @@ workers as well as for the web server.
 | `THROTTLE_PUBLIC_SHARE` (per IP, public shared-game pages) | `120/min` |
 | `LOGIN_FAILURE_LIMIT` / `LOGIN_FAILURE_WINDOW_SECONDS` | `10` / `900`: failed sign-ins for one email address, from any client, before sign-in for it pauses until the window ends |
 | `JOB_STALE_AFTER_SECONDS` | `900` (a job with no heartbeat for this long is retried once, then failed) |
+| `BEAT_HEARTBEAT_FILE` | empty: no file. The Docker stack sets `/tmp/beat-heartbeat`; beat touches it at least once a minute and the container's health check reads its age (ADR-0018) |
 
 ## Keeping secrets safe
 
