@@ -9,8 +9,20 @@ const textsOf = (message: string | Forms): string[] =>
 const marks = (text: string): Set<string> => new Set([...text.matchAll(/\{\w+\}|<\/?\w+>/g)].map((match) => match[0]));
 const union = (texts: string[]): Set<string> => new Set(texts.flatMap((text) => [...marks(text)]));
 
-/** Keys whose Russian text is the same as the English one on purpose (names, symbols, notation). */
-const SAME_IN_BOTH = new Set(["common.playerWithRating", "common.none"]);
+/**
+ * Keys with no Russian words on purpose: names, symbols, notation. The product's name, each language's name in
+ * itself (ADR-0009), an example address, and player names, which are shown as entered (ADR-0009 §8).
+ */
+const SAME_IN_BOTH = new Set([
+  "common.playerWithRating",
+  "common.none",
+  "nav.site",
+  "app.pageTitle",
+  "language.name.en",
+  "language.name.ru",
+  "design.nav.demoEmail",
+  "design.nav.demoGame",
+]);
 
 const enMessages: Readonly<Record<string, string | Forms>> = en;
 const ruMessages: Readonly<Record<string, string | Forms>> = ru;

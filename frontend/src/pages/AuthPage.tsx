@@ -15,7 +15,7 @@ function safeNext(raw: string | null): string {
 }
 
 export default function AuthPage({ mode }: { mode: "login" | "register" }) {
-  const { t, rich, errorText } = useI18n();
+  const { t, rich, errorText, locale } = useI18n();
   const [params] = useSearchParams();
   const next = safeNext(params.get("next"));
   const navigate = useNavigate();
@@ -41,7 +41,8 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
     event.preventDefault();
     const onSuccess = () => void navigate(next, { replace: true });
     if (mode === "login") login.mutate({ email, password }, { onSuccess });
-    else register.mutate({ email, password, display_name: displayName }, { onSuccess });
+    // The new account starts in the language it was created in (ADR-0009).
+    else register.mutate({ email, password, display_name: displayName, language: locale }, { onSuccess });
   }
 
   const isRegister = mode === "register";

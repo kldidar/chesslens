@@ -2,8 +2,9 @@
  * The interface languages (ADR-0009) and how the first one is chosen.
  *
  * Order: an explicit choice stored on this device, then the browser's preferred languages, then English.
- * The account-level setting and the visible language switch arrive with the shell on Day 11; until then
- * `?lang=ru` or `?lang=en` in the address stores a choice (see `docs/frontend/FOUNDATION.md`).
+ * `?lang=ru` or `?lang=en` in the address stores a choice. The shell's switch stores one too and, for a
+ * signed-in user, saves it on the account, which then applies on every device (`components/layout/language.ts`,
+ * ADR-0017; see `docs/frontend/FOUNDATION.md` §7).
  */
 
 export const LOCALES = ["en", "ru"] as const;

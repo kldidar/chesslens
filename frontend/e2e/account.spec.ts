@@ -48,7 +48,10 @@ test("forgot password, reset by email, sign in, change it in settings", async ({
   await page.getByLabel("Password", { exact: true }).fill(first);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("heading", { name: "Your games" })).toBeVisible();
-  await page.getByRole("button", { name: "Sign out" }).click();
+  // Sign out lives in the account menu (SCREEN_MAP §2).
+  await page.getByRole("button", { name: "Account" }).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await expect(page.getByRole("heading", { name: /See beyond/ })).toBeVisible();
 
   // Ask for a link. The page does not say whether the address has an account.
   await page.goto("/login");
@@ -56,7 +59,7 @@ test("forgot password, reset by email, sign in, change it in settings", async ({
   const requestedAt = Date.now() - 1_000;
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Send reset link" }).click();
-  await expect(page.getByRole("status")).toContainText(`If an account uses ${email}`);
+  await expect(page.getByRole("status").filter({ hasText: "If an account uses" })).toContainText(email);
 
   // Open the emailed link on this site; the page takes the uid and token out of the address bar.
   const link = await resetLinkFor(email, requestedAt);

@@ -1,10 +1,23 @@
-import { Download, FlipVertical2, Inbox, MoreHorizontal, Pencil, Settings2, Trash2, Upload } from "lucide-react";
+import {
+  CircleUser,
+  Download,
+  FlipVertical2,
+  Inbox,
+  LogOut,
+  MoreHorizontal,
+  Pencil,
+  Settings2,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { BoardThemePreview } from "../components/board/BoardThemePreview";
+import { LanguageSwitch } from "../components/layout/LanguageSwitch";
 import { Logo, LogoMark } from "../components/layout/Logo";
 import { AppearanceSwitch } from "../components/ui/AppearanceSwitch";
 import { Badge, ClassificationBadge } from "../components/ui/Badge";
-import { Button, ButtonLink, IconButton } from "../components/ui/Button";
+import { Breadcrumbs } from "../components/ui/Breadcrumbs";
+import { Button, IconButton } from "../components/ui/Button";
 import { Dialog } from "../components/ui/Dialog";
 import { EmptyState, ErrorState, InlineError, Notice, ProgressBar, Skeleton, Spinner } from "../components/ui/Feedback";
 import { Checkbox, Field, Select, TextArea, TextInput } from "../components/ui/Field";
@@ -19,6 +32,7 @@ import { useI18n } from "../i18n/context";
 import { useAppearance, type Theme } from "../lib/appearance";
 import { BOARD_THEMES } from "../lib/theme";
 import type { BoardTheme, Classification } from "../lib/types";
+import { notify } from "../state/notifications";
 import { BREAKPOINT_PX } from "../styles/tokens.gen";
 
 /*
@@ -83,6 +97,7 @@ const SECTIONS = [
   ["motion", "design.motion.title"],
   ["mark", "design.mark.title"],
   ["layout", "design.layout.title"],
+  ["navigation", "design.nav.title"],
 ] as const satisfies readonly (readonly [string, MessageKey])[];
 
 const TOKEN_NAMES = [
@@ -101,7 +116,7 @@ function readTokens(theme: Theme, names: string[]): { theme: Theme; values: Reco
 
 function Section({ id, title, lead, children }: { id: string; title: string; lead: string; children: ReactNode }) {
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-24 border-t border-hairline pt-8">
+    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-8 border-t border-hairline pt-8">
       <h2 id={`${id}-title`} className="text-title">
         {title}
       </h2>
@@ -187,7 +202,7 @@ function ChartIllustration() {
 
 export default function DesignSystemPage() {
   const { t } = useI18n();
-  const { theme } = useAppearance();
+  const { theme, appearance, setAppearance } = useAppearance();
   const tokens = useMemo(() => readTokens(theme, TOKEN_NAMES), [theme]);
   const v = (name: string) => tokens.values[name];
   const [view, setView] = useState<"position" | "best" | "played">("position");
@@ -196,30 +211,11 @@ export default function DesignSystemPage() {
   const [checked, setChecked] = useState(true);
 
   return (
-    <div className="min-h-dvh">
-      <a
-        href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-accent focus:px-3 focus:py-2 focus:text-on-accent"
-      >
-        {t("nav.skip")}
-      </a>
-      <header className="sticky top-0 z-30 border-b border-hairline bg-canvas">
-        <Container className="flex h-16 items-center gap-3">
-          <Logo />
-          <div className="ml-auto flex items-center gap-2">
-            <AppearanceSwitch compact />
-            <span className="hidden sm:block">
-              <ButtonLink to="/" size="sm" variant="quiet">
-                {t("design.back")}
-              </ButtonLink>
-            </span>
-          </div>
-        </Container>
-      </header>
-
+    // The public shell draws the bar, with the Appearance switch, and the footer.
+    <>
       <Container className="py-10 lg:grid lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-12">
         <nav aria-label={t("design.contents")} className="hidden lg:block">
-          <div className="sticky top-24">
+          <div className="sticky top-8">
             <p className="mb-2 text-label text-muted">{t("design.contents")}</p>
             <ul className="space-y-0.5">
               {SECTIONS.map(([id, key]) => (
@@ -236,7 +232,7 @@ export default function DesignSystemPage() {
           </div>
         </nav>
 
-        <main id="main" tabIndex={-1} className="min-w-0">
+        <div className="min-w-0">
           <Stack gap={12}>
             <PageHeader title={t("design.title")} description={t("design.lead")} />
 
@@ -622,9 +618,68 @@ export default function DesignSystemPage() {
                 </Stack>
               </div>
             </Section>
+
+            <Section id="navigation" title={t("design.nav.title")} lead={t("design.nav.lead")}>
+              <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-2">
+                <Stack gap={6}>
+                  <div>
+                    <Subhead>{t("design.nav.breadcrumbs")}</Subhead>
+                    <Breadcrumbs
+                      items={[{ label: t("nav.games"), to: "/design#navigation" }, { label: t("design.nav.demoGame") }]}
+                    />
+                  </div>
+                  <div>
+                    <Subhead>{t("design.nav.switches")}</Subhead>
+                    <Cluster gap={3}>
+                      <LanguageSwitch />
+                      <AppearanceSwitch />
+                    </Cluster>
+                  </div>
+                  <div>
+                    <Subhead>{t("design.nav.account")}</Subhead>
+                    <Menu
+                      label={t("nav.account")}
+                      iconOnly
+                      align="start"
+                      variant="quiet"
+                      icon={<CircleUser size={20} aria-hidden />}
+                      header={
+                        <>
+                          <p className="text-label font-semibold text-primary">{t("design.nav.demoName")}</p>
+                          <p className="text-caption text-muted">{t("design.nav.demoEmail")}</p>
+                        </>
+                      }
+                      items={[
+                        { id: "settings", label: t("nav.settings"), icon: <Settings2 />, onSelect: () => undefined },
+                        ...(["graphite", "paper", "system"] as const).map((value) => ({
+                          id: value,
+                          group: t("appearance.label"),
+                          label: t(`appearance.${value}`),
+                          checked: appearance === value,
+                          onSelect: () => setAppearance(value),
+                        })),
+                        { id: "sign-out", label: t("nav.signOut"), icon: <LogOut />, onSelect: () => undefined },
+                      ]}
+                    />
+                  </div>
+                </Stack>
+                <div>
+                  <Subhead>{t("design.nav.notices")}</Subhead>
+                  <p className="mb-3 max-w-reading text-body-ui text-secondary">{t("design.nav.noticesLead")}</p>
+                  <Cluster gap={3}>
+                    <Button onClick={() => notify("success", t("design.nav.noticeText"))}>
+                      {t("design.nav.showNotice")}
+                    </Button>
+                    <Button variant="quiet" onClick={() => notify("error", t("language.saveFailed"))}>
+                      {t("design.nav.showError")}
+                    </Button>
+                  </Cluster>
+                </div>
+              </div>
+            </Section>
           </Stack>
-        </main>
+        </div>
       </Container>
-    </div>
+    </>
   );
 }

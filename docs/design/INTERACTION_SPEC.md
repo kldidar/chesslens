@@ -187,6 +187,12 @@ One polite live region per screen, outside the panels:
 Errors use an assertive region, once, with the recovery ("The analysis queue is unavailable. Try again
 in a minute.").
 
+The shell's notices (Day 11, ADR-0017) use the same pair: an assertive region for errors and a polite one
+for the rest, both present before the first notice. A notice reports a result that is not visible where the
+person is (a game deleted, a link revoked, a language that could not be saved). It stays 5 s, 9 s for an
+error, and waits while the pointer or the focus is on it. After a change of page, focus moves to the main
+content and the window title names the page.
+
 ## 13. States of the core screens
 
 | Screen | Loading | Empty | Error | Other |
@@ -201,7 +207,7 @@ in a minute.").
 | Gap | Day |
 |---|---|
 | Letter shortcuts use `event.key`, so F fails with a Russian layout (F-05-2) | 28 |
-| No bottom tab bar or studio bar yet. The header's overflow (UI-1, UI-1b) was removed on Day 10, except 5 px on the English landing page at 320 px | 11 |
+| ~~No bottom tab bar or studio bar yet; 5 px of overflow on the English landing page at 320 px (UI-1b)~~ Resolved on Day 11: top bar, tab bar and studio bar as in SCREEN_MAP §2; 0 px of sideways scrolling on 14 routes at 320–1440 px in both languages (ADR-0017) | 11 ✓ |
 | No bottom sheet; the panels stack on phones | 34 |
 | Opening a moment scrolls the board out of view at 1440 × 900 (UI-2) | 34 / 36 |
 | Esc does not close a moment; Enter on a timeline mark does not open it | 36 |

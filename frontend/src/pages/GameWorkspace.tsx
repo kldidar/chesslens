@@ -1,8 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Clapperboard, Compass, Share2, Undo2 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router";
+import { ArrowUpDown, Clapperboard, Compass, Settings, Share2, Undo2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { SidePicker } from "../components/analysis/SidePicker";
+import { useStudioBar, type StudioBarConfig } from "../components/layout/shell";
+import { Breadcrumbs } from "../components/ui/Breadcrumbs";
+import { Container } from "../components/ui/Layout";
 import { SharePanel } from "../components/sharing/SharePanel";
 import { AnalysisLauncher } from "../components/analysis/AnalysisLauncher";
 import { boardDecorations } from "../components/analysis/decorations";
@@ -82,6 +85,39 @@ export default function GameWorkspace() {
     [report.data],
   );
 
+  // Below 640 px the studio bar replaces the top bar: back to the library, the game, and "More" (SCREEN_MAP §2).
+  const navigate = useNavigate();
+  const { flip } = ws;
+  const players = gameData ? t("common.vs", { white: gameData.white, black: gameData.black }) : t("title.game");
+  const analysed = Boolean(completed);
+  const openShare = useCallback(() => {
+    setSharing(true);
+    window.requestAnimationFrame(() => document.getElementById("share-heading")?.focus());
+  }, []);
+  const studioBar = useMemo<StudioBarConfig>(
+    () => ({
+      title: players,
+      back: { to: "/dashboard", label: t("workspace.allGames") },
+      actions: [
+        ...(analysed
+          ? [
+              { id: "share", label: t("workspace.share"), icon: <Share2 />, onSelect: openShare },
+              {
+                id: "video",
+                label: t("workspace.video"),
+                icon: <Clapperboard />,
+                onSelect: () => void navigate(`/games/${gameId}/video`),
+              },
+            ]
+          : []),
+        { id: "flip", label: t("controls.flip"), icon: <ArrowUpDown />, onSelect: flip },
+        { id: "settings", label: t("nav.settings"), icon: <Settings />, onSelect: () => void navigate("/settings") },
+      ],
+    }),
+    [players, analysed, openShare, gameId, flip, navigate, t],
+  );
+  useStudioBar(studioBar);
+
   const exploreFen = explorationFen(ws.exploration);
   const probe = useProbe(exploreFen);
   const probeResult = probe.data;
@@ -126,16 +162,15 @@ export default function GameWorkspace() {
     .join(" · ");
 
   return (
-    <div className="mx-auto max-w-content px-4 py-5 sm:px-6 lg:px-8">
+    <Container className="py-5 max-sm:pb-[calc(5rem+env(safe-area-inset-bottom))]">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <Link
-            to="/dashboard"
-            className="mb-2 inline-flex items-center gap-1.5 text-body-ui text-muted hover:text-primary"
-          >
-            <ArrowLeft size={14} aria-hidden /> {t("workspace.allGames")}
-          </Link>
-          <h1 className="text-title leading-tight sm:text-page-title">
+          <Breadcrumbs
+            className="mb-2 max-sm:hidden"
+            items={[{ label: t("nav.games"), to: "/dashboard" }, { label: players }]}
+          />
+          {/* On a phone the studio bar shows the players, so the heading is kept for screen readers only. */}
+          <h1 className="text-title leading-tight max-sm:sr-only sm:text-page-title">
             {gameData.white} <span className="text-muted">{t("common.versus")}</span> {gameData.black}
           </h1>
           {subtitle && <p className="mt-1 truncate text-body-ui text-muted">{subtitle}</p>}
@@ -148,7 +183,7 @@ export default function GameWorkspace() {
               onClick={() => setSharing((open) => !open)}
               aria-expanded={sharing}
               aria-controls="share-panel"
-              className="inline-flex h-10 items-center gap-2 rounded-md border border-hairline bg-raised px-4 text-body-ui font-medium text-primary transition-colors hover:border-control hover:bg-raised"
+              className="inline-flex h-10 items-center gap-2 rounded-md border border-hairline bg-raised px-4 text-body-ui font-medium text-primary transition-colors hover:border-control hover:bg-raised max-sm:hidden"
             >
               <Share2 size={16} aria-hidden /> {t("workspace.share")}
             </button>
@@ -156,7 +191,7 @@ export default function GameWorkspace() {
           {completed && (
             <Link
               to={`/games/${gameId}/video`}
-              className="inline-flex h-10 items-center gap-2 rounded-md border border-hairline bg-raised px-4 text-body-ui font-medium text-primary transition-colors hover:border-control hover:bg-raised"
+              className="inline-flex h-10 items-center gap-2 rounded-md border border-hairline bg-raised px-4 text-body-ui font-medium text-primary transition-colors hover:border-control hover:bg-raised max-sm:hidden"
             >
               <Clapperboard size={16} aria-hidden /> {t("workspace.video")}
             </Link>
@@ -225,7 +260,10 @@ export default function GameWorkspace() {
             </div>
           </div>
           <div className="mx-auto w-full max-w-[min(100%,calc(100dvh-210px))]">
-            <BoardControls />
+            {/* Below 640 px the replay controls hold the bottom edge, where the tab bar is elsewhere (SCREEN_MAP §2). */}
+            <div className="max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-20 max-sm:border-t max-sm:border-hairline max-sm:bg-canvas max-sm:px-3 max-sm:pt-2 max-sm:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+              <BoardControls flipOnPhone={false} />
+            </div>
             <label className="mt-2 flex items-center gap-2 text-caption text-muted">
               <input
                 type="checkbox"
@@ -333,6 +371,6 @@ export default function GameWorkspace() {
           <p className="px-1 text-caption text-muted">{t("workspace.shortcuts")}</p>
         </div>
       </div>
-    </div>
+    </Container>
   );
 }

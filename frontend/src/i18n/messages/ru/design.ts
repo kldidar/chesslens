@@ -7,7 +7,6 @@ export const ru: Russian<typeof en> = {
   "design.lead":
     "Токены и компоненты, из которых собран каждый экран ChessLens. Цвета берутся из текущей темы: переключите оформление, чтобы сравнить Графит и Бумагу.",
   "design.contents": "На этой странице",
-  "design.back": "Вернуться в ChessLens",
   "design.px": "{value} пкс",
 
   "design.colour.title": "Цвет",
@@ -132,4 +131,19 @@ export const ru: Russian<typeof en> = {
   "design.layout.breakpoints": "Точки перелома",
   "design.layout.widths": "Ширины",
   "design.layout.shortcut": "Следующий ход",
+  "design.nav.title": "Навигация",
+  "design.nav.lead":
+    "Части рамки вокруг каждой страницы: где вы находитесь, путь назад, язык и оформление, и уведомления о том, что действие выполнено. При ширине меньше 768 px четыре раздела переезжают в панель вкладок внизу экрана.",
+  "design.nav.breadcrumbs": "Путь к странице",
+  "design.nav.demoGame": "Paul Morphy — Duke Karl / Count Isouard",
+  "design.nav.switches": "Язык и оформление",
+  "design.nav.account": "Меню аккаунта",
+  "design.nav.demoName": "А. Игрок",
+  "design.nav.demoEmail": "player@example.com",
+  "design.nav.notices": "Уведомления",
+  "design.nav.noticesLead":
+    "Уведомление подтверждает то, что уже сделано, или сообщает, что часть действия не удалась. Оно никогда не единственное место, где видна ошибка формы: форма показывает её сама. Ошибки держатся девять секунд, остальное пять; наведение или фокус ставят таймер на паузу.",
+  "design.nav.showNotice": "Показать уведомление",
+  "design.nav.showError": "Показать ошибку",
+  "design.nav.noticeText": "Партия удалена.",
 };

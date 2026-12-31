@@ -23,4 +23,5 @@ export const en = {
   "library.delete": "Delete game",
   "library.deleteGame": "Delete game {white} vs {black}",
   "library.deleteConfirm": "Delete {white} vs {black}? Its analysis will be deleted too.",
+  "library.deleted": "Deleted {white} vs {black}.",
 } as const;

@@ -45,6 +45,14 @@ Every screen has a purpose and a data source. The "Auth" column says who can ope
 
 A signed-out visit to an owner screen redirects to `/login?next=<path>`, which returns there after sign-in.
 
+Every screen sits in one of two frames (ADR-0017, SCREEN_MAP §2). Owner screens have the app shell: from
+768 px a top bar with Games, Import, Insights and Videos, the language switch and the account menu (name and
+email, Settings, Appearance, Sign out); below 768 px the four sections move to a bottom tab bar; below 640 px
+the Studio and the Video Studio have their own bar (back, title, "More"). Public screens have the public
+bar ("How it works", "Open source", the language switch, Sign in and Create account, or "Open your games"
+when signed in) and a footer with the licence, the source, the third-party licences and the design system.
+Each screen names itself in the window title.
+
 | Route | Screen | Purpose | Data source | Auth | Loading / error / empty | Scope |
 |---|---|---|---|---|---|---|
 | `/` | Landing | Explain the product; lead to sign-up or into the app | `GET /api/auth/me/` (only to switch the call to action) | public | static content; no error or empty state needed | R1 |
@@ -103,7 +111,7 @@ Error codes are the `error.code` values from the API contract.
   1. `/register` asks for an email, a password and an optional display name.
   2. The new user is signed in at once and lands on `/dashboard`.
   3. `/login` returns to `next` when it is present.
-  4. Sign out from the app shell.
+  4. Sign out from the account menu in the app shell.
   5. "Forgot password?" on `/login` opens `/forgot-password`. The page confirms in the same words whether
      or not the address has an account, and a worker emails active accounts a link valid once, for one
      hour.
@@ -113,7 +121,8 @@ Error codes are the `error.code` values from the API contract.
   `POST /api/auth/password-reset/` and `/password-reset/confirm/`.
 * **States:**
   * a busy button;
-  * inline field errors (`validation_error`: email already taken, weak password);
+  * inline field errors in the interface language (`validation_error`: email already taken, weak password;
+    Day 11 moved the password rules next to the password field, F-11-2);
   * `invalid_credentials`, without saying which field was wrong;
   * `rate_limited` after repeated attempts: 20 a minute per client, and a 15-minute pause for one address
     after 10 failures from anywhere (ADR-0013);
@@ -328,7 +337,9 @@ Error codes are the `error.code` values from the API contract.
   account safe.
 * **Steps:** `/settings` holds:
   * the Appearance (Graphite, Paper or System), stored on this device rather than in the account, and
-    applied at once;
+    applied at once; the account menu offers the same three choices;
+  * the interface language (English or Russian), saved on the account and used on every device where the
+    user signs in. The same switch is in the top bar on every screen (ADR-0009, ADR-0017);
   * the display name;
   * the player names the user has on chess sites, up to 10. Adding a name assigns the user's side in
     games imported earlier.
@@ -339,7 +350,8 @@ Error codes are the `error.code` values from the API contract.
   * the list of public links, each of which can be revoked.
 * **API:** `GET` and `PATCH /api/auth/me/`, `POST /api/auth/password/`, plus the share endpoints from F-10.
 * **States:** inline save errors; "Password changed"; a wrong current password next to its field;
-  "You have no public links".
+  "You have no public links"; a notice when a language could not be saved on the account (it still applies
+  on this device) and when a link is revoked.
 * **Scope:** R1, password change included (Day 07). **Later:** export all data, delete the account. Day 51
   decides which of these R1 needs for privacy.
 

@@ -67,6 +67,9 @@ MIDDLEWARE = [
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "corsheaders.middleware.CorsMiddleware",
+    # The request's language (Accept-Language) for the messages Django, DRF and ChessLens write into
+    # validation details. The envelope's `message` stays English (ADR-0009 §4, ADR-0017).
+    "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -200,7 +203,11 @@ STORAGES = {
     },
 }
 
-LANGUAGE_CODE = "en-us"
+LANGUAGE_CODE = "en"
+# The interface languages (ADR-0009). A request in any other language gets English.
+LANGUAGES = [("en", "English"), ("ru", "Russian")]
+# ChessLens's own translations; compiled by tools/compile_messages.py (ADR-0017).
+LOCALE_PATHS = [BASE_DIR / "locale"]
 TIME_ZONE = "UTC"
 USE_I18N = True
 USE_TZ = True

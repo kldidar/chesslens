@@ -5,7 +5,27 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const csrfFailed = () => json({ error: { code: "csrf_failed", message: "Reload the page and try again." } }, 403);
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  document.documentElement.lang = "en";
+});
+
+describe("the request language", () => {
+  it("asks for field messages in the language the page is shown in", async () => {
+    const sent: (string | null)[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (_input, init) => {
+      sent.push(new Headers(init?.headers).get("Accept-Language"));
+      return json({ ok: true });
+    });
+    document.documentElement.lang = "ru";
+    await api.get("/api/auth/me/");
+    document.documentElement.lang = "en";
+    await api.get("/api/auth/me/");
+    document.documentElement.lang = "x-unknown";
+    await api.get("/api/auth/me/");
+    expect(sent).toEqual(["ru", "en", null]); // an unknown page language leaves the browser's own header
+  });
+});
 
 describe("api.getAll", () => {
   it("asks for the largest page, follows next on this origin only, and returns every item", async () => {

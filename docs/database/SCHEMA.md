@@ -44,6 +44,7 @@ erDiagram
         jsonb player_aliases
         varchar explanation_level
         varchar board_theme
+        varchar language
     }
     Game {
         uuid id PK

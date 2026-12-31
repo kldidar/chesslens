@@ -40,6 +40,13 @@ export default defineConfig({
     host: "127.0.0.1",
     port: 5173,
     strictPort: true,
+    fs: {
+      // Vite serves the frontend folder only. A test reads the API contract as raw text
+      // (src/i18n/errors.test.ts). Its folder is named so that import stays allowed when Vitest's module cache
+      // is warm; without it an edited contract was refused as outside the allow list. A folder, not the file:
+      // Vite checks the `?raw` id too, and only a parent folder matches it.
+      allow: [frontendDir, `${repoRoot}docs/api/`],
+    },
     proxy: {
       "/api": { target: backend, changeOrigin: false },
       "/django-admin": { target: backend, changeOrigin: false },

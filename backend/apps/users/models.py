@@ -19,6 +19,13 @@ class BoardTheme(models.TextChoices):
     SLATE = "slate", "Slate"
 
 
+class Language(models.TextChoices):
+    """Interface languages of release 1 (ADR-0009). Blank means none chosen yet: the device decides."""
+
+    ENGLISH = "en", "English"
+    RUSSIAN = "ru", "Russian"
+
+
 class UserManager(BaseUserManager["User"]):
     use_in_migrations = True
 
@@ -51,6 +58,9 @@ class User(AbstractUser):
         max_length=16, choices=ExplanationLevel.choices, default=ExplanationLevel.INTERMEDIATE
     )
     board_theme = models.CharField(max_length=16, choices=BoardTheme.choices, default=BoardTheme.IVORY)
+    # The interface language chosen on this account. Coach explanations and videos made later use it too
+    # (ADR-0009, ADR-0017). Blank until the user picks one, so an older account keeps its device's language.
+    language = models.CharField(max_length=2, choices=Language.choices, blank=True, default="")
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS: ClassVar[list[str]] = []
@@ -62,6 +72,9 @@ class User(AbstractUser):
             # The manager stores addresses in lower case; this makes the database refuse any other path, so
             # ``unique=True`` on ``email`` is case-insensitive uniqueness (ADR-0013).
             models.CheckConstraint(condition=models.Q(email=Lower("email")), name="users_user_email_lowercase"),
+            models.CheckConstraint(
+                condition=models.Q(language__in=["", *Language.values]), name="users_user_language_valid"
+            ),
         ]
 
     def __str__(self) -> str:

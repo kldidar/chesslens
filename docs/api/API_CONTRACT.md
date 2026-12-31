@@ -49,12 +49,19 @@ Every error from a JSON endpoint has the same shape:
 
 * `code` is stable and machine-readable; clients branch on it.
 * `message` is safe to show to the user. It never contains stack traces, file paths or internal
-  exception text.
+  exception text. It is always English, for logs and developers (ADR-0009 §4); the SPA shows a
+  translated text chosen by `code`.
 * `details` is optional:
   * for `validation_error`, it always maps a field name to a list of messages, whether a serializer or
     a service raised it; an error that belongs to no single field is under `non_field_errors`
-    (ADR-0012);
+    (ADR-0012). Password rules are under the password field (`password`, `new_password`);
   * for `rate_limited`, it is `{retry_after: seconds}`.
+
+### Language
+Field messages in `details` are written in the request's language, taken from `Accept-Language`: `en` or
+`ru`, otherwise English (ADR-0017). The SPA sends the language the page is shown in. Responses carry
+`Content-Language` and `Vary: Accept-Language`. Nothing else in a response depends on the language; the
+password-reset email's language is the `language` field of that request.
 
 ### Status codes
 | Status | Meaning |
@@ -179,10 +186,12 @@ Django's debug page instead.
 | `player_aliases` | string[] | the user's names on chess sites. At most 10, each ≤ 64 characters; trimmed and de-duplicated ignoring case. |
 | `explanation_level` | `"beginner"` \| `"intermediate"` \| `"advanced"` | default coaching level |
 | `board_theme` | `"ivory"` \| `"walnut"` \| `"slate"` | |
+| `language` | `"en"` \| `"ru"` \| `""` | the interface language chosen on the account (ADR-0009). `""` until the user picks one; the client then keeps the language of the device. Coach explanations and videos will use it (Days 38–44) |
 | `date_joined` | datetime | read-only |
 
 * `GET /api/auth/csrf/` → `200 {"csrfToken": "…"}`, and sets the cookie.
-* `POST /api/auth/register/` with `{email, password, display_name?}` → `201` User, already signed in.
+* `POST /api/auth/register/` with `{email, password, display_name?, language?}` → `201` User, already signed
+  in. `language` is the interface language the visitor signed up in.
   * Errors: `validation_error` (email taken, or password rejected by Django's validators), `rate_limited`,
     `csrf_failed`. Registration says when an address is taken; ADR-0013 explains why.
 * `POST /api/auth/login/` with `{email, password}` → `200` User, with a new session.

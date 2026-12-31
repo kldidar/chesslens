@@ -1,7 +1,16 @@
 import { lazy, Suspense, type ReactNode } from "react";
-import { createBrowserRouter, Outlet, RouterProvider, useRouteError } from "react-router";
+import {
+  createBrowserRouter,
+  Outlet,
+  RouterProvider,
+  ScrollRestoration,
+  useMatches,
+  useRouteError,
+  type RouteObject,
+} from "react-router";
 import { AppShell } from "./components/layout/AppShell";
-import { RequireAuth } from "./components/layout/RequireAuth";
+import { PublicShell } from "./components/layout/PublicShell";
+import { RouteEffects, type RouteHandle } from "./components/layout/RouteEffects";
 import { ErrorState, PageLoader } from "./components/ui/Feedback";
 import { useI18n } from "./i18n/context";
 import AuthPage from "./pages/AuthPage";
@@ -20,8 +29,9 @@ const ForgotPasswordPage = lazy(() => import("./pages/ForgotPasswordPage"));
 const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage"));
 const DesignSystemPage = lazy(() => import("./pages/DesignSystemPage"));
 
+/** A lazily loaded page. Its spinner waits 200 ms, so a quick load shows nothing at all. */
 function Page({ children }: { children: ReactNode }) {
-  return <Suspense fallback={<PageLoader />}>{children}</Suspense>;
+  return <Suspense fallback={<PageLoader delayMs={200} />}>{children}</Suspense>;
 }
 
 function RouteError() {
@@ -35,126 +45,72 @@ function RouteError() {
   );
 }
 
-const router = createBrowserRouter([
+/** Every page: the window title, focus after navigation, scroll position, the account's language. */
+function Root() {
+  return (
+    <>
+      <RouteEffects />
+      <ScrollRestoration />
+      <Outlet />
+    </>
+  );
+}
+
+/** The public pages share one frame, so moving between them keeps the bar in place. */
+function PublicLayout() {
+  const appearance = useMatches().some((m) => (m.handle as RouteHandle | undefined)?.appearance);
+  return (
+    <PublicShell appearance={appearance}>
+      <Outlet />
+    </PublicShell>
+  );
+}
+
+function route(path: string, element: ReactNode, handle: RouteHandle = {}): RouteObject {
+  return { path, element: <Page>{element}</Page>, handle };
+}
+
+/** Two frames, public and signed in; each page is lazily loaded and named for the window title. */
+const routes: RouteObject[] = [
   {
     errorElement: <RouteError />,
-    element: <Outlet />,
+    element: <Root />,
     children: [
       {
-        path: "/",
-        element: (
-          <Page>
-            <Landing />
-          </Page>
-        ),
-      },
-      // The design system's living reference (docs/design/DESIGN_SYSTEM.md): public, no data.
-      {
-        path: "/design",
-        element: (
-          <Page>
-            <DesignSystemPage />
-          </Page>
-        ),
-      },
-      { path: "/login", element: <AuthPage mode="login" /> },
-      { path: "/register", element: <AuthPage mode="register" /> },
-      {
-        path: "/forgot-password",
-        element: (
-          <Page>
-            <ForgotPasswordPage />
-          </Page>
-        ),
-      },
-      // The emailed link; its uid and token are in the fragment (ADR-0013).
-      {
-        path: "/reset-password",
-        element: (
-          <Page>
-            <ResetPasswordPage />
-          </Page>
-        ),
-      },
-      // Public, read-only page behind an explicit share link (no sign-in).
-      {
-        path: "/s/:token",
-        element: (
-          <Page>
-            <PublicGame />
-          </Page>
-        ),
-      },
-      {
-        element: (
-          <RequireAuth>
-            <AppShell />
-          </RequireAuth>
-        ),
+        element: <PublicLayout />,
         errorElement: <RouteError />,
         children: [
-          {
-            path: "/dashboard",
-            element: (
-              <Page>
-                <Dashboard />
-              </Page>
-            ),
-          },
-          {
-            path: "/import",
-            element: (
-              <Page>
-                <ImportPage />
-              </Page>
-            ),
-          },
-          {
-            path: "/games/:gameId",
-            element: (
-              <Page>
-                <GameWorkspace />
-              </Page>
-            ),
-          },
-          {
-            path: "/games/:gameId/video",
-            element: (
-              <Page>
-                <VideoStudio />
-              </Page>
-            ),
-          },
-          {
-            path: "/videos",
-            element: (
-              <Page>
-                <VideosPage />
-              </Page>
-            ),
-          },
-          {
-            path: "/insights",
-            element: (
-              <Page>
-                <InsightsPage />
-              </Page>
-            ),
-          },
-          {
-            path: "/settings",
-            element: (
-              <Page>
-                <SettingsPage />
-              </Page>
-            ),
-          },
+          route("/", <Landing />),
+          route("/login", <AuthPage mode="login" />, { title: (t) => t("title.signIn") }),
+          route("/register", <AuthPage mode="register" />, { title: (t) => t("title.register") }),
+          route("/forgot-password", <ForgotPasswordPage />, { title: (t) => t("title.forgotPassword") }),
+          // The emailed link; its uid and token are in the fragment (ADR-0013).
+          route("/reset-password", <ResetPasswordPage />, { title: (t) => t("title.resetPassword") }),
+          // Public, read-only page behind an explicit share link (no sign-in).
+          route("/s/:token", <PublicGame />, { title: (t) => t("title.sharedGame"), appearance: true }),
+          // The design system's living reference (docs/design/DESIGN_SYSTEM.md): public, no data.
+          route("/design", <DesignSystemPage />, { title: (t) => t("title.design"), appearance: true }),
+          route("*", <NotFound />, { title: (t) => t("title.notFound") }),
         ],
       },
-      { path: "*", element: <NotFound /> },
+      {
+        element: <AppShell />,
+        errorElement: <RouteError />,
+        children: [
+          route("/dashboard", <Dashboard />, { title: (t) => t("nav.games") }),
+          route("/import", <ImportPage />, { title: (t) => t("nav.import") }),
+          route("/games/:gameId", <GameWorkspace />, { title: (t) => t("title.game") }),
+          route("/games/:gameId/video", <VideoStudio />, { title: (t) => t("title.videoStudio") }),
+          route("/videos", <VideosPage />, { title: (t) => t("nav.videos") }),
+          route("/insights", <InsightsPage />, { title: (t) => t("nav.insights") }),
+          route("/settings", <SettingsPage />, { title: (t) => t("nav.settings") }),
+        ],
+      },
     ],
   },
-]);
+];
+
+const router = createBrowserRouter(routes);
 
 export function App() {
   return <RouterProvider router={router} />;

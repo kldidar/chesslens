@@ -6,6 +6,20 @@ No version has been released or tagged yet.
 ## [Unreleased]
 
 ### Added
+- Day 11: navigation that fits the screen: a top bar with Games, Import, Insights and Videos on wider
+  screens, a bottom tab bar on phones, and on a phone in the Analysis and Video Studio a compact bar with
+  back, the game's title and "More". The current section is marked.
+- Day 11: an account menu with Settings, the Appearance choices and Sign out, under the account's name and
+  email.
+- Day 11: an English / Russian switch on every screen. Signed in, the choice is saved on the account and
+  follows the user to every device; a new account starts in the language it was created in.
+- Day 11: short notices for results that happen out of view (a game or video deleted, a link revoked, a
+  setting that could not be saved), read out by screen readers.
+- Day 11: each page names itself in the browser tab, and after moving to another page the focus is on its
+  content. Breadcrumbs show where a game and its video sit.
+- Day 11: a footer on public pages with the licence, the source code, the third-party licences and the
+  design system.
+
 - Day 10: an Appearance setting: Graphite (dark), Paper (light, for daylight and projectors) or System,
   in Settings and on shared games. It is remembered on the device and applied before the page draws, so
   there is no flash of the wrong theme. Shared games follow the reader's system setting.
@@ -33,6 +47,10 @@ No version has been released or tagged yet.
 - Day 02: licence texts next to the chess-piece SVGs; the font licence names all three bundled fonts.
 
 ### Changed
+- Day 11: messages about a form field (a password that is too common, an address already in use) come in
+  the language of the page, not always in English.
+- Day 11: the landing, shared games and the design gallery share one public header instead of three.
+
 - Day 10: a new look from the design direction: the mint accent, Geologica for the interface and
   Literata for reading, flat panels with hairlines, sentence-case headings without small labels above
   them, and icons instead of text glyphs. Status badges now mean the same thing everywhere: grey for a
@@ -82,6 +100,11 @@ No version has been released or tagged yet.
   route for both anonymous access and another user's identifiers.
 
 ### Fixed
+- Day 11: sign-up said nothing when a password was refused for being too common or too close to the email;
+  the reason is now shown under the password.
+- Day 11: no page scrolls sideways on a phone any more, in English or Russian; long Russian labels in
+  switches wrap instead of pushing the page wider (19 cases at 320–1440 px, from up to 72 px down to 0).
+
 - Day 10: the header no longer makes pages scroll sideways on tablets and phones.
 - Day 10: in the game library on a phone, the delete button no longer covers the players' names.
 - Day 10: in the Paper theme, the evaluation chart's 50 % line is visible on Black's side as well.
@@ -93,6 +116,8 @@ No version has been released or tagged yet.
   checked against the engine.
 
 ### Documentation
+- Day 11: ADR-0017 (the application shell, navigation, the language on the account and server messages in
+  the request's language); the API contract describes `language` and `Accept-Language`.
 - Day 10: the design system (`docs/design/DESIGN_SYSTEM.md`): the token pipeline, themes and Appearance,
   colour and type roles, layout, components with their keyboard behaviour, board and chart roles, focus,
   motion, the mark and how it is all checked; ADR-0016. The design direction, screen map, user flows,

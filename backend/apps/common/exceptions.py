@@ -10,6 +10,7 @@ import logging
 from typing import Any
 
 from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
+from django.utils import translation
 from django.views.csrf import csrf_failure as django_csrf_failure
 from rest_framework import exceptions as drf_exceptions
 from rest_framework import status
@@ -105,8 +106,25 @@ def api_exception_handler(exc: Exception, context: dict[str, Any]) -> Response |
         message = getattr(exc, "message", "Too many requests. Please slow down.")
         response.data = error_body(code, message, {"retry_after": getattr(exc, "wait", None)})
     elif isinstance(exc, drf_exceptions.APIException):
-        response.data = error_body(code, str(exc.detail))
+        response.data = error_body(code, _english_message(exc, context))
     return response
+
+
+def _english_message(exc: drf_exceptions.APIException, context: dict[str, Any]) -> str:
+    """The envelope's message, in English whatever the request's language (ADR-0009 §4).
+
+    DRF writes an exception's text in the active language when the exception is raised, so a request in
+    Russian would get a Russian message. Clients show ``code``, never this text; it is for logs and
+    developers. Field messages in ``details`` do follow the request (ADR-0017).
+    """
+    if (translation.get_language() or "en").startswith("en"):
+        return str(exc.detail)
+    request = context.get("request")
+    with translation.override("en"):
+        template = str(exc.default_detail)
+    return template.format(
+        method=getattr(request, "method", ""), media_type=getattr(request, "content_type", "")
+    )
 
 
 def csrf_failure(request: HttpRequest, reason: str = "") -> HttpResponse:

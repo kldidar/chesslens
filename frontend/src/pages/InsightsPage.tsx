@@ -7,6 +7,7 @@ import { EvidenceBadge } from "../components/insights/EvidenceBadge";
 import { PhaseBreakdown } from "../components/insights/PhaseBreakdown";
 import { categoryText, evidenceSummary, trendSummary } from "../components/insights/text";
 import { EmptyState, ErrorState, Skeleton } from "../components/ui/Feedback";
+import { Container } from "../components/ui/Layout";
 import { Segmented } from "../components/ui/Segmented";
 import { useI18n, type I18n } from "../i18n/context";
 import { QualityMark } from "../components/ui/Badge";
@@ -288,7 +289,7 @@ export default function InsightsPage() {
   const sideUnknown = report?.sample.excluded.side_unknown ?? 0;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
+    <Container className="py-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-title sm:text-page-title">{t("insights.title")}</h1>
@@ -351,6 +352,6 @@ export default function InsightsPage() {
           <Report report={report} />
         ) : null}
       </div>
-    </div>
+    </Container>
   );
 }

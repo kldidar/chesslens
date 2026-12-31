@@ -12,6 +12,7 @@ from typing import Any
 from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from apps.ai_coach.models import CoachExplanation
 from apps.ai_coach.services import explanation_payload
@@ -81,7 +82,7 @@ class ShareService:
         video = self._video(owner, run, video_id, hide_names=hide_names)
         if expires_in_days is not None and expires_in_days not in EXPIRY_CHOICES_DAYS:
             raise DomainError("Unsupported expiry.", code="validation_error",
-                              details=field_errors(("expires_in_days", "Choose 1, 7 or 30 days, or none.")))
+                              details=field_errors(("expires_in_days", _("Choose 1, 7 or 30 days, or none."))))
         with transaction.atomic():
             if ShareLink.objects.select_for_update().filter(owner=owner).count() >= MAX_LINKS_PER_USER:
                 raise ConflictError(
@@ -112,13 +113,13 @@ class ShareService:
             raise DomainError(
                 "A video shows the players' names, so it cannot be attached to a link that hides them.",
                 code="validation_error",
-                details=field_errors(("video_id", "Remove the video or show the names.")),
+                details=field_errors(("video_id", _("Remove the video or show the names."))),
             )
         video = VideoRender.objects.filter(id=video_id, owner=owner, run=run).first()
         if video is None or not file_available(video):
             raise DomainError(
                 "That video is not available for this analysis.", code="validation_error",
-                details=field_errors(("video_id", "Choose a finished video of this analysis.")),
+                details=field_errors(("video_id", _("Choose a finished video of this analysis."))),
             )
         return video
 

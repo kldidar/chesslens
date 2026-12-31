@@ -93,4 +93,5 @@ export const en = {
   "videos.empty": "No videos yet",
   "videos.pick": "Pick a game",
   "videos.emptyBody": "Open an analysed game and choose “Create video” to render an MP4 of its key moments.",
+  "render.deleted": "Deleted the video “{title}”.",
 } as const;

@@ -1,3 +1,4 @@
+import { isLocale } from "../i18n/locales";
 import type { Paginated } from "./types";
 
 /**
@@ -6,7 +7,8 @@ import type { Paginated } from "./types";
  * Auth is a Django session cookie; unsafe requests echo the `csrftoken` cookie in X-CSRFToken
  * (Django's documented SPA pattern). If the server answers `csrf_failed`, the request is sent once more
  * with a freshly fetched token (ADR-0013). Errors are normalised from the backend envelope
- * `{"error": {"code", "message", "details"}}` into `ApiError`.
+ * `{"error": {"code", "message", "details"}}` into `ApiError`. Every request names the language the page
+ * is shown in, so field messages in `details` come back in it (ADR-0017).
  */
 
 export class ApiError extends Error {
@@ -80,8 +82,16 @@ async function parseError(response: Response): Promise<ApiError> {
   return new ApiError(response.status, "error", `Request failed (${response.status}).`);
 }
 
+/** The language of the page as shown: `<html lang>`, which the I18nProvider keeps in step with the interface. */
+function pageLanguage(): string | null {
+  const lang = document.documentElement.lang;
+  return isLocale(lang) ? lang : null;
+}
+
 export async function request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
+  const language = pageLanguage();
+  if (language) headers["Accept-Language"] = language;
   let payload: BodyInit | undefined;
   if (body instanceof FormData) {
     payload = body;

@@ -1,14 +1,18 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { APPEARANCE_KEY } from "../../lib/appearance";
+import { MAX_NOTICES, NOTICE_MS, notify, useNotifications } from "../../state/notifications";
 import { AppearanceSwitch } from "./AppearanceSwitch";
+import { Breadcrumbs } from "./Breadcrumbs";
 import { IconButton } from "./Button";
 import { Dialog } from "./Dialog";
 import { Field, TextInput } from "./Field";
 import { Menu } from "./Menu";
 import { Tabs } from "./Tabs";
+import { Toaster } from "./Toaster";
 import { Tooltip } from "./Tooltip";
 
 describe("Menu", () => {
@@ -234,5 +238,128 @@ describe("AppearanceSwitch", () => {
   it("keeps accessible names when it shows icons only", () => {
     render(<AppearanceSwitch compact />);
     for (const name of ["Graphite", "Paper", "System"]) expect(screen.getByRole("radio", { name })).toBeInTheDocument();
+  });
+});
+
+describe("Menu with choices and a header", () => {
+  function setup(onPaper = vi.fn()) {
+    render(
+      <Menu
+        label="Account"
+        header={<p>player@example.com</p>}
+        items={[
+          { id: "settings", label: "Settings", onSelect: vi.fn() },
+          { id: "graphite", label: "Graphite", group: "Appearance", checked: true, onSelect: vi.fn() },
+          { id: "paper", label: "Paper", group: "Appearance", checked: false, onSelect: onPaper },
+          { id: "sign-out", label: "Sign out", onSelect: vi.fn() },
+        ]}
+      />,
+    );
+    return screen.getByRole("button", { name: "Account" });
+  }
+
+  it("groups the choices under their label, marks the current one, and reads the header as the description", async () => {
+    const onPaper = vi.fn();
+    await userEvent.click(setup(onPaper));
+    const menu = screen.getByRole("menu", { name: "Account" });
+    expect(menu).toHaveAccessibleDescription("player@example.com");
+    const group = within(menu).getByRole("group", { name: "Appearance" });
+    expect(within(group).getByRole("menuitemradio", { name: "Graphite" })).toHaveAttribute("aria-checked", "true");
+    expect(within(group).getByRole("menuitemradio", { name: "Paper" })).toHaveAttribute("aria-checked", "false");
+    expect(within(menu).getAllByRole("separator")).toHaveLength(2);
+    await userEvent.click(within(group).getByRole("menuitemradio", { name: "Paper" }));
+    expect(onPaper).toHaveBeenCalledTimes(1);
+  });
+
+  it("moves through the items of every group with the arrow keys", async () => {
+    const trigger = setup();
+    trigger.focus();
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    expect(screen.getByRole("menuitemradio", { name: "Graphite" })).toHaveFocus();
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    expect(screen.getByRole("menuitem", { name: "Sign out" })).toHaveFocus();
+  });
+});
+
+describe("Breadcrumbs", () => {
+  it("links every level but the current page, which it marks", () => {
+    render(
+      <MemoryRouter>
+        <Breadcrumbs
+          items={[
+            { label: "Games", to: "/dashboard" },
+            { label: "Morphy vs Duke Karl", to: "/x" },
+          ]}
+        />
+      </MemoryRouter>,
+    );
+    const nav = screen.getByRole("navigation", { name: "Breadcrumb" });
+    expect(within(nav).getByRole("link", { name: "Games" })).toHaveAttribute("href", "/dashboard");
+    // The last crumb is the page itself: no link, even when one is given.
+    expect(within(nav).queryByRole("link", { name: "Morphy vs Duke Karl" })).toBeNull();
+    const current = within(nav).getByText("Morphy vs Duke Karl");
+    expect(current).toHaveAttribute("aria-current", "page");
+    expect(current).toHaveAttribute("title", "Morphy vs Duke Karl");
+    expect(within(nav).getAllByRole("listitem")).toHaveLength(2);
+  });
+});
+
+describe("notifications", () => {
+  afterEach(() => {
+    act(() => useNotifications.getState().clear());
+    vi.useRealTimers();
+  });
+
+  it("keeps the newest few and shows a repeated message once", () => {
+    notify("success", "One");
+    notify("success", "One");
+    expect(useNotifications.getState().notices).toHaveLength(1);
+    for (const text of ["Two", "Three", "Four"]) notify("info", text);
+    expect(useNotifications.getState().notices.map((n) => n.message)).toEqual(["Two", "Three", "Four"]);
+    expect(useNotifications.getState().notices).toHaveLength(MAX_NOTICES);
+  });
+
+  it("announces errors assertively and the rest politely, in regions that exist before any notice", () => {
+    render(<Toaster />);
+    const region = screen.getByRole("region", { name: "Notifications" });
+    const alert = within(region).getByRole("alert");
+    const status = within(region).getByRole("status");
+    expect(alert).toBeEmptyDOMElement();
+    expect(status).toBeEmptyDOMElement();
+    act(() => {
+      notify("success", "Game deleted.");
+      notify("error", "Could not save.");
+    });
+    expect(status).toHaveTextContent("Game deleted.");
+    expect(alert).toHaveTextContent("Could not save.");
+  });
+
+  it("leaves after its time, unless the pointer rests on it", () => {
+    vi.useFakeTimers();
+    render(<Toaster />);
+    act(() => {
+      notify("success", "Saved.");
+    });
+    const notice = screen.getByText("Saved.").parentElement as HTMLElement;
+    act(() => {
+      notice.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    });
+    // React's onPointerEnter listens for pointerover at the root.
+    act(() => vi.advanceTimersByTime(NOTICE_MS.success * 2));
+    expect(screen.getByText("Saved.")).toBeInTheDocument();
+    act(() => {
+      notice.dispatchEvent(new PointerEvent("pointerout", { bubbles: true, relatedTarget: document.body }));
+    });
+    act(() => vi.advanceTimersByTime(NOTICE_MS.success + 10));
+    expect(screen.queryByText("Saved.")).toBeNull();
+  });
+
+  it("can be dismissed with its button", async () => {
+    render(<Toaster />);
+    act(() => {
+      notify("error", "Could not save.");
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(screen.queryByText("Could not save.")).toBeNull();
   });
 });

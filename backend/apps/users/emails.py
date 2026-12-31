@@ -6,7 +6,10 @@ opened.
 
 from __future__ import annotations
 
-LANGUAGES = ("en", "ru")
+from .models import Language
+
+# The interface languages (one list for the account setting and the emails).
+LANGUAGES: tuple[str, ...] = tuple(Language.values)
 
 _PASSWORD_RESET = {
     "en": (

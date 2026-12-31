@@ -1,0 +1,54 @@
+# ChessLens's own server messages in Russian (ADR-0009, ADR-0017).
+#
+# Only the text ChessLens writes into validation details. Django's and DRF's own messages (password rules,
+# "This field is required.") come translated with those packages. After a change here run
+#     uv run python tools/compile_messages.py
+# and commit the .mo; tests/test_translations.py fails on a stale .mo or a message missing from this file.
+# Messages are worded so that no plural forms are needed.
+msgid ""
+msgstr ""
+"Project-Id-Version: ChessLens\n"
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: apps/users/serializers.py
+msgid "An account with this email already exists."
+msgstr "Аккаунт с этим адресом уже существует."
+
+#: apps/users/serializers.py
+msgid "Must be a list of names."
+msgstr "Нужен список имён."
+
+#: apps/users/serializers.py
+msgid "Names must be at most {limit} characters."
+msgstr "Слишком длинное имя. Максимальная длина: {limit}."
+
+#: apps/users/serializers.py
+msgid "At most {limit} names are allowed."
+msgstr "Слишком много имён. Максимум: {limit}."
+
+#: apps/users/services.py
+msgid "The current password is incorrect."
+msgstr "Текущий пароль указан неверно."
+
+#: apps/sharing/services.py
+msgid "Choose 1, 7 or 30 days, or none."
+msgstr "Выберите срок: 1, 7 или 30 дней — или без срока."
+
+#: apps/sharing/services.py
+msgid "Remove the video or show the names."
+msgstr "Уберите видео или покажите имена."
+
+#: apps/sharing/services.py
+msgid "Choose a finished video of this analysis."
+msgstr "Выберите готовое видео этого анализа."
+
+#: apps/analytics/views.py
+msgid "Use 'white' or 'black', or leave it out."
+msgstr "Укажите 'white' или 'black' либо уберите этот параметр."
+
+#: apps/analytics/views.py
+msgid "Use 10, 25, 50 or all."
+msgstr "Укажите 10, 25, 50 или all."

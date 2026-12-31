@@ -5,6 +5,7 @@ import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { InlineError } from "../components/ui/Feedback";
 import { Segmented } from "../components/ui/Segmented";
+import { Container } from "../components/ui/Layout";
 import { useI18n } from "../i18n/context";
 import { enumLabel } from "../i18n/labels";
 import type { SimpleKey } from "../i18n/translate";
@@ -201,145 +202,151 @@ export default function ImportPage() {
   const error = clientError ? t(clientError) : previewMutation.error ? errorText(previewMutation.error) : null;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
-      <h1 className="text-page-title">{t("import.title")}</h1>
-      <p className="mt-2 text-secondary">{t("import.lead")}</p>
+    <Container className="py-8">
+      <div className="max-w-3xl">
+        <h1 className="text-page-title">{t("import.title")}</h1>
+        <p className="mt-2 text-secondary">{t("import.lead")}</p>
 
-      {!preview && (
-        <div className="mt-6">
-          <Segmented
-            label={t("import.method")}
-            value={mode}
-            onChange={setMode}
-            options={[
-              { value: "paste", label: t("import.paste") },
-              { value: "upload", label: t("import.upload") },
-            ]}
-          />
-          {mode === "paste" ? (
-            <div className="mt-4">
-              <label htmlFor="pgn-text" className="sr-only">
-                {t("import.pgnText")}
-              </label>
-              <textarea
-                id="pgn-text"
-                className="input min-h-[260px] resize-y font-mono text-label leading-relaxed"
-                placeholder={PGN_PLACEHOLDER}
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                spellCheck={false}
-              />
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <Button variant="primary" onClick={previewText} loading={previewMutation.isPending}>
-                  {t("import.preview")}
+        {!preview && (
+          <div className="mt-6">
+            <Segmented
+              label={t("import.method")}
+              value={mode}
+              onChange={setMode}
+              options={[
+                { value: "paste", label: t("import.paste") },
+                { value: "upload", label: t("import.upload") },
+              ]}
+            />
+            {mode === "paste" ? (
+              <div className="mt-4">
+                <label htmlFor="pgn-text" className="sr-only">
+                  {t("import.pgnText")}
+                </label>
+                <textarea
+                  id="pgn-text"
+                  className="input min-h-[260px] resize-y font-mono text-label leading-relaxed"
+                  placeholder={PGN_PLACEHOLDER}
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  spellCheck={false}
+                />
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <Button variant="primary" onClick={previewText} loading={previewMutation.isPending}>
+                    {t("import.preview")}
+                  </Button>
+                  <Button variant="quiet" onClick={() => setText(SAMPLE_PGN)}>
+                    {t("import.sample")}
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDragging(true);
+                }}
+                onDragLeave={() => setDragging(false)}
+                onDrop={onDrop}
+                className={cn(
+                  "mt-4 flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed px-6 py-16 text-center transition-colors",
+                  dragging ? "border-accent-ink bg-raised" : "border-control bg-surface",
+                )}
+              >
+                <FileUp size={32} className="text-accent-ink" aria-hidden />
+                <p className="text-primary">{t("import.drop")}</p>
+                <p className="text-body-ui text-muted">{t("import.or")}</p>
+                <Button
+                  variant="secondary"
+                  onClick={() => fileInput.current?.click()}
+                  loading={previewMutation.isPending}
+                >
+                  {t("import.choose")}
                 </Button>
-                <Button variant="quiet" onClick={() => setText(SAMPLE_PGN)}>
-                  {t("import.sample")}
+                <input
+                  ref={fileInput}
+                  type="file"
+                  accept=".pgn,.txt,application/x-chess-pgn,text/plain"
+                  className="sr-only"
+                  aria-label={t("import.file")}
+                  onChange={(e) => {
+                    previewFile(e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
+                />
+                <p className="text-caption text-muted">{t("import.fileNote")}</p>
+              </div>
+            )}
+            <InlineError>{error}</InlineError>
+          </div>
+        )}
+
+        {preview && (
+          <div className="mt-6">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-body-ui text-secondary">
+                {preview.filename
+                  ? t("import.foundIn", { count: preview.games.length, file: preview.filename })
+                  : t("import.found", { count: preview.games.length })}{" "}
+                · {t("import.importable", { count: validCount })}
+              </p>
+              <Button
+                variant="quiet"
+                size="sm"
+                onClick={() => {
+                  setPreview(null);
+                  previewMutation.reset();
+                  commit.reset();
+                }}
+              >
+                {t("import.startOver")}
+              </Button>
+            </div>
+            {preview.truncated && (
+              <p className="mb-4 flex gap-2 rounded-md border border-warning bg-warning/10 p-3 text-body-ui text-q-ink-inaccuracy">
+                <Info size={16} className="mt-0.5 shrink-0" aria-hidden />
+                {t("import.truncated", { count: preview.max_games })}
+              </p>
+            )}
+            <ul className="space-y-3" aria-label={t("import.list")}>
+              {preview.games.map((g) => (
+                <GameCard key={g.index} game={g} checked={selected.has(g.index)} onToggle={() => toggle(g.index)} />
+              ))}
+            </ul>
+            <div className="sticky bottom-4 mt-6">
+              <div className="panel flex flex-wrap items-center gap-4 p-4">
+                <label className="flex items-center gap-2 text-body-ui text-secondary">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4"
+                    checked={autoAnalyse}
+                    onChange={(e) => setAutoAnalyse(e.target.checked)}
+                    disabled={selected.size !== 1}
+                  />
+                  {t("import.autoAnalyse")}{" "}
+                  {selected.size > 1 && <span className="text-muted">{t("import.singleOnly")}</span>}
+                </label>
+                <Button
+                  variant="primary"
+                  className="ml-auto"
+                  disabled={selected.size === 0}
+                  loading={commit.isPending}
+                  onClick={onCommit}
+                >
+                  {selected.size > 0 ? t("import.commit", { count: selected.size }) : t("import.commitNone")}
                 </Button>
+                <InlineError>
+                  {commit.error
+                    ? errorText(commit.error, COMMIT_ERRORS)
+                    : analyseError
+                      ? errorText(analyseError)
+                      : null}
+                </InlineError>
               </div>
             </div>
-          ) : (
-            <div
-              onDragOver={(e) => {
-                e.preventDefault();
-                setDragging(true);
-              }}
-              onDragLeave={() => setDragging(false)}
-              onDrop={onDrop}
-              className={cn(
-                "mt-4 flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed px-6 py-16 text-center transition-colors",
-                dragging ? "border-accent-ink bg-raised" : "border-control bg-surface",
-              )}
-            >
-              <FileUp size={32} className="text-accent-ink" aria-hidden />
-              <p className="text-primary">{t("import.drop")}</p>
-              <p className="text-body-ui text-muted">{t("import.or")}</p>
-              <Button
-                variant="secondary"
-                onClick={() => fileInput.current?.click()}
-                loading={previewMutation.isPending}
-              >
-                {t("import.choose")}
-              </Button>
-              <input
-                ref={fileInput}
-                type="file"
-                accept=".pgn,.txt,application/x-chess-pgn,text/plain"
-                className="sr-only"
-                aria-label={t("import.file")}
-                onChange={(e) => {
-                  previewFile(e.target.files?.[0]);
-                  e.target.value = "";
-                }}
-              />
-              <p className="text-caption text-muted">{t("import.fileNote")}</p>
-            </div>
-          )}
-          <InlineError>{error}</InlineError>
-        </div>
-      )}
-
-      {preview && (
-        <div className="mt-6">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-body-ui text-secondary">
-              {preview.filename
-                ? t("import.foundIn", { count: preview.games.length, file: preview.filename })
-                : t("import.found", { count: preview.games.length })}{" "}
-              · {t("import.importable", { count: validCount })}
-            </p>
-            <Button
-              variant="quiet"
-              size="sm"
-              onClick={() => {
-                setPreview(null);
-                previewMutation.reset();
-                commit.reset();
-              }}
-            >
-              {t("import.startOver")}
-            </Button>
           </div>
-          {preview.truncated && (
-            <p className="mb-4 flex gap-2 rounded-md border border-warning bg-warning/10 p-3 text-body-ui text-q-ink-inaccuracy">
-              <Info size={16} className="mt-0.5 shrink-0" aria-hidden />
-              {t("import.truncated", { count: preview.max_games })}
-            </p>
-          )}
-          <ul className="space-y-3" aria-label={t("import.list")}>
-            {preview.games.map((g) => (
-              <GameCard key={g.index} game={g} checked={selected.has(g.index)} onToggle={() => toggle(g.index)} />
-            ))}
-          </ul>
-          <div className="sticky bottom-4 mt-6">
-            <div className="panel flex flex-wrap items-center gap-4 p-4">
-              <label className="flex items-center gap-2 text-body-ui text-secondary">
-                <input
-                  type="checkbox"
-                  className="h-4 w-4"
-                  checked={autoAnalyse}
-                  onChange={(e) => setAutoAnalyse(e.target.checked)}
-                  disabled={selected.size !== 1}
-                />
-                {t("import.autoAnalyse")}{" "}
-                {selected.size > 1 && <span className="text-muted">{t("import.singleOnly")}</span>}
-              </label>
-              <Button
-                variant="primary"
-                className="ml-auto"
-                disabled={selected.size === 0}
-                loading={commit.isPending}
-                onClick={onCommit}
-              >
-                {selected.size > 0 ? t("import.commit", { count: selected.size }) : t("import.commitNone")}
-              </Button>
-              <InlineError>
-                {commit.error ? errorText(commit.error, COMMIT_ERRORS) : analyseError ? errorText(analyseError) : null}
-              </InlineError>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+        )}
+      </div>
+    </Container>
   );
 }

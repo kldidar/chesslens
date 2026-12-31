@@ -60,8 +60,9 @@ device's colour scheme. The setting belongs to the device, not the account (`loc
 * Public share pages (`/s/…`) default to System: the reader has no account and often reads on a phone.
 * `useAppearance()` returns `{ appearance, theme, setAppearance }`; `theme` is what is on screen.
   Changing it updates `<meta name="theme-color">` and follows a change made in another tab.
-* The switch is `<AppearanceSwitch />`: in Settings, on share pages (compact, icons with names for
-  assistive technology) and in the gallery header.
+* The switch is `<AppearanceSwitch />`: in Settings, in the public bar of share pages and the gallery
+  (compact, icons with names for assistive technology) and in the public footer. Signed in, the account
+  menu offers the same three choices as radio items.
 
 ## 3. Colour, type and shape
 
@@ -131,8 +132,24 @@ Width tokens (usable with `w-`, `min-w-` and `max-w-`): `content` 1440 px, `read
 `md` 768, `lg` 1024, `xl` 1280, `2xl` 1536 px. Control heights follow density: 32, 36 and 44 px (the last
 is the touch-target minimum).
 
+A grid that has columns only from some width declares one column below it (`grid-cols-1`, which is
+`minmax(0, 1fr)`): an implicit column grows to its widest child and pushes the page sideways on a phone
+(F-11-1).
+
 Screens are laid out per breakpoint in [SCREEN_MAP.md](SCREEN_MAP.md); the gallery is checked at 390, 834
 and 1440 px wide.
+
+### 4.1 The shell
+
+The frame around every screen (ADR-0017, SCREEN_MAP §2), in `components/layout/`:
+
+| Part | What it is |
+|---|---|
+| `AppShell` | Signed-in frame. From 768 px a 56 px top bar: the mark and wordmark, the four sections with `aria-current` and a 2 px `accent-ink` underline, `LanguageSwitch`, the account menu. Below 768 px the sections are a 64 px bottom tab bar (icon and label, `bg-canvas`, a hairline above). Below 640 px on a studio screen, a 48 px studio bar (back, title, "More") replaces both. CSS chooses the bar, so nothing jumps |
+| `PublicShell` | Public frame: a 64 px bar (56 px below 768 px; the mark alone below 640 px) with "How it works", "Open source", the language, Sign in and Create account; a footer with the licence, the source, the third-party licences, the gallery and the Appearance switch |
+| `LanguageSwitch` | `EN \| RU` as a small segmented control; each option names its language in that language for assistive technology (`lang="ru"`) |
+| `SkipLink` | "Skip to content", the first tab stop of both shells |
+| `--shell-bottom` | A CSS variable set by the shell: how much of the bottom edge its bars take, so notices sit above them |
 
 ## 5. Components
 
@@ -156,10 +173,11 @@ accessible name and the tooltip.
 | Component | Behaviour |
 |---|---|
 | `Field` + `TextInput`, `TextArea`, `Select`, `Checkbox` | The label is a real `<label>`; the hint and the error are tied to the control with `aria-describedby`. An error replaces the hint, sets `aria-invalid` and shows an icon with the text |
-| `Menu` | WAI-ARIA menu button. ArrowDown or ArrowUp opens on the first or last item; arrows, Home and End move, skipping disabled items; Escape closes and returns focus; Tab or a click outside closes |
+| `Menu` | WAI-ARIA menu button. ArrowDown or ArrowUp opens on the first or last item; arrows, Home and End move, skipping disabled items; Escape closes and returns focus; Tab or a click outside closes. Items with `checked` are radio items (`menuitemradio`, a check mark); items with the same `group` form a labelled group between separators; a `header` (the account's name and email) becomes the menu's description |
+| `Breadcrumbs` | Where a page two levels deep sits (Games › a game › Video studio), from 640 px. The last crumb is the page: not a link, `aria-current="page"`, cut with an ellipsis with the full text as a tooltip |
 | `Tooltip` | Shows after 300 ms on hover and at once on keyboard focus; Escape hides it; the pointer can move onto it. It describes its trigger, except an icon button, whose name it already is |
 | `Tabs` | WAI-ARIA tabs with automatic activation: one tab in the Tab order, arrows, Home and End select. The panel is labelled by its tab |
-| `Segmented` | A radio group for two to four short options, with roving focus |
+| `Segmented` | A radio group for two to four short options, with roving focus. It never grows past its container: a label that does not fit wraps inside its segment, and the segments keep one height |
 | `Dialog` | The native `<dialog>` opened with `showModal()`: the page behind is inert, Escape and a click on the backdrop close it, and focus returns to the opener |
 | `Badge` | Tones: `neutral` for settled states (analysed, ready, the source of a text); `accent` for something live or an engine fact; `warning` for critical or swing moments; `critical` for failures and invalid input |
 | `QualityMark`, `QualitySymbol`, `ClassificationBadge` | A move class as a square mark, its notation symbol in its ink, or both with the word |
@@ -207,13 +225,14 @@ phase breakdown use these roles. Error marks are filled with the class's mark co
 
 | Component | Use |
 |---|---|
-| `Spinner`, `PageLoader` | Work of unknown length; the loader is announced politely |
+| `Spinner`, `PageLoader` | Work of unknown length; the loader is announced politely. A route's loader appears only after 200 ms (`delayMs`) and holds its space, so a fast load shows nothing |
 | `ProgressBar` | Work with a real measure (`role="progressbar"`, a name and a value). Never shown for progress that is not measured |
 | `Skeleton` | The shape of content that is loading. Static: it does not pulse |
 | `EmptyState` | Nothing to show yet: a title, one sentence and the action that fills it |
 | `ErrorState` | A failed request: a title, the text from `errorText()` and a retry. Announced as an alert |
 | `InlineError` | A field's error, with an icon |
 | `Notice` | Information, success, warning or critical, with an icon; `live` announces it |
+| `Toaster` + `notify(tone, text)` | A result that is not visible where the person is: a game deleted, a link revoked, a setting not saved. Bottom right from 640 px, above the bars on a phone. Errors go to an assertive region and stay 9 s, the rest to a polite one for 5 s; the timer waits while the pointer or focus is on a notice; at most three, repeats merged. Never for a form error, which stays at its field |
 
 `EmptyState` and `ErrorState` take a heading `level`, so they fit the page outline they appear in.
 

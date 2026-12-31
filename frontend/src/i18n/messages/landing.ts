@@ -1,9 +1,5 @@
 /** The public landing page. */
 export const en = {
-  "landing.account": "Account",
-  "landing.openGames": "Open your games",
-  "landing.signIn": "Sign in",
-  "landing.getStarted": "Get started",
   "landing.headline": "See beyond <accent>the moves.</accent>",
   "landing.lead":
     "ChessLens turns a PGN into an engine-verified story of your game: where it turned, what you missed, and what the strongest continuation really was.",
@@ -39,7 +35,4 @@ export const en = {
   "landing.feature.video.title": "Your game as a film",
   "landing.feature.video.body":
     "Render a real MP4 recap of the key moments — widescreen, vertical or square — ready to share.",
-
-  "landing.footer.tagline": "ChessLens — see beyond the moves.",
-  "landing.footer.credits": "Analysis by Stockfish (GPL-3.0) · Pieces by Colin M.L. Burnett",
 } as const;

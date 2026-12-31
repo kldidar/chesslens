@@ -6,6 +6,7 @@ from django.contrib.auth import authenticate, login, logout, update_session_auth
 from django.db import IntegrityError, transaction
 from django.middleware.csrf import get_token
 from django.utils.decorators import method_decorator
+from django.utils.translation import gettext
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -59,7 +60,7 @@ class RegisterView(APIView):
             # Two sign-ups with one address at the same moment: the database's unique email decides.
             raise DomainError(
                 "Some of the submitted data is invalid.", code="validation_error",
-                details=field_errors(("email", EMAIL_TAKEN)),
+                details=field_errors(("email", gettext(EMAIL_TAKEN))),
             ) from exc
         login(request._request, user, backend="django.contrib.auth.backends.ModelBackend")
         return Response(UserSerializer(user).data, status=status.HTTP_201_CREATED)

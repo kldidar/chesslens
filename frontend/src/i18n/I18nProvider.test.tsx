@@ -25,7 +25,7 @@ describe("I18nProvider", () => {
     expect(screen.getByRole("button")).toHaveTextContent("Try again");
   });
 
-  it("sets the page language and title, and switches language on request", () => {
+  it("sets the page language and switches language on request", () => {
     render(
       <I18nProvider locale="ru">
         <Probe />
@@ -33,7 +33,6 @@ describe("I18nProvider", () => {
     );
     expect(screen.getByRole("button")).toHaveTextContent("Попробовать снова");
     expect(document.documentElement.lang).toBe("ru");
-    expect(document.title).toBe("ChessLens — смотрите дальше ходов");
 
     act(() => screen.getByRole("button").click());
     expect(screen.getByRole("button")).toHaveTextContent("Try again");

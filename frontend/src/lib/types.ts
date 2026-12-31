@@ -5,6 +5,8 @@ export type ExplanationLevel = "beginner" | "intermediate" | "advanced";
 export type BoardTheme = "ivory" | "walnut" | "slate";
 /** Languages the server writes account emails in (ADR-0009). */
 export type EmailLanguage = "en" | "ru";
+/** The interface language saved on the account; "" until the user chooses one (the device decides). */
+export type AccountLanguage = "en" | "ru" | "";
 
 export interface User {
   email: string;
@@ -12,6 +14,7 @@ export interface User {
   player_aliases: string[];
   explanation_level: ExplanationLevel;
   board_theme: BoardTheme;
+  language: AccountLanguage;
   date_joined: string;
 }
 

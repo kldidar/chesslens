@@ -4,8 +4,10 @@ import { Link } from "react-router";
 import { Badge } from "../components/ui/Badge";
 import { ButtonLink } from "../components/ui/Button";
 import { EmptyState, ErrorState, Skeleton } from "../components/ui/Feedback";
+import { Container } from "../components/ui/Layout";
 import { useI18n } from "../i18n/context";
 import { useDeleteGame, useGames } from "../lib/queries";
+import { notify } from "../state/notifications";
 import type { GameSummary } from "../lib/types";
 
 function AnalysisBadge({ game }: { game: GameSummary }) {
@@ -78,7 +80,9 @@ function GameRow({ game }: { game: GameSummary }) {
         title={t("library.delete")}
         disabled={del.isPending}
         onClick={() => {
-          if (window.confirm(t("library.deleteConfirm", players))) del.mutate(game.id);
+          if (window.confirm(t("library.deleteConfirm", players)))
+            // The row leaves the list, so a notice confirms it (and is read out where focus was lost).
+            del.mutate(game.id, { onSuccess: () => notify("success", t("library.deleted", players)) });
         }}
         className="absolute top-4 right-3 grid h-8 w-8 place-items-center rounded-md text-muted opacity-60 transition hover:bg-critical/10 hover:text-q-ink-blunder group-hover:opacity-100 focus-visible:opacity-100 sm:top-1/2 sm:-translate-y-1/2"
       >
@@ -98,94 +102,96 @@ export default function Dashboard() {
   const total = games.data?.count ?? 0;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-page-title">{t("library.title")}</h1>
+    <Container className="py-8">
+      <div className="max-w-5xl">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="text-page-title">{t("library.title")}</h1>
+          </div>
+          <ButtonLink to="/import" variant="primary" icon={<Upload size={16} aria-hidden />}>
+            {t("library.import")}
+          </ButtonLink>
         </div>
-        <ButtonLink to="/import" variant="primary" icon={<Upload size={16} aria-hidden />}>
-          {t("library.import")}
-        </ButtonLink>
-      </div>
 
-      <div className="relative mb-5">
-        <Search
-          size={16}
-          className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted"
-          aria-hidden
-        />
-        <label htmlFor="game-search" className="sr-only">
-          {t("library.search")}
-        </label>
-        <input
-          id="game-search"
-          type="search"
-          className="input pl-10"
-          placeholder={t("library.searchPlaceholder")}
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setPage(1);
-          }}
-        />
-      </div>
-
-      {games.isPending ? (
-        <div className="space-y-3">
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-[76px] rounded-lg" />
-          ))}
+        <div className="relative mb-5">
+          <Search
+            size={16}
+            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted"
+            aria-hidden
+          />
+          <label htmlFor="game-search" className="sr-only">
+            {t("library.search")}
+          </label>
+          <input
+            id="game-search"
+            type="search"
+            className="input pl-10"
+            placeholder={t("library.searchPlaceholder")}
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(1);
+            }}
+          />
         </div>
-      ) : games.isError ? (
-        <ErrorState error={games.error} title={t("library.loadError")} onRetry={() => void games.refetch()} />
-      ) : total === 0 && !deferred ? (
-        <EmptyState
-          icon={<Upload size={24} aria-hidden />}
-          title={t("library.empty.title")}
-          action={
-            <ButtonLink to="/import" variant="primary">
-              {t("library.empty.action")}
-            </ButtonLink>
-          }
-        >
-          {t("library.empty.body")}
-        </EmptyState>
-      ) : total === 0 ? (
-        <p className="py-10 text-center text-muted">{t("library.noMatch", { query: deferred })}</p>
-      ) : (
-        <>
-          <ul className="space-y-3" aria-label={t("library.list")}>
-            {games.data.results.map((g) => (
-              <GameRow key={g.id} game={g} />
+
+        {games.isPending ? (
+          <div className="space-y-3">
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} className="h-[76px] rounded-lg" />
             ))}
-          </ul>
-          {(games.data.next || games.data.previous) && (
-            <nav className="mt-6 flex items-center justify-center gap-3" aria-label={t("library.pagination")}>
-              <button
-                type="button"
-                className="grid h-9 w-9 place-items-center rounded-md text-secondary hover:bg-raised disabled:opacity-30"
-                disabled={!games.data.previous}
-                onClick={() => setPage((p) => p - 1)}
-                aria-label={t("library.previous")}
-              >
-                <ChevronLeft size={18} aria-hidden />
-              </button>
-              <span className="text-body-ui text-muted">
-                {t("library.page", { page, pages: Math.max(1, Math.ceil(total / 20)) })}
-              </span>
-              <button
-                type="button"
-                className="grid h-9 w-9 place-items-center rounded-md text-secondary hover:bg-raised disabled:opacity-30"
-                disabled={!games.data.next}
-                onClick={() => setPage((p) => p + 1)}
-                aria-label={t("library.next")}
-              >
-                <ChevronRight size={18} aria-hidden />
-              </button>
-            </nav>
-          )}
-        </>
-      )}
-    </div>
+          </div>
+        ) : games.isError ? (
+          <ErrorState error={games.error} title={t("library.loadError")} onRetry={() => void games.refetch()} />
+        ) : total === 0 && !deferred ? (
+          <EmptyState
+            icon={<Upload size={24} aria-hidden />}
+            title={t("library.empty.title")}
+            action={
+              <ButtonLink to="/import" variant="primary">
+                {t("library.empty.action")}
+              </ButtonLink>
+            }
+          >
+            {t("library.empty.body")}
+          </EmptyState>
+        ) : total === 0 ? (
+          <p className="py-10 text-center text-muted">{t("library.noMatch", { query: deferred })}</p>
+        ) : (
+          <>
+            <ul className="space-y-3" aria-label={t("library.list")}>
+              {games.data.results.map((g) => (
+                <GameRow key={g.id} game={g} />
+              ))}
+            </ul>
+            {(games.data.next || games.data.previous) && (
+              <nav className="mt-6 flex items-center justify-center gap-3" aria-label={t("library.pagination")}>
+                <button
+                  type="button"
+                  className="grid h-9 w-9 place-items-center rounded-md text-secondary hover:bg-raised disabled:opacity-30"
+                  disabled={!games.data.previous}
+                  onClick={() => setPage((p) => p - 1)}
+                  aria-label={t("library.previous")}
+                >
+                  <ChevronLeft size={18} aria-hidden />
+                </button>
+                <span className="text-body-ui text-muted">
+                  {t("library.page", { page, pages: Math.max(1, Math.ceil(total / 20)) })}
+                </span>
+                <button
+                  type="button"
+                  className="grid h-9 w-9 place-items-center rounded-md text-secondary hover:bg-raised disabled:opacity-30"
+                  disabled={!games.data.next}
+                  onClick={() => setPage((p) => p + 1)}
+                  aria-label={t("library.next")}
+                >
+                  <ChevronRight size={18} aria-hidden />
+                </button>
+              </nav>
+            )}
+          </>
+        )}
+      </div>
+    </Container>
   );
 }

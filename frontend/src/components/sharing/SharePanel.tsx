@@ -4,6 +4,7 @@ import { useI18n } from "../../i18n/context";
 import { formatDuration } from "../../lib/format";
 import { useCreateShare, useRevokeShare, useRunVideos, useShares } from "../../lib/queries";
 import type { ShareExpiryDays } from "../../lib/types";
+import { notify } from "../../state/notifications";
 import { Button } from "../ui/Button";
 import { InlineError, Skeleton } from "../ui/Feedback";
 import { ShareLinkRow } from "./ShareLinkRow";
@@ -42,7 +43,8 @@ export function SharePanel({ gameId, runId, onClose }: { gameId: string; runId: 
   return (
     <section id="share-panel" className="panel mb-5 p-4 sm:p-5" aria-labelledby="share-heading">
       <div className="flex items-start justify-between gap-3">
-        <h2 id="share-heading" className="flex items-center gap-2 font-semibold">
+        {/* Focus comes here when the panel is opened from the studio bar's "More" menu. */}
+        <h2 id="share-heading" tabIndex={-1} className="flex items-center gap-2 font-semibold">
           <Link2 className="h-4 w-4 text-accent-ink" aria-hidden /> {t("share.title")}
         </h2>
         <button
@@ -128,7 +130,9 @@ export function SharePanel({ gameId, runId, onClose }: { gameId: string; runId: 
                   key={link.id}
                   link={link}
                   revoking={revoke.isPending && revoke.variables === link.id}
-                  onRevoke={() => revoke.mutate(link.id)}
+                  onRevoke={() =>
+                    revoke.mutate(link.id, { onSuccess: () => notify("success", t("share.revokedNotice")) })
+                  }
                 />
               ))}
             </ul>
