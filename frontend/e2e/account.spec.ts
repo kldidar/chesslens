@@ -56,6 +56,9 @@ test("forgot password, reset by email, sign in, change it in settings", async ({
   // Ask for a link. The page does not say whether the address has an account.
   await page.goto("/login");
   await page.getByRole("link", { name: "Forgot password?" }).click();
+  // The page loads on demand and the sign-in page, with its own Email field, stays until it arrives: wait for
+  // it, or the address goes into the old field and the request is sent blank.
+  await expect(page.getByRole("heading", { name: "Reset your password" })).toBeVisible();
   const requestedAt = Date.now() - 1_000;
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Send reset link" }).click();
