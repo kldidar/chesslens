@@ -11,7 +11,7 @@ from typing import Any
 
 from django.conf import settings
 from django.core.files.uploadedfile import UploadedFile
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext
@@ -19,6 +19,7 @@ from django.utils.translation import gettext
 from apps.common.exceptions import DomainError, NotFoundError
 
 from .models import Game, GameMove, PgnImport
+from .normalise import game_fingerprint, game_tags
 from .pgn import ParsedGame, PgnDecodeError, PgnParseResult, decode_pgn_bytes, normalize_newlines, parse_pgn
 
 ALLOWED_EXTENSIONS = {".pgn", ".txt"}
@@ -40,6 +41,27 @@ def sanitize_filename(name: str) -> str:
 class ImportPreview:
     pgn_import: PgnImport
     result: PgnParseResult
+    in_library: dict[int, uuid.UUID]  # preview index → the owner's game that is the same game
+
+
+@dataclass(frozen=True)
+class CommittedGame:
+    index: int
+    game: Game
+    created: bool  # False: the game was already in the library (an earlier commit, another import, this file)
+
+
+def fingerprint_of(parsed: ParsedGame) -> str:
+    return game_fingerprint(game_tags(parsed.headers), parsed.initial_fen, (m.uci for m in parsed.moves))
+
+
+def games_in_library(owner: Any, games: list[ParsedGame]) -> dict[int, uuid.UUID]:
+    """Which valid games of a file the owner already has, by fingerprint. Never looks at other users' games."""
+    prints = {g.index: fingerprint_of(g) for g in games if g.is_valid}
+    found = dict(
+        Game.objects.filter(owner=owner, fingerprint__in=set(prints.values())).values_list("fingerprint", "id")
+    )
+    return {index: found[fp] for index, fp in prints.items() if fp in found}
 
 
 class PgnImportService:
@@ -89,10 +111,14 @@ class PgnImportService:
             owner=owner, source=source, original_filename=filename, raw_text=decoded,
             game_count=len(result.games),
         )
-        return ImportPreview(pgn_import=pgn_import, result=result)
+        return ImportPreview(pgn_import=pgn_import, result=result, in_library=games_in_library(owner, result.games))
 
-    def commit(self, *, owner: Any, import_id: uuid.UUID, indices: list[int]) -> list[Game]:
-        """Create games for the selected indices. Idempotent per (import, index)."""
+    def commit(self, *, owner: Any, import_id: uuid.UUID, indices: list[int]) -> list[CommittedGame]:
+        """Store the selected games, one result per index, in index order.
+
+        A game the owner already has is returned instead of copied: committed before from this import, the
+        same game from another import (same fingerprint), or an identical game earlier in this file.
+        """
         if not indices:
             raise DomainError("Select at least one game to import.", code="empty_selection")
         with transaction.atomic():
@@ -119,19 +145,19 @@ class PgnImportService:
                                   details=problems)
 
             committed: dict[str, str] = dict(pgn_import.committed)
-            games: list[Game] = []
+            results: list[CommittedGame] = []
             for index in sorted(set(indices)):
                 existing_id = committed.get(str(index))
                 existing = Game.objects.filter(id=existing_id, owner=owner).first() if existing_id else None
-                if existing is not None:
-                    games.append(existing)
-                    continue
-                game = create_game_from_parsed(owner, by_index[index], pgn_import)
+                if existing is None:
+                    game, created = store_game(owner, by_index[index], pgn_import)
+                else:
+                    game, created = existing, False
                 committed[str(index)] = str(game.id)
-                games.append(game)
+                results.append(CommittedGame(index=index, game=game, created=created))
             pgn_import.committed = committed
             pgn_import.save(update_fields=["committed", "updated_at"])
-        return games
+        return results
 
 
 def detect_user_color(owner: Any, white: str, black: str) -> str | None:
@@ -158,37 +184,59 @@ def assign_sides_from_aliases(owner: Any) -> int:
     return len(updated)
 
 
-def create_game_from_parsed(owner: Any, parsed: ParsedGame, pgn_import: PgnImport | None = None) -> Game:
-    white = parsed.header("White") or "White"
-    black = parsed.header("Black") or "Black"
+def store_game(owner: Any, parsed: ParsedGame, pgn_import: PgnImport | None = None) -> tuple[Game, bool]:
+    """The owner's copy of this game: the one already stored if there is one, otherwise a new one."""
+    fingerprint = fingerprint_of(parsed)
+    existing = find_game(owner, fingerprint)
+    if existing is not None:
+        return existing, False
+    try:
+        with transaction.atomic():  # a savepoint: losing a race to a concurrent import of the same game
+            return create_game_from_parsed(owner, parsed, pgn_import, fingerprint=fingerprint), True
+    except IntegrityError:
+        return Game.objects.get(owner=owner, fingerprint=fingerprint), False
+
+
+def find_game(owner: Any, fingerprint: str) -> Game | None:
+    return Game.objects.filter(owner=owner, fingerprint=fingerprint).first()
+
+
+def create_game_from_parsed(
+    owner: Any, parsed: ParsedGame, pgn_import: PgnImport | None = None, *, fingerprint: str | None = None
+) -> Game:
+    """Store a valid parsed game with its moves. Imports go through ``store_game``, which avoids copies."""
+    tags = game_tags(parsed.headers)
     game = Game.objects.create(
         owner=owner,
         source_import=pgn_import,
         source_index=parsed.index,
-        white=white[:200],
-        black=black[:200],
-        white_elo=parsed.elo("White"),
-        black_elo=parsed.elo("Black"),
-        event=parsed.header("Event")[:200],
-        site=parsed.header("Site")[:200],
-        round=parsed.header("Round")[:50],
-        date=parsed.header("Date")[:10],
-        played_on=parsed.played_on,
-        result=parsed.result,
-        termination=parsed.header("Termination")[:120],
+        white=tags.white,
+        black=tags.black,
+        white_elo=tags.white_elo,
+        black_elo=tags.black_elo,
+        event=tags.event,
+        site=tags.site,
+        round=tags.round,
+        date=tags.date,
+        played_on=tags.played_on,
+        result=tags.result,
+        termination=tags.termination,
         final_status=parsed.final_status,
-        eco=parsed.header("ECO")[:3],
-        opening=parsed.header("Opening")[:200],
-        time_control=parsed.header("TimeControl")[:50],
+        eco=tags.eco,
+        opening=tags.opening,
+        time_control=tags.time_control,
         initial_fen=parsed.initial_fen,
         ply_count=len(parsed.moves),
         pgn=parsed.normalized_pgn,
         headers=parsed.headers,
+        intro_comment=parsed.comment,
+        fingerprint=fingerprint or fingerprint_of(parsed),
         has_clock_data=parsed.has_clock,
-        user_color=detect_user_color(owner, white, black),
+        user_color=detect_user_color(owner, tags.white, tags.black),
     )
     GameMove.objects.bulk_create(
-        GameMove(game=game, ply=m.ply, san=m.san, uci=m.uci, fen_after=m.fen_after, clock_seconds=m.clock_seconds)
+        GameMove(game=game, ply=m.ply, san=m.san, uci=m.uci, fen_after=m.fen_after, clock_seconds=m.clock_seconds,
+                 comment=m.comment, nags=list(m.nags))
         for m in parsed.moves
     )
     return game

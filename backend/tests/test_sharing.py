@@ -66,6 +66,18 @@ def public(token: str) -> Any:
     return APIClient().get(f"/api/public/shares/{token}/")
 
 
+def test_the_owners_comments_stay_private(user: Any, auth_client: APIClient) -> None:
+    """Comments and annotation symbols are the owner's notes; a public link shows the moves only."""
+    notes = fx.SHILLING_TRAP.replace("4. Nxe5 {[%clk 0:04:40]}", "4. Nxe5 $2 {[%clk 0:04:40] my private note}")
+    run = analyse(user, notes.replace("\n\n1. e4", "\n\n{ Played at the club. } 1. e4"))
+    assert run.game.intro_comment == "Played at the club." and run.game.moves.get(ply=7).nags == [2]
+    payload = public(share(auth_client, run).json()["token"]).json()
+    text = json.dumps(payload)
+    assert "private note" not in text and "Played at the club" not in text
+    assert all(set(m) == {"ply", "san", "uci", "fen_after", "clock_seconds"} for m in payload["game"]["moves"])
+    assert "intro_comment" not in payload["game"] and "pgn" not in payload["game"]
+
+
 def test_sharing_is_explicit_and_revocable(user: Any, auth_client: APIClient) -> None:
     run = analyse(user)
     worst = MoveAnalysis.objects.filter(run=run).order_by("-win_loss").first()
@@ -152,7 +164,7 @@ def test_validation_expiry_and_unanalysed_games(user: Any, auth_client: APIClien
     assert public(link["token"]).status_code == 404
     assert auth_client.get("/api/shares/").json()["results"][0]["expired"] is True
 
-    fresh = create_game_from_parsed(user, parse_pgn(fx.SHILLING_TRAP, max_games=1, max_plies=600).games[0])
+    fresh = create_game_from_parsed(user, parse_pgn(fx.in_round(fx.SHILLING_TRAP, 2), max_games=1, max_plies=600).games[0])
     pending = auth_client.post("/api/shares/", {"game_id": str(fresh.id)}, format="json")
     assert pending.status_code == 409 and pending.json()["error"]["code"] == "analysis_not_ready"
 

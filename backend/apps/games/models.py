@@ -54,7 +54,7 @@ class Game(UUIDModel, TimeStampedModel):
     event = models.CharField(max_length=200, blank=True)
     site = models.CharField(max_length=200, blank=True)
     round = models.CharField(max_length=50, blank=True)
-    date = models.CharField(max_length=10, blank=True)  # PGN date, may be partial ("2024.??.??")
+    date = models.CharField(max_length=10, blank=True)  # "YYYY.MM.DD", "??" for an unknown month or day
     played_on = models.DateField(null=True, blank=True)  # set only when the PGN date is complete
     result = models.CharField(max_length=7, choices=GameResult.choices, default=GameResult.UNFINISHED)
     termination = models.CharField(max_length=120, blank=True)
@@ -65,8 +65,12 @@ class Game(UUIDModel, TimeStampedModel):
 
     initial_fen = models.CharField(max_length=100)
     ply_count = models.PositiveIntegerField()
-    pgn = models.TextField()  # normalised mainline export
-    headers = models.JSONField(default=dict, blank=True)
+    pgn = models.TextField()  # the stored game written out: tags, main line, comments, symbols (export_pgn)
+    headers = models.JSONField(default=dict, blank=True)  # every tag as written
+    intro_comment = models.CharField(max_length=1000, blank=True, default="")  # before the first move
+    # The same game imported again by its owner is found by this (normalise.game_fingerprint). NULL only for
+    # games that already had an identical twin when fingerprints were introduced (migration 0005).
+    fingerprint = models.CharField(max_length=64, null=True, blank=True)  # noqa: DJ001
     has_clock_data = models.BooleanField(default=False)
     # NULL = unknown side (tri-state); deliberately not "".
     user_color = models.CharField(max_length=5, choices=Side.choices, null=True, blank=True)  # noqa: DJ001
@@ -77,6 +81,12 @@ class Game(UUIDModel, TimeStampedModel):
         constraints = [
             one_of("result", GameResult.values, name="game_result_valid"),
             one_of("user_color", Side.values, null=True, name="game_user_color_valid"),
+            models.UniqueConstraint(fields=["owner", "fingerprint"], name="uniq_game_owner_fingerprint"),
+            models.CheckConstraint(condition=Q(eco="") | Q(eco__regex=r"^[A-E][0-9]{2}$"), name="game_eco_valid"),
+            models.CheckConstraint(
+                condition=Q(date="") | Q(date__regex=r"^[0-9]{4}\.([0-9]{2}|\?\?)\.([0-9]{2}|\?\?)$"),
+                name="game_date_valid",
+            ),
         ]
 
     def __str__(self) -> str:
@@ -90,6 +100,8 @@ class GameMove(models.Model):
     uci = models.CharField(max_length=5)
     fen_after = models.CharField(max_length=100)
     clock_seconds = models.FloatField(null=True, blank=True)
+    comment = models.CharField(max_length=1000, blank=True, default="")  # after the move, commands removed
+    nags = models.JSONField(default=list, blank=True)  # annotation symbols as NAG numbers: 1 = "!", 1–255
 
     class Meta:
         ordering = ["ply"]

@@ -44,7 +44,7 @@ class ImportPreviewView(APIView):
             {
                 "import_id": str(preview.pgn_import.id),
                 "filename": preview.pgn_import.original_filename,
-                "games": [preview_game_dict(g) for g in preview.result.games],
+                "games": [preview_game_dict(g, preview.in_library.get(g.index)) for g in preview.result.games],
                 "truncated": preview.result.truncated,
                 "max_games": settings.PGN_MAX_GAMES_PER_IMPORT,
             },
@@ -56,10 +56,19 @@ class ImportCommitView(APIView):
     def post(self, request: Request, import_id: uuid.UUID) -> Response:
         serializer = ImportCommitSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        games = PgnImportService().commit(
+        results = PgnImportService().commit(
             owner=request.user, import_id=import_id, indices=serializer.validated_data["indices"]
         )
-        return Response({"games": GameListSerializer(games, many=True).data}, status=status.HTTP_201_CREATED)
+        games = list({r.game.id: r.game for r in results}.values())  # an identical pair in a file is one game
+        return Response(
+            {
+                "games": GameListSerializer(games, many=True).data,
+                "results": [
+                    {"index": r.index, "game_id": str(r.game.id), "created": r.created} for r in results
+                ],
+            },
+            status=status.HTTP_201_CREATED,
+        )
 
 
 class GameViewSet(

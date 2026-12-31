@@ -5,6 +5,7 @@ from __future__ import annotations
 import chess
 import pytest
 
+from apps.games.normalise import game_tags
 from apps.games.pgn import PgnDecodeError, decode_pgn_bytes, parse_pgn
 from tests import pgn_fixtures as fx
 
@@ -18,7 +19,8 @@ def parse_one(text: str):  # type: ignore[no-untyped-def]
 def test_single_game_headers_moves_and_checkmate() -> None:
     game = parse_one(fx.SHILLING_TRAP)
     assert game.is_valid
-    assert game.header("White") == "Alice" and game.elo("Black") == 1500
+    tags = game_tags(game.headers)
+    assert tags.white == "Alice" and tags.black_elo == 1500
     assert game.result == "0-1"
     assert len(game.moves) == 14
     assert game.moves[0].san == "e4" and game.moves[0].uci == "e2e4"
@@ -26,8 +28,8 @@ def test_single_game_headers_moves_and_checkmate() -> None:
     assert game.final_status == "checkmate"
     assert chess.Board(game.moves[-1].fen_after).is_checkmate()
     assert game.has_clock and game.moves[0].clock_seconds == 300
-    assert str(game.played_on) == "2024-03-09"
-    assert "[%clk" not in game.normalized_pgn  # comments are stripped from the stored mainline
+    assert str(tags.played_on) == "2024-03-09"
+    assert "[%clk" not in game.normalized_pgn  # clocks are stored per move, not in the stored copy
 
 
 def test_multiple_games_with_invalid_and_unsupported_entries() -> None:

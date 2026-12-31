@@ -19,9 +19,8 @@ from __future__ import annotations
 
 import io
 import re
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
-from datetime import date
 from typing import Literal
 
 import chess
@@ -48,7 +47,6 @@ _TAG_NAMES = re.compile(r'\[([A-Za-z0-9][A-Za-z0-9_+#=:-]*)\s+"')
 _TAGS_THEN_REST = re.compile(r'((?:\s*\[[A-Za-z0-9][A-Za-z0-9_+#=:-]*\s+"(?:[^"\\]|\\.)*"\s*\])+)(.*)')
 _MOVETEXT_TOKEN = re.compile(r"[{};]|[^\s{};]+")
 _SAN_IN_ERROR = re.compile(r"san: '([^']{0,40})'")
-_PGN_DATE = re.compile(r"^(\d{4})\.(\d{2})\.(\d{2})$")
 # `[%clk 0:05:00]`, `[%eval 0.3]`, `[%cal Ge2e4]`: instructions for programs, not words for people. Clocks are
 # read separately; evaluations by other engines are never imported as ChessLens results.
 _COMMENT_COMMAND = re.compile(r"\[%[^\]]*\]")
@@ -154,28 +152,11 @@ class ParsedGame:
     def has_clock(self) -> bool:
         return any(m.clock_seconds is not None for m in self.moves)
 
-    def header(self, name: str) -> str:
-        value = self.headers.get(name, "").strip()
-        return "" if value in {"?", "??", "????.??.??", "-"} else value
-
     @property
     def result(self) -> str:
         value = self.headers.get("Result", "*").strip()
         return value if value in VALID_RESULTS else "*"
 
-    @property
-    def played_on(self) -> date | None:
-        match = _PGN_DATE.match(self.header("Date") or self.header("UTCDate"))
-        if not match:
-            return None
-        try:
-            return date(int(match[1]), int(match[2]), int(match[3]))
-        except ValueError:
-            return None
-
-    def elo(self, side: str) -> int | None:
-        raw = self.header(f"{side}Elo")
-        return int(raw) if raw.isdigit() and 0 < int(raw) < 4000 else None
 
 
 @dataclass(frozen=True)
@@ -391,9 +372,13 @@ def _clean_headers(game: chess.pgn.Game) -> tuple[dict[str, str], bool]:
 
 
 def _comment(parts: list[str]) -> tuple[str, bool]:
-    """People's words from PGN comments: commands removed, whitespace collapsed, invisible characters dropped."""
-    text = _WHITESPACE.sub(" ", _COMMENT_COMMAND.sub(" ", " ".join(parts))).strip()
-    text = "".join(ch for ch in text if ch.isprintable())
+    """People's words from PGN comments: commands removed, whitespace collapsed, invisible characters dropped.
+
+    Braces are dropped too: a PGN comment cannot hold them (a ``;`` comment can), and python-chess removes
+    them when it writes one, so a kept comment comes back unchanged from ``export_pgn``.
+    """
+    text = _WHITESPACE.sub(" ", _COMMENT_COMMAND.sub(" ", " ".join(parts)).replace("{", "").replace("}", ""))
+    text = "".join(ch for ch in text.strip() if ch.isprintable())
     if len(text) > MAX_COMMENT:
         return text[: MAX_COMMENT - 1].rstrip() + "…", True
     return text, False
@@ -477,11 +462,26 @@ def _convert(game: chess.pgn.Game, reader: _GameReader, raw: RawGame, *, index: 
     outcome = board.outcome(claim_draw=True)
     parsed.final_status = outcome.termination.name.lower() if outcome else "ongoing"
     parsed.issues = issues
-    if parsed.is_valid:
-        game.headers = chess.pgn.Headers(headers)  # the stored copy keeps the shortened tags
-        exporter = chess.pgn.StringExporter(headers=True, variations=False, comments=False)
-        parsed.normalized_pgn = game.accept(exporter)
+    if parsed.is_valid:  # the stored copy keeps the shortened tags and the cleaned comments
+        parsed.normalized_pgn = export_pgn(headers, ((m.uci, m.comment, m.nags) for m in parsed.moves), parsed.comment)
     return parsed
+
+
+def export_pgn(headers: Mapping[str, str], moves: Iterable[tuple[str, str, Iterable[int]]], comment: str = "") -> str:
+    """A game as PGN: its tags, its main line with comments and annotation symbols, its result.
+
+    It is built from the values ChessLens stores (tags, and per move its UCI, comment and symbols), so a stored
+    game can be written out again from its rows (ADR-0020). Clocks are stored per move and not repeated here.
+    Tags follow the PGN export order, the Seven Tag Roster then the others by name, so the text does not
+    depend on the order a database returns them in.
+    """
+    roster = [name for name in chess.pgn.TAG_ROSTER if name in headers]
+    game = chess.pgn.Game({name: headers[name] for name in [*roster, *sorted(set(headers) - set(roster))]})
+    game.comments = [comment] if comment else []
+    node: chess.pgn.GameNode = game
+    for uci, text, nags in moves:
+        node = node.add_main_variation(chess.Move.from_uci(uci), comment=text, nags=nags)
+    return game.accept(chess.pgn.StringExporter(headers=True, variations=False, comments=True))
 
 
 def _result_issues(parsed: ParsedGame, reader: _GameReader, board: chess.Board, *, complete: bool) -> list[ParseIssue]:

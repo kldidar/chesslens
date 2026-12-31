@@ -161,7 +161,9 @@ def test_a_long_comment_and_long_tags_are_shortened_with_a_warning() -> None:
     game = parse_pgn(text, **LIMITS).games[0]
     assert len(game.moves[0].comment) == pgn.MAX_COMMENT and game.moves[0].comment.endswith("…")
     assert len(game.headers["White"]) == pgn.MAX_HEADER_VALUE
-    assert len(game.normalized_pgn) < 1000  # the stored copy has the shortened tag too
+    # The stored copy has the shortened tag and the shortened comment, not the originals.
+    assert f'[White "{"W" * pgn.MAX_HEADER_VALUE}"]' in game.normalized_pgn and "W" * 201 not in game.normalized_pgn
+    assert game.moves[0].comment in game.normalized_pgn and "word " * 250 not in game.normalized_pgn
     assert {"tags_shortened", "comment_shortened"} <= {i.code for i in game.issues}
     assert game.is_valid
 
@@ -320,7 +322,7 @@ def test_the_parser_module_cannot_run_code_or_reach_the_system() -> None:
     imported = {
         alias.name.split(".")[0] for node in ast.walk(tree) if isinstance(node, ast.Import) for alias in node.names
     } | {node.module.split(".")[0] for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and node.module}
-    allowed = {"__future__", "io", "re", "collections", "dataclasses", "datetime", "typing", "chess", "django"}
+    allowed = {"__future__", "io", "re", "collections", "dataclasses", "typing", "chess", "django"}
     assert imported <= allowed
     called = {node.func.id for node in ast.walk(tree) if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)}
     assert not called & {"eval", "exec", "compile", "open", "__import__", "getattr", "setattr", "globals", "vars"}

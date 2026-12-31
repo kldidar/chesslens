@@ -9,7 +9,15 @@ export function scholarGame(): GameDetail {
   const chess = new Chess();
   const moves = SCHOLAR_SANS.map((san, i) => {
     const m = chess.move(san);
-    return { ply: i + 1, san: m.san, uci: m.from + m.to, fen_after: chess.fen(), clock_seconds: null };
+    return {
+      ply: i + 1,
+      san: m.san,
+      uci: m.from + m.to,
+      fen_after: chess.fen(),
+      clock_seconds: null,
+      comment: "",
+      nags: [],
+    };
   });
   return {
     id: "g1",
@@ -34,6 +42,7 @@ export function scholarGame(): GameDetail {
     initial_fen: START_FEN,
     headers: {},
     has_clock_data: false,
+    intro_comment: "",
     pgn: "",
     moves,
   };

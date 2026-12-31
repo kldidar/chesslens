@@ -133,6 +133,10 @@ export interface GameMove {
   uci: string;
   fen_after: string;
   clock_seconds: number | null;
+  /** The comment after the move, without `[%…]` commands; "" when none. The owner's note: never shared. */
+  comment: string;
+  /** Numeric annotation glyphs (`$1` → 1), in the order written. */
+  nags: number[];
 }
 
 export interface GameSummary {
@@ -161,6 +165,9 @@ export interface GameDetail extends GameSummary {
   initial_fen: string;
   headers: Record<string, string>;
   has_clock_data: boolean;
+  /** The comment before the first move, or "". */
+  intro_comment: string;
+  /** The stored game written out as PGN: tags, mainline, comments and NAGs (no clock commands). */
   pgn: string;
   moves: GameMove[];
 }
@@ -200,6 +207,8 @@ export interface PreviewGame {
   is_valid: boolean;
   issues: ImportIssue[];
   preview_san: string[];
+  /** The id of the user's game that is this same game (ADR-0020), or null. */
+  in_library: string | null;
 }
 
 export interface ImportPreview {
@@ -208,6 +217,19 @@ export interface ImportPreview {
   games: PreviewGame[];
   truncated: boolean;
   max_games: number;
+}
+
+/** What a commit did with each selected index: `created` is false when the user already had the game. */
+export interface CommittedGame {
+  index: number;
+  game_id: string;
+  created: boolean;
+}
+
+export interface ImportCommit {
+  /** Each game once, in index order. */
+  games: GameSummary[];
+  results: CommittedGame[];
 }
 
 export interface ProbeLine {
