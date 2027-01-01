@@ -6,6 +6,55 @@ A commit cannot contain its own hash, so each day's hash is recorded at the top 
 
 ---
 
+## Day 16 — Game library and history
+
+* **Date:** 2027-01-02
+* **Status:** DONE
+* **Previous day's commits:** Day 15 = `ebddac7`, `ab50d05`, pull request #17: every check passed, not merged yet.
+* **Commits:**
+  * `day-16: feat(games): add searchable game library`;
+  * `day-16: docs(games): record the library decisions`.
+
+### Objective
+Manage stored games: paginated history, search and filters by player, date and result, rename and delete rules, an empty
+state and permission tests. Acceptance: users see only their own private games, and pagination keeps a long history from
+loading at once.
+
+### Starting point
+Text search, pagination and delete existed. Renaming did not, although the roadmap's baseline said so. There were no
+filters, the list was cards rather than the table of SCREEN_MAP §5, and deleting used the browser's own confirmation.
+
+### What changed
+* **API:** `result`, `date_from` and `date_to` on `GET /api/games/`; `title` in the answers, in the search and in
+  `PATCH`, which now changes only the fields it is sent. Migration `0007` adds the column.
+* **Dates:** a partly known date matches any day it can stand for (ADR-0021).
+* **Library screen** (`components/library/`): one table for every width; the user's own errors and accuracy when their
+  side is known, otherwise both sides' errors; **Analyse** in the row; **Rename** and **Delete** under **More**.
+* **Address:** the search, filters and page are in it. An old or emptied page leads to the one before.
+
+### Checks run (results)
+| Check | Result |
+|---|---|
+| Backend | pytest **537 passed** (518 before); `scripts/check.sh backend` 9 of 9 in 74 s, with the dependency audit |
+| `scripts/check.sh frontend` | 8 of 8 pass; **2,023 vitest** (1,952 before), most of the increase being the catalogue checks of the new messages |
+| Tests first | 16 of the 17 backend tests for the library and all 12 screen tests failed before the code; the pagination test passed, because pagination already existed |
+| E2E | `account`, `import`, `journey` and `library` all pass. The journey first failed on a selector that matched both the phone and the wide form of a row; the selector was made exact |
+| By eye | 320 to 1440 px in English and Russian: no sideways scrolling |
+
+### Acceptance
+* **Only the user's own games:** another user gets an empty list with any filter, and 404 for renaming and deleting.
+* **A long history is not loaded at once:** a page of two out of five games is read in at most six queries.
+
+### Findings during the day
+* F-16-1 (fixed before commit): a filter chosen while the search waited for the typing to end was lost, because the
+  delayed search wrote an old address. The screen test found it.
+* F-16-2: several games imported together had to be opened one by one to be analysed. The row now has the button.
+
+### Remaining
+* Wrong tags, such as a misspelt player, cannot be corrected (ADR-0021).
+
+---
+
 ## Day 15 — Import experience
 
 * **Date:** 2027-01-02

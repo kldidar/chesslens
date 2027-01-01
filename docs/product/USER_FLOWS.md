@@ -59,7 +59,7 @@ Each screen names itself in the window title.
 | `/register`, `/login` | Auth | Create an account or sign in | `POST /api/auth/register/`, `POST /api/auth/login/` | guest | busy button; field and form errors inline; a notice after a password reset | R1 |
 | `/forgot-password` | Forgot password | Ask for a reset link by email | `POST /api/auth/password-reset/` | public | busy button; inline errors; one confirmation whether or not the address has an account | R1 |
 | `/reset-password#uid=…&token=…` | New password | Set a new password from the emailed link | `POST /api/auth/password-reset/confirm/` | public | busy button; field error; "This link is incomplete" and "This link no longer works", both linking to a new request | R1 |
-| `/dashboard` | Game library | Find, open and delete imported games; see each game's latest analysis | `GET /api/games/?q=&page=` | owner | skeleton rows; error with retry; "No games yet" linking to import; "No games match …" for an empty search | R1 |
+| `/dashboard` | Game library | Find, open and delete imported games; see each game's latest analysis | `GET /api/games/?q=&result=&date_from=&date_to=&page=` | owner | skeleton rows; error with retry; "No games yet" linking to import; "No games match …" for an empty search | R1 |
 | `/import` | Import | Paste or upload PGN, preview every game, choose which to keep | `POST /api/imports/preview/`, `POST /api/imports/{id}/commit/` | owner | busy buttons; inline errors by code, with a retry where it can help; invalid games shown but not selectable | R1 |
 | `/games/:gameId` | Analysis Studio | Run analysis, replay, investigate mistakes, explore, read coaching, share | game, analyses, report, probe and coach endpoints | owner | skeletons; error with retry for the game and the analysis list; an analysis launcher before the first run | R1 |
 | `/games/:gameId/video` | Video Studio | Configure, preview and render an MP4 of the game | game, analyses, `POST …/videos/plan/`, `…/videos/` | owner | skeletons; error with retry; "Analyse the game first" when no analysis has finished | R1 |
@@ -183,17 +183,21 @@ Error codes are the `error.code` values from the API contract.
 ### F-04 Game library and history
 * **Story:** As a returning player, I want to find a game and see whether it has been analysed.
 * **Steps:**
-  * `/dashboard` lists games newest first, 20 per page, searchable by player, event or opening.
-  * Each row shows the latest analysis, and the accuracy when the user's side is known.
-  * Deleting a game asks for confirmation.
-* **API:** `GET /api/games/?q=&page=&page_size=`; `DELETE /api/games/{id}/`.
+  * `/dashboard` lists games newest first, 20 per page, searchable by player, event, opening or the game's own name,
+    and filtered by result and date. The address keeps them, so Back returns to the same list.
+  * Each row shows what the latest analysis found: the user's own errors and accuracy when their side is known,
+    otherwise both sides' errors. A game without an analysis has **Analyse**.
+  * **More** holds **Rename**, which gives the game a name only its owner sees, and **Delete**, which asks for
+    confirmation in a dialog that says what is deleted with it.
+* **API:** `GET /api/games/?q=&result=&date_from=&date_to=&page=&page_size=`; `PATCH` and
+  `DELETE /api/games/{id}/`; `POST /api/games/{id}/analyses/`.
 * **States:**
   * skeleton rows;
   * error with retry;
   * "No games yet", with a link to import;
-  * "No games match …" for an empty search.
-* **Scope:** R1. **Later:** filters by date, result, colour and time control, and sorting. Day 16 decides
-  which of them reach R1.
+  * "No games match", with a button that clears the search and filters;
+  * a date range that ends before it starts: said at the field, nothing is requested.
+* **Scope:** R1. **Later:** filters by colour and time control, and sorting (ADR-0021).
 * **Verified by:** Day 16.
 
 ### F-05 Run an analysis
@@ -413,7 +417,8 @@ Each roadmap day ticks the items it verifies. An item is ticked only with eviden
   `frontend/e2e/account.spec.ts` (Day 07 in `DAY_LOG.md`)
 - [ ] F-02/F-03: import of real multi-game files from at least two sites; limits and malformed input
   (13–17)
-- [ ] F-04: library search, pagination and delete (16)
+- [x] F-04: library search, filters, pagination, rename and delete (16). Evidence:
+  `backend/tests/test_game_library.py`, `frontend/src/pages/Dashboard.test.tsx`, `frontend/e2e/library.spec.ts`
 - [ ] F-05: every analysis state, including failure, cancel, resume after a worker crash, and a per-user
   cap (24–26)
 - [ ] F-06: replay stays in sync across board, graph, bar and move list, with mouse and keyboard (32)
