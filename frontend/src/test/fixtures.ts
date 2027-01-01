@@ -21,6 +21,7 @@ export function scholarGame(): GameDetail {
   });
   return {
     id: "g1",
+    title: "",
     white: "Alice",
     black: "Bob",
     white_elo: 1500,

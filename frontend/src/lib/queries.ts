@@ -29,7 +29,7 @@ import type {
 
 export const keys = {
   me: ["me"] as const,
-  games: (q: string, page: number) => ["games", { q, page }] as const,
+  games: (filters: GameFilters) => ["games", filters] as const,
   game: (id: string) => ["game", id] as const,
   analyses: (gameId: string) => ["analyses", gameId] as const,
   analysis: (id: string) => ["analysis", id] as const,
@@ -168,12 +168,25 @@ export function useUpdateMe() {
 
 /* --------------------------------------------------------------- games */
 
-export function useGames(q: string, page = 1) {
+/** What the library shows. Dates are "YYYY-MM-DD"; an empty string means no filter. */
+export interface GameFilters {
+  q: string;
+  result: string;
+  from: string;
+  to: string;
+  page: number;
+}
+
+export function useGames(filters: GameFilters, enabled = true) {
   return useQuery({
-    queryKey: keys.games(q, page),
+    queryKey: keys.games(filters),
+    enabled,
     queryFn: ({ signal }) => {
-      const params = new URLSearchParams({ page: String(page) });
-      if (q.trim()) params.set("q", q.trim());
+      const params = new URLSearchParams({ page: String(filters.page) });
+      if (filters.q.trim()) params.set("q", filters.q.trim());
+      if (filters.result) params.set("result", filters.result);
+      if (filters.from) params.set("date_from", filters.from);
+      if (filters.to) params.set("date_to", filters.to);
       return api.get<Paginated<GameSummary>>(`/api/games/?${params}`, signal);
     },
     placeholderData: keepPreviousData,
@@ -200,6 +213,18 @@ export function useSetGameSide(gameId: string) {
       qc.setQueryData(keys.game(gameId), game);
       void qc.invalidateQueries({ queryKey: ["games"] });
       void qc.invalidateQueries({ queryKey: ["insights"] });
+    },
+  });
+}
+
+/** Gives a game the owner's own name ("" takes it away). */
+export function useRenameGame() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, title }: { id: string; title: string }) => api.patch<GameDetail>(`/api/games/${id}/`, { title }),
+    onSuccess: (game) => {
+      qc.setQueryData(keys.game(game.id), game);
+      return qc.invalidateQueries({ queryKey: ["games"] });
     },
   });
 }

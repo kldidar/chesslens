@@ -300,9 +300,17 @@ games are never compared.
 
 `headers` keeps every tag as written in the file.
 
-**GameSummary.** `GET /api/games/?q=&page=&page_size=` lists games newest first. `q` matches players,
-event and opening, ignoring case, up to 100 characters. Each GameSummary has:
+**GameSummary.** `GET /api/games/?q=&result=&date_from=&date_to=&page=&page_size=` lists games newest first. The
+filters combine, and an empty one is ignored:
+* `q` matches the title, players, event and opening, ignoring case, up to 100 characters;
+* `result` is `1-0`, `0-1`, `1/2-1/2` or `*`;
+* `date_from` and `date_to` are `YYYY-MM-DD`, both included. A partly known date (`1858.??.??`) matches when some day
+  it can stand for is in the range; a game without a date never does (ADR-0021).
+
+A value that is not one of these, or a range that ends before it starts, is a `validation_error` naming the
+parameter. Each GameSummary has:
 * `id`;
+* `title`: the owner's own name for the game, or `""`. It is never shared;
 * the players: `white`, `black`, `white_elo`, `black_elo`;
 * the headers: `result`, `event`, `site`, `date`, `eco`, `opening`, `time_control`;
 * `ply_count`, `final_status`;
@@ -323,7 +331,8 @@ Comments, NAGs and `intro_comment` are the owner's notes. A public share link do
 (§3.8).
 
 **Changing a game:**
-* `PATCH /api/games/{game_id}/` with `{user_color: "white" | "black" | null}` → GameDetail.
+* `PATCH /api/games/{game_id}/` with `{user_color: "white" | "black" | null, title: string}` → GameDetail. Either field
+  may be left out, not both. `title` has at most 120 characters, and `""` removes it. The PGN tags do not change.
 * `DELETE /api/games/{game_id}/` → `204`. The game's analyses, explanations, renders and share links are
   deleted with it, and their MP4 files are removed from storage once the delete commits (BF-2, fixed on
   Day 08).

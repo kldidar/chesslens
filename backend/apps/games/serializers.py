@@ -3,12 +3,13 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
+from django.utils.translation import gettext
 from rest_framework import serializers
 
 from apps.chess_analysis.models import AnalysisRun
 from apps.chess_analysis.serializers import analysis_brief
 
-from .models import Game, GameMove, Side
+from .models import Game, GameMove, GameResult, Side
 from .normalise import game_tags
 from .pgn import ParsedGame
 
@@ -61,7 +62,7 @@ class GameListSerializer(serializers.ModelSerializer[Game]):
     class Meta:
         model = Game
         fields = [
-            "id", "white", "black", "white_elo", "black_elo", "result", "event", "site", "date",
+            "id", "title", "white", "black", "white_elo", "black_elo", "result", "event", "site", "date",
             "eco", "opening", "time_control", "ply_count", "final_status", "user_color",
             "created_at", "latest_analysis",
         ]
@@ -88,4 +89,25 @@ class GameDetailSerializer(GameListSerializer):
 
 
 class GameUpdateSerializer(serializers.Serializer[Any]):
-    user_color = serializers.ChoiceField(choices=Side.choices, allow_null=True)
+    """What an owner may change: the name they gave the game and the side they played. Only fields sent change."""
+
+    title = serializers.CharField(max_length=120, allow_blank=True, required=False)
+    user_color = serializers.ChoiceField(choices=Side.choices, allow_null=True, required=False)
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        if not attrs:
+            raise serializers.ValidationError(gettext("Send a title or a side to change."))
+        return attrs
+
+
+class GameFilterSerializer(serializers.Serializer[Any]):
+    """Query parameters of the game list. Blank ones are dropped by the view."""
+
+    result = serializers.ChoiceField(choices=GameResult.choices, required=False)
+    date_from = serializers.DateField(required=False)
+    date_to = serializers.DateField(required=False)
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        if "date_from" in attrs and "date_to" in attrs and attrs["date_from"] > attrs["date_to"]:
+            raise serializers.ValidationError({"date_to": gettext("The end date is before the start date.")})
+        return attrs

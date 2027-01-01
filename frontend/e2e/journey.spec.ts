@@ -130,7 +130,12 @@ test("import, analyse, navigate, inspect a key moment and explore", async ({ pag
   await expect(page).toHaveURL(/\/videos$/);
   await expect(page.getByRole("heading", { name: "Opera Game recap" })).toBeVisible();
   await nav.getByRole("link", { name: "Games" }).click();
-  await expect(page.getByText(/Analysed/)).toBeVisible();
+  await expect(
+    page
+      .getByRole("row", { name: /Paul Morphy/ })
+      .getByText("Standard", { exact: true })
+      .filter({ visible: true }),
+  ).toBeVisible();
 
   // Insights only count games where the user's side is known; this account has no player aliases.
   await nav.getByRole("link", { name: "Insights" }).click();
