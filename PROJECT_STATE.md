@@ -1,7 +1,7 @@
 # ChessLens — Project State
 
-_Last updated: 2026-12-31 · after **Day 14** of the 54-day roadmap · `main` on GitHub at `16697b4`
-(Days 01–13 merged: PR #5 to #15). Day 14 is on `roadmap/day-14` and goes to GitHub as its own pull
+_Last updated: 2027-01-02 · after **Day 15** of the 54-day roadmap · `main` on GitHub at `fefef87`
+(Days 01–14 merged: PR #5 to #16). Day 15 is on `roadmap/day-15` and goes to GitHub as its own pull
 request._
 
 This is the single current status source. The plan and per-day status are in
@@ -10,7 +10,12 @@ the starting point is recorded in [docs/audits/BASELINE_AUDIT.md](docs/audits/BA
 
 ## Current position
 
-* **Roadmap:** Days 01–14 are **DONE**. **Next: Day 15**, the import experience.
+* **Roadmap:** Days 01–15 are **DONE**. **Next: Day 16**, the game library and history.
+* **Development tooling (2027-01-02):** the Claude Code plugins for this repository, when to use which, and what was
+  left out are in `docs/TOOLING_REGISTRY.md`, `docs/TOOLING_USAGE_POLICY.md` and `docs/DEFERRED_TOOLING.md`.
+* **Import page (Day 15):** paste, choose or drop a file anywhere on the page; a failure that is not about the PGN
+  can be retried with the same file (`RETRYABLE` in `ImportPage.tsx`). The 1 MB and 50-game limits in its texts
+  are the server's defaults (F-15-9).
 * **Distribution intent (owner, 2026-12-23):** a portfolio project published as open source. ChessLens's
   own code is MIT; third-party licences and open legal questions are in `docs/licensing.md` (ADR-0008).
 * **Audience and languages (owner, 2026-12-26):** coaches are a primary audience next to players;
@@ -52,6 +57,7 @@ the starting point is recorded in [docs/audits/BASELINE_AUDIT.md](docs/audits/BA
 | Day | Result | Evidence |
 |---|---|---|
 | 01 | Baseline recorded: environment, structure, checks, UI, findings, gaps per day | `docs/audits/BASELINE_AUDIT.md`, `docs/audits/BASELINE_TEST_REPORT.md` |
+| 15 | The import page made resilient. A file dropped anywhere is read, where one that missed the box used to make the browser leave the page; several files at once are refused by name of the rule. Try again and Read it again resend the same PGN. Select all new games; a notice when nothing is importable; the way back keeps the pasted text. Focus moves to the result and back. On phones the import bar sat behind the tab bar; it now clears it. A failed automatic analysis is reported in a notice. Frontend tests 1,921 → 1,952; a new E2E spec for unreadable files, a mixed file and the phone layout. | `frontend/src/pages/ImportPage.tsx`, `frontend/src/lib/useFileDrop.ts`, `frontend/e2e/import.spec.ts` |
 | 14 | Imported games stored once and reopened unchanged (ADR-0020). A fingerprint (starting FEN, UCI moves, players, event, site, round, date, result) unique per owner: the same file or game imported again returns the saved game, reported as `created: false` and marked `in_library` in the preview, where it starts unselected with a link (F-14-1); a lost race returns the first game; other users' games are never compared. Tags in one form, checked by the database (F-14-2). Comments, NAGs and the opening comment stored, returned to the owner, left out of share links (F-14-3); `pgn` written from the rows. Migrations 0004–0006 convert stored games, keeping older twins with no fingerprint. The account E2E spec waited for nothing after a lazy page link (F-14-5, fixed). Backend tests 477 → 518; frontend 1,908 → 1,921; both E2E specs passed, also on a fresh server. | ADR-0020, `backend/apps/games/normalise.py`, `backend/apps/games/services.py`, `backend/apps/games/migrations/0004`–`0006`, `backend/tests/test_game_persistence.py`, `docs/api/API_CONTRACT.md` §3.3, `docs/database/SCHEMA.md` |
 | 13 | The PGN parser rebuilt (ADR-0019). `split_games` delimits games itself, following comments, so a comment never closed spoils only its own game (F-13-1) and games are neither joined nor split (F-13-2). A python-chess visitor skips side lines unparsed, stops at 600 plies and 2,000 comments; worst 1 MB inputs went from up to 130 s to at most 0.2 s (F-13-4, R-22). 22 issue codes with values and translated messages (I18N-1, parser part; F-13-5): other variants refused by name, invalid FEN and illegal positions apart, null moves, unreadable tags, a file cut short, results contradicting the tag, the moves or the final position, side lines counted. Comments and annotation symbols read per move without other engines' evals; tags trimmed in the stored PGN (F-13-6). Seven fixture files, 37 games with hand-worked outcomes; an audit hook and a syntax-tree check prove no code runs. Tests reset the language around each test (it leaked from requests). Backend tests 421 → 477; E2E journey passed. | ADR-0019, `backend/apps/games/pgn.py`, `backend/tests/fixtures/pgn/`, `backend/tests/test_pgn_fixtures.py`, `docs/api/API_CONTRACT.md` §3.3 |
 | 12 | Reproducible development and CI (ADR-0018). `scripts/check.sh` holds every check and CI runs it; `scripts/setup.sh` (dependencies, `.env` with a key of its own, services, migrations) and `scripts/dev.sh` (Django, two workers with beat, Vite in one terminal). `docker-compose.dev.yml`: PostgreSQL and Redis with the stack's images and health checks on 127.0.0.1:5433/6380; `scripts/dev-services.sh` picks Docker or the rootless runtime. Health checks for the three workers (`inspect ping` to their own node) and beat (a heartbeat file from `HeartbeatScheduler`); CI starts the whole stack with `--wait`. Every image names its registry (ECR Public mirror). Python and Node pinned in `.python-version` and `.nvmrc`. Backend licence gate (R-13). pytest fails on any warning (T-1 fixed at its cause). Found and fixed: beat never ran in development (F-12-1), the template's placeholder key ran production (F-12-2), an aborted render left FFmpeg's pipe open (F-12-3). Backend tests 360 → 420. A clean copy of the tree set itself up, passed the backend checks against the Docker services, ran `scripts/dev.sh`, and started the stack healthy. | ADR-0018, `docs/development.md`, `scripts/`, `docker-compose.dev.yml`, `.github/workflows/ci.yml`, `backend/tools/license_gate.py`, `backend/tests/test_infrastructure.py`, `backend/tests/test_license_gate.py` |
@@ -97,7 +103,7 @@ the starting point is recorded in [docs/audits/BASELINE_AUDIT.md](docs/audits/BA
 
 ## In progress
 
-Nothing. Day 14 is closed; Day 15 has not started.
+Nothing. Day 15 is closed; Day 16 has not started.
 
 ## Blocked / decisions needed from the owner
 
@@ -134,6 +140,7 @@ Nothing. Day 14 is closed; Day 15 has not started.
 | DUP-1 | **Colours resolved on Day 10:** the video renderer reads `palette.json`, generated from the tokens. Still different in videos: the fonts (Inter and Fraunces, no Cyrillic), the old ring mark in the frame, and the composition. | Day 44 |
 | I18N-1 | **Partly fixed on Days 11 and 13:** field messages from the server (password rules, "email already in use", DRF's field messages) follow the page's language (ADR-0017), and so do PGN parser issues in the import preview and the commit's details (ADR-0019). Still English in a Russian interface: coach explanations and their difficulty reason, motif descriptions in a moment, featured-moment kinds in the video studio and the text inside a rendered video (ADR-0015). | Days 38–39 / 44 |
 | F-14-x | **Fixed on Day 14** (ADR-0020): the same game imported again became a copy (F-14-1); tag columns in several forms, dates only from `Date`, invalid ECO codes stored (F-14-2); comments and NAGs dropped on save and the stored PGN unrelated to the move rows (F-14-3); the account E2E spec typed into the sign-in page while the reset page loaded, on every fresh server (F-14-5). | — |
+| F-15-9 | The import page's texts and its check before sending use 1 MB and 50 games. A server configured with other limits still enforces its own and answers with a clear error, but the page names the defaults. | Day 53, with deployment |
 | F-14-4 | An unknown player is stored as the English word "White" or "Black", so a Russian interface shows it in English. About fifteen places read the stored names (library, workspace, sharing, videos). | With I18N-1 (Days 38–39 / 44) |
 | F-13-x | **Fixed on Day 13** (ADR-0019): an unclosed comment swallowed the following games (F-13-1); games joined or split by blank lines (F-13-2); side-line errors rejected games, unknown variants misreported, unreadable tags and cut files unreported (F-13-3); unbounded parse time, up to 130 s per 1 MB (F-13-4, R-22); English-only issues with an exception text (F-13-5); comments and symbols discarded (F-13-6). | — |
 | R-21 | The shared engine cache (`PositionEvaluation`) never expires; about 730 bytes per distinct position (Day 08). | Day 25 |
@@ -273,13 +280,10 @@ Full guide: [docs/development.md](docs/development.md).
 
 ## Next task
 
-**Day 14 — Game persistence and import API.** Goal: save and retrieve imported games.
-* Tasks: import endpoint, paste-text endpoint, multi-game preview and select flow, normalised headers, move
-  data persistence and reconstruction, duplicate detection and ownership checks.
-* Known inputs: preview and commit exist (`apps/games/services.py`, `views.py`) with owner-scoped access and
-  an idempotent commit per preview index. The Day 13 parser returns comments and annotation symbols
-  (`ParsedMove.comment`, `.nags`, `ParsedGame.comment`) that are not stored yet: that needs a model change,
-  its migration and the schema diagram. There is no duplicate detection across previews yet.
-* Deliverables: documented import, list and detail endpoints.
-* Acceptance: a selected game can be stored and reopened; one PGN containing multiple games does not
-  silently discard the others.
+**Day 16 — Game library and history.** Goal: manage stored games.
+* Tasks: paginated history, search and filter by player, date and result, game detail, rename and delete rules, empty
+  state and permission tests.
+* Known inputs: `GameViewSet` has text search (`q`), pagination and delete. There are no date or result filters. The
+  screen is a list of cards, while SCREEN_MAP §5 draws a table. Delete uses the browser's own confirmation.
+* Deliverables: game library screen and endpoints.
+* Acceptance: users see only their own games; pagination keeps a long history from loading at once.

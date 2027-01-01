@@ -79,14 +79,23 @@ export function Select({ className, children, ...rest }: SelectHTMLAttributes<HT
 export function Checkbox({
   label,
   description,
+  indeterminate = false,
   className,
   ...rest
-}: Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & { label: ReactNode; description?: ReactNode }) {
+}: Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & {
+  label: ReactNode;
+  description?: ReactNode;
+  /** Some, but not all, of what the box stands for is chosen. The DOM has a property for it, no attribute. */
+  indeterminate?: boolean;
+}) {
   const id = useId();
   return (
     <div className={cn("flex items-start gap-2.5", className)}>
       <input
         id={id}
+        ref={(input) => {
+          if (input) input.indeterminate = indeterminate;
+        }}
         type="checkbox"
         className="mt-0.5 size-4 shrink-0 cursor-pointer"
         aria-describedby={description ? `${id}-description` : undefined}

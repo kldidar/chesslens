@@ -17,6 +17,7 @@ Read these first, in order: `PROJECT_STATE.md` (current position and next task),
 * A new check goes into `scripts/check.sh`, never straight into the CI workflow
   (`tests/test_infrastructure.py` enforces it). pytest fails on any warning: fix its cause, or add a
   `filterwarnings` entry with the reason.
+* Which Claude Code skill or plugin to use for what: `docs/TOOLING_USAGE_POLICY.md`. Project rules come first.
 
 ## Commands
 ```bash

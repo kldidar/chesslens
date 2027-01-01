@@ -60,7 +60,7 @@ Each screen names itself in the window title.
 | `/forgot-password` | Forgot password | Ask for a reset link by email | `POST /api/auth/password-reset/` | public | busy button; inline errors; one confirmation whether or not the address has an account | R1 |
 | `/reset-password#uid=…&token=…` | New password | Set a new password from the emailed link | `POST /api/auth/password-reset/confirm/` | public | busy button; field error; "This link is incomplete" and "This link no longer works", both linking to a new request | R1 |
 | `/dashboard` | Game library | Find, open and delete imported games; see each game's latest analysis | `GET /api/games/?q=&page=` | owner | skeleton rows; error with retry; "No games yet" linking to import; "No games match …" for an empty search | R1 |
-| `/import` | Import | Paste or upload PGN, preview every game, choose which to keep | `POST /api/imports/preview/`, `POST /api/imports/{id}/commit/` | owner | busy buttons; inline errors with the server's message; invalid games shown but not selectable | R1 |
+| `/import` | Import | Paste or upload PGN, preview every game, choose which to keep | `POST /api/imports/preview/`, `POST /api/imports/{id}/commit/` | owner | busy buttons; inline errors by code, with a retry where it can help; invalid games shown but not selectable | R1 |
 | `/games/:gameId` | Analysis Studio | Run analysis, replay, investigate mistakes, explore, read coaching, share | game, analyses, report, probe and coach endpoints | owner | skeletons; error with retry for the game and the analysis list; an analysis launcher before the first run | R1 |
 | `/games/:gameId/video` | Video Studio | Configure, preview and render an MP4 of the game | game, analyses, `POST …/videos/plan/`, `…/videos/` | owner | skeletons; error with retry; "Analyse the game first" when no analysis has finished | R1 |
 | `/videos` | Video library | All renders: progress, playback, download, cancel, delete | `GET /api/videos/` | owner | skeletons; error with retry; "No videos yet" | R1 |
@@ -136,7 +136,8 @@ Error codes are the `error.code` values from the API contract.
 ### F-02 Import PGN (paste or upload)
 * **Story:** As a player, I want to paste a game or upload a `.pgn` file from any site so that I can
   analyse it.
-* **Steps:** `/import` → paste text or choose a file → **Preview**.
+* **Steps:** `/import` → paste text and press **Preview games**, or choose a file, or drop one anywhere on the page.
+  A sample game can be filled in while the text field is empty.
 * **API:** `POST /api/imports/preview/`, with JSON `pgn` or multipart `file`.
 * **Limits:**
   * 1 MB per upload (`PGN_MAX_UPLOAD_BYTES`);
@@ -144,7 +145,9 @@ Error codes are the `error.code` values from the API contract.
     more;
   * 600 plies analysed per game (`ANALYSIS_MAX_PLIES`).
 * **States:**
-  * busy;
+  * reading, with the file's name;
+  * a wrong file type, several files at once, or more than 1 MB: refused before anything is sent;
+  * a failure that is not about the PGN (network, server, rate limit): **Try again** sends the same file or text;
   * `invalid_input`, `file_too_large`, `unsupported_format`, `unreadable_file`, `empty_pgn` and
     `no_games_found`, each with a readable message;
   * per-game `issues` inside the preview: each has a stable code and a message in the interface's
@@ -161,7 +164,7 @@ Error codes are the `error.code` values from the API contract.
      validity, with the tag values the game will be stored with.
   2. All valid games start selected, except those already in the user's library, which carry an
      **In your library** badge and a link to the saved game.
-  3. The user adjusts the selection and presses **Import selected**. One game opens in the workspace;
+  3. The user adjusts the selection, one by one or with **Select all new games**, and presses **Import N games**. One game opens in the workspace;
      several open the library, with a notice of how many were added and how many were already there.
 * **API:** `POST /api/imports/{import_id}/commit/` with `indices`.
   * A user has each game once (ADR-0020). Committing an index again, importing the same game from another
@@ -172,7 +175,9 @@ Error codes are the `error.code` values from the API contract.
   * invalid games are shown with their issues but cannot be selected;
   * games already in the library start unselected; choosing one opens the saved game;
   * `empty_selection` and `invalid_selection`;
-  * `not_found` once the preview has expired (upload again).
+  * no importable game: a notice says so, and the way back is **Edit the text** or **Choose another file**;
+  * `not_found` once the preview has expired: **Read it again** sends the same PGN;
+  * the game is saved but its analysis could not start: a notice gives the reason.
 * **Scope:** R1. **Verified by:** Days 14–15.
 
 ### F-04 Game library and history

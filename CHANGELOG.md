@@ -6,6 +6,13 @@ No version has been released or tagged yet.
 ## [Unreleased]
 
 ### Added
+- Day 15: a PGN file can be dropped anywhere on the import page, also while pasting; before, a file that missed the
+  box made the browser leave the page. The page says which file it is reading.
+- Day 15: **Try again** after a connection or server failure, and **Read it again** when a preview has expired, both
+  without choosing the file again.
+- Day 15: **Select all new games** in the import preview, and a clear message when no game in a file can be
+  imported.
+
 - Day 14: each game is kept once per user. Importing a file again, or the same game from another file, opens
   the saved game instead of making a copy. The import preview marks such games **In your library**, leaves
   them unselected and links to them; after importing several games a notice says how many were added and how
@@ -71,6 +78,8 @@ No version has been released or tagged yet.
 - Day 02: licence texts next to the chess-piece SVGs; the font licence names all three bundled fonts.
 
 ### Changed
+- Day 15: the import preview is one list of rows instead of a card for each game, and marks only the games that need
+  attention.
 - Day 14: game details are stored in one form: an unknown event, site or round is empty rather than "?",
   dates are written `YYYY.MM.DD` with `??` for an unknown month or day (dates with dashes or slashes are read
   too), and an ECO code is kept only when it is a real one. Existing games are converted. The original tags
@@ -145,6 +154,9 @@ No version has been released or tagged yet.
   route for both anonymous access and another user's identifiers.
 
 ### Fixed
+- Day 15: on a phone, the button that imports the chosen games was hidden behind the tab bar.
+- Day 15: when a game was saved but its automatic analysis could not start, nothing said so.
+- Day 15: after the preview appeared, keyboard and screen-reader users were returned to the top of the page.
 - Day 14: a game's date came only from `Date` while its calendar date also used `UTCDate`, and `c41` or
   `Z99` were stored as opening codes.
 

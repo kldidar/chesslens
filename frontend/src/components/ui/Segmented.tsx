@@ -74,7 +74,7 @@ export function Segmented<T extends string>({
             title={option.description}
             onClick={() => onChange(option.value)}
             className={cn(
-              "inline-flex min-w-0 flex-1 flex-wrap items-center justify-center gap-x-1.5 rounded-sm py-0.5 text-center font-medium transition-colors disabled:opacity-40",
+              "inline-flex min-w-0 flex-auto flex-wrap items-center justify-center gap-x-1.5 rounded-sm py-0.5 text-center font-medium transition-colors disabled:opacity-40",
               size === "sm" ? "min-h-6 px-2 text-caption" : "min-h-7 px-2.5 text-label",
               checked
                 ? "bg-raised text-primary ring-1 ring-control ring-inset"
