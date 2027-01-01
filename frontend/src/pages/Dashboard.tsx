@@ -1,149 +1,188 @@
-import { ChevronLeft, ChevronRight, Search, Trash2, Upload } from "lucide-react";
-import { useDeferredValue, useState } from "react";
-import { Link } from "react-router";
-import { Badge } from "../components/ui/Badge";
-import { ButtonLink } from "../components/ui/Button";
-import { EmptyState, ErrorState, Skeleton } from "../components/ui/Feedback";
-import { Container } from "../components/ui/Layout";
+import { ChevronLeft, ChevronRight, ListFilter, Search, Upload } from "lucide-react";
+import { useEffect, useEffectEvent, useState } from "react";
+import { useSearchParams } from "react-router";
+import { GamesTable } from "../components/library/GamesTable";
+import { Button, ButtonLink, IconButton } from "../components/ui/Button";
+import { EmptyState, ErrorState, InlineError, Skeleton } from "../components/ui/Feedback";
+import { Container, PageHeader } from "../components/ui/Layout";
 import { useI18n } from "../i18n/context";
-import { useDeleteGame, useGames } from "../lib/queries";
-import { notify } from "../state/notifications";
-import type { GameSummary } from "../lib/types";
+import { ApiError } from "../lib/api";
+import { useGames } from "../lib/queries";
 
-function AnalysisBadge({ game }: { game: GameSummary }) {
-  const { t, fmt } = useI18n();
-  const run = game.latest_analysis;
-  if (!run) return <Badge>{t("library.notAnalysed")}</Badge>;
-  if (run.status === "completed") {
-    const side = game.user_color;
-    const acc = side ? run.summary?.[side].accuracy : null;
-    return (
-      <Badge>
-        {acc !== null && acc !== undefined
-          ? t("library.analysedAccuracy", { accuracy: fmt.percent(acc) })
-          : t("library.analysed")}
-      </Badge>
-    );
-  }
-  if (run.status === "running" || run.status === "queued") {
-    return (
-      <Badge tone="accent">
-        {run.status === "queued"
-          ? t("library.queued")
-          : t("library.analysing", { percent: fmt.percent(run.progress * 100, 0) })}
-      </Badge>
-    );
-  }
-  return <Badge tone={run.status === "failed" ? "critical" : "neutral"}>{t(`job.${run.status}`)}</Badge>;
-}
+/** The server's default page size (ADR-0012). */
+const PAGE_SIZE = 20;
+const RESULTS = ["1-0", "0-1", "1/2-1/2", "*"] as const;
+/** How long the typing pauses before the search runs. */
+const SEARCH_DELAY_MS = 250;
 
-function GameRow({ game }: { game: GameSummary }) {
-  const { t, fmt, errorText } = useI18n();
-  const del = useDeleteGame();
-  const date = fmt.pgnDate(game.date);
-  const players = { white: game.white, black: game.black };
-  return (
-    <li className="group relative">
-      <Link
-        to={`/games/${game.id}`}
-        className="panel flex flex-col gap-3 p-4 transition-colors hover:border-control hover:bg-raised sm:flex-row sm:items-center"
-      >
-        {/* On a phone the delete button sits at the top right, so the text keeps clear of it. */}
-        <div className="min-w-0 flex-1 pr-10 sm:pr-0">
-          <p className="truncate font-medium">
-            <span className={game.user_color === "white" ? "text-accent-ink" : undefined}>{game.white}</span>
-            {game.white_elo ? <span className="text-muted"> {game.white_elo}</span> : null}
-            <span className="text-muted"> {t("common.versus")} </span>
-            <span className={game.user_color === "black" ? "text-accent-ink" : undefined}>{game.black}</span>
-            {game.black_elo ? <span className="text-muted"> {game.black_elo}</span> : null}
-          </p>
-          <p className="mt-0.5 truncate text-body-ui text-muted">
-            {[
-              game.event && game.event !== "?" ? game.event : null,
-              date,
-              game.opening || game.eco || null,
-              t("library.moves", { count: Math.ceil(game.ply_count / 2) }),
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
-        </div>
-        <div className="flex items-center gap-3 sm:pr-10">
-          <span className="font-mono text-body-ui">{game.result}</span>
-          <AnalysisBadge game={game} />
-          <span className="hidden text-caption text-muted md:inline">{fmt.relative(game.created_at)}</span>
-        </div>
-      </Link>
-      <button
-        type="button"
-        aria-label={t("library.deleteGame", players)}
-        title={t("library.delete")}
-        disabled={del.isPending}
-        onClick={() => {
-          if (window.confirm(t("library.deleteConfirm", players)))
-            // The row leaves the list, so a notice confirms it (and is read out where focus was lost).
-            del.mutate(game.id, { onSuccess: () => notify("success", t("library.deleted", players)) });
-        }}
-        className="absolute top-4 right-3 grid h-8 w-8 place-items-center rounded-md text-muted opacity-60 transition hover:bg-critical/10 hover:text-q-ink-blunder group-hover:opacity-100 focus-visible:opacity-100 sm:top-1/2 sm:-translate-y-1/2"
-      >
-        <Trash2 size={15} aria-hidden />
-      </button>
-      {del.isError && <p className="mt-1 text-body-ui text-q-ink-blunder">{errorText(del.error)}</p>}
-    </li>
-  );
-}
-
+/**
+ * The library. The search, the filters and the page live in the address, so Back returns to the same list and a
+ * reload keeps it.
+ */
 export default function Dashboard() {
-  const { t } = useI18n();
-  const [query, setQuery] = useState("");
-  const [page, setPage] = useState(1);
-  const deferred = useDeferredValue(query);
-  const games = useGames(deferred, page);
-  const total = games.data?.count ?? 0;
+  const { t, fmt } = useI18n();
+  const [params, setParams] = useSearchParams();
+  const q = params.get("q") ?? "";
+  const result = params.get("result") ?? "";
+  const from = params.get("from") ?? "";
+  const to = params.get("to") ?? "";
+  const page = Math.max(1, Math.floor(Number(params.get("page"))) || 1);
+  const [text, setText] = useState(q);
+  // The field follows the address when something else changed it, such as the "Games" link in the bar.
+  const [lastQ, setLastQ] = useState(q);
+  const [sentQ, setSentQ] = useState(q);
+  if (q !== lastQ) {
+    setLastQ(q);
+    if (q !== sentQ) {
+      setSentQ(q);
+      setText(q);
+    }
+  }
+  const [showFilters, setShowFilters] = useState(false);
 
+  const backwards = from !== "" && to !== "" && from > to;
+  const games = useGames({ q, result, from, to, page }, !backwards);
+  const total = games.data?.count ?? 0;
+  const filterCount = [result, from, to].filter(Boolean).length;
+  const narrowed = q !== "" || filterCount > 0;
+  const pageGone = page > 1 && games.error instanceof ApiError && games.error.status === 404;
+
+  /** Changes part of the address; anything but the page itself starts again from the first page. */
+  function change(next: Record<string, string>) {
+    setParams(
+      (prev) => {
+        const merged = new URLSearchParams(prev);
+        merged.delete("page");
+        for (const [key, value] of Object.entries(next)) {
+          if (value) merged.set(key, value);
+          else merged.delete(key);
+        }
+        return merged;
+      },
+      { replace: true },
+    );
+  }
+
+  // Effect events, because a change made while the search waits (a filter) must not be undone by an old address.
+  const search = useEffectEvent(() => {
+    const next = text.trim();
+    if (next === q) return;
+    setSentQ(next);
+    change({ q: next });
+  });
+  useEffect(() => {
+    const id = window.setTimeout(() => search(), SEARCH_DELAY_MS);
+    return () => window.clearTimeout(id);
+  }, [text]);
+
+  // The last game of the last page was deleted, or the address is old.
+  const previousPage = useEffectEvent(() => change({ page: page > 2 ? String(page - 1) : "" }));
+  useEffect(() => {
+    if (pageGone) previousPage();
+  }, [pageGone, page]);
+
+  function clear() {
+    setText("");
+    setParams({}, { replace: true });
+  }
+
+  const empty = games.isSuccess && total === 0 && !narrowed;
   return (
     <Container className="py-8">
-      <div className="max-w-5xl">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="text-page-title">{t("library.title")}</h1>
-          </div>
-          <ButtonLink to="/import" variant="primary" icon={<Upload size={16} aria-hidden />}>
+      <PageHeader
+        title={t("library.title")}
+        count={total > 0 ? fmt.number(total) : undefined}
+        actions={
+          <ButtonLink
+            to="/import"
+            variant="primary"
+            className="max-sm:hidden" // on a phone the tab bar has it
+            icon={<Upload size={16} aria-hidden />}
+          >
             {t("library.import")}
           </ButtonLink>
-        </div>
+        }
+      />
 
-        <div className="relative mb-5">
-          <Search
-            size={16}
-            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted"
-            aria-hidden
-          />
-          <label htmlFor="game-search" className="sr-only">
-            {t("library.search")}
-          </label>
-          <input
-            id="game-search"
-            type="search"
-            className="input pl-10"
-            placeholder={t("library.searchPlaceholder")}
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setPage(1);
-            }}
-          />
-        </div>
+      {!empty && (
+        <search className="mt-5 flex flex-wrap items-end gap-3">
+          <div className="relative min-w-0 flex-1 sm:min-w-64">
+            <Search
+              size={16}
+              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted"
+              aria-hidden
+            />
+            <input
+              type="search"
+              aria-label={t("library.search")}
+              className="input pl-9"
+              placeholder={t("library.searchPlaceholder")}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+            />
+          </div>
+          <Button
+            className="sm:hidden"
+            icon={<ListFilter size={16} aria-hidden />}
+            aria-expanded={showFilters}
+            aria-controls="library-filters"
+            onClick={() => setShowFilters((shown) => !shown)}
+          >
+            {filterCount > 0 ? t("library.filtersCount", { count: filterCount }) : t("library.filters")}
+          </Button>
+          <div
+            id="library-filters"
+            className={
+              showFilters
+                ? "grid grid-cols-2 gap-3 max-sm:w-full sm:flex"
+                : "grid grid-cols-2 gap-3 max-sm:hidden sm:flex"
+            }
+          >
+            <label className="flex flex-col gap-1 text-caption text-secondary max-sm:col-span-2">
+              {t("library.col.result")}
+              <select
+                className="input appearance-auto pr-2"
+                value={result}
+                onChange={(e) => change({ result: e.target.value })}
+              >
+                <option value="">{t("library.anyResult")}</option>
+                {RESULTS.map((value) => (
+                  <option key={value} value={value}>
+                    {t(`library.result.${value}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex min-w-0 flex-col gap-1 text-caption text-secondary">
+              {t("library.from")}
+              <input type="date" className="input" value={from} onChange={(e) => change({ from: e.target.value })} />
+            </label>
+            <label className="flex min-w-0 flex-col gap-1 text-caption text-secondary">
+              {t("library.to")}
+              <input
+                type="date"
+                className="input"
+                value={to}
+                aria-invalid={backwards ? true : undefined}
+                aria-describedby={backwards ? "library-range-error" : undefined}
+                onChange={(e) => change({ to: e.target.value })}
+              />
+            </label>
+          </div>
+        </search>
+      )}
+      {backwards && <InlineError id="library-range-error">{t("library.rangeError")}</InlineError>}
 
-        {games.isPending ? (
-          <div className="space-y-3">
+      <div className="mt-5">
+        {backwards ? null : games.isPending || pageGone ? (
+          <div className="space-y-px" role="status" aria-label={t("common.loading")}>
             {[0, 1, 2].map((i) => (
-              <Skeleton key={i} className="h-[76px] rounded-lg" />
+              <Skeleton key={i} className="h-16" />
             ))}
           </div>
         ) : games.isError ? (
           <ErrorState error={games.error} title={t("library.loadError")} onRetry={() => void games.refetch()} />
-        ) : total === 0 && !deferred ? (
+        ) : empty ? (
           <EmptyState
             icon={<Upload size={24} aria-hidden />}
             title={t("library.empty.title")}
@@ -156,39 +195,37 @@ export default function Dashboard() {
             {t("library.empty.body")}
           </EmptyState>
         ) : total === 0 ? (
-          <p className="py-10 text-center text-muted">{t("library.noMatch", { query: deferred })}</p>
+          <EmptyState title={t("library.noMatch")} action={<Button onClick={clear}>{t("library.clear")}</Button>}>
+            {(from || to) && t("library.noMatchDates")}
+          </EmptyState>
         ) : (
           <>
-            <ul className="space-y-3" aria-label={t("library.list")}>
-              {games.data.results.map((g) => (
-                <GameRow key={g.id} game={g} />
-              ))}
-            </ul>
-            {(games.data.next || games.data.previous) && (
-              <nav className="mt-6 flex items-center justify-center gap-3" aria-label={t("library.pagination")}>
-                <button
-                  type="button"
-                  className="grid h-9 w-9 place-items-center rounded-md text-secondary hover:bg-raised disabled:opacity-30"
-                  disabled={!games.data.previous}
-                  onClick={() => setPage((p) => p - 1)}
-                  aria-label={t("library.previous")}
-                >
-                  <ChevronLeft size={18} aria-hidden />
-                </button>
-                <span className="text-body-ui text-muted">
-                  {t("library.page", { page, pages: Math.max(1, Math.ceil(total / 20)) })}
-                </span>
-                <button
-                  type="button"
-                  className="grid h-9 w-9 place-items-center rounded-md text-secondary hover:bg-raised disabled:opacity-30"
-                  disabled={!games.data.next}
-                  onClick={() => setPage((p) => p + 1)}
-                  aria-label={t("library.next")}
-                >
-                  <ChevronRight size={18} aria-hidden />
-                </button>
-              </nav>
-            )}
+            <GamesTable games={games.data.results} />
+            <nav className="mt-4 flex items-center gap-2" aria-label={t("library.pagination")}>
+              <p className="mr-auto text-label text-muted" aria-live="polite">
+                {t("library.range", {
+                  first: fmt.number((page - 1) * PAGE_SIZE + 1),
+                  last: fmt.number((page - 1) * PAGE_SIZE + games.data.results.length),
+                  total: fmt.number(total),
+                })}
+              </p>
+              {total > PAGE_SIZE && (
+                <>
+                  <IconButton
+                    label={t("library.previous")}
+                    icon={<ChevronLeft size={18} aria-hidden />}
+                    disabled={page === 1}
+                    onClick={() => change({ page: page > 2 ? String(page - 1) : "" })}
+                  />
+                  <IconButton
+                    label={t("library.next")}
+                    icon={<ChevronRight size={18} aria-hidden />}
+                    disabled={!games.data.next}
+                    onClick={() => change({ page: String(page + 1) })}
+                  />
+                </>
+              )}
+            </nav>
           </>
         )}
       </div>

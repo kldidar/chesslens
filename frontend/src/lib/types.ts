@@ -141,6 +141,8 @@ export interface GameMove {
 
 export interface GameSummary {
   id: string;
+  /** The owner's own name for the game, or "". Never shared. */
+  title: string;
   white: string;
   black: string;
   white_elo: number | null;

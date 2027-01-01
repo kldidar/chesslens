@@ -11,7 +11,7 @@ _Roadmap Day 08 · 2026-12-30. PostgreSQL 18 locally, in CI and in Docker. Writt
 |---|---|---|---|
 | `users_user` (User) | An account: email (stored in lower case), password hash, display name, the player names the user has on chess sites, coaching level, board theme | itself | — |
 | `games_pgnimport` (PgnImport) | The raw text of one upload or paste, kept between preview and commit | `owner` | upload; purged after 24 h if nothing was committed, after 7 days otherwise |
-| `games_game` (Game) | One game: header columns that are searched and shown, all headers as JSON, the game written out as PGN, the comment before the first move, the fingerprint that recognises it when imported again, the user's side | `owner` | game |
+| `games_game` (Game) | One game: the owner's own name for it, header columns that are searched and shown, all headers as JSON, the game written out as PGN, the comment before the first move, the fingerprint that recognises it when imported again, the user's side | `owner` | game |
 | `games_gamemove` (GameMove) | One half-move: SAN, UCI, the position after it, the clock, its comment and NAGs | via game | ply |
 | `chess_analysis_analysisrun` (AnalysisRun) | One analysis job: frozen engine settings, progress, summary, status | via game | analysis |
 | `chess_analysis_positionanalysis` (PositionAnalysis) | The engine's evaluation of one position (ply 0 is the start) | via run | ply + 1 |
@@ -53,6 +53,7 @@ erDiagram
         bigint owner_id FK "unique with fingerprint"
         uuid source_import_id FK "null"
         int source_index "null"
+        varchar title
         varchar white
         varchar black
         int white_elo "null"

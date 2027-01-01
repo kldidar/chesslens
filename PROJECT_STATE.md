@@ -1,8 +1,8 @@
 # ChessLens — Project State
 
-_Last updated: 2027-01-02 · after **Day 15** of the 54-day roadmap · `main` on GitHub at `fefef87`
-(Days 01–14 merged: PR #5 to #16). Day 15 is on `roadmap/day-15` and goes to GitHub as its own pull
-request._
+_Last updated: 2027-01-02 · after **Day 16** of the 54-day roadmap · `main` on GitHub at `fefef87`
+(Days 01–14 merged: PR #5 to #16). Day 15 is pull request #17, green and not merged yet. Day 16 is on
+`roadmap/day-16`, built on top of Day 15._
 
 This is the single current status source. The plan and per-day status are in
 [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md), the daily history is in [DAY_LOG.md](DAY_LOG.md), and
@@ -10,7 +10,9 @@ the starting point is recorded in [docs/audits/BASELINE_AUDIT.md](docs/audits/BA
 
 ## Current position
 
-* **Roadmap:** Days 01–15 are **DONE**. **Next: Day 16**, the game library and history.
+* **Roadmap:** Days 01–16 are **DONE**. **Next: Day 17**, the PGN end-to-end quality gate.
+* **Game library (Day 16):** ADR-0021. Search, filters and page live in the address. A partly known PGN date matches any
+  day it can stand for. `Game.title` is the owner's own name for a game and is never shared.
 * **Development tooling (2027-01-02):** the Claude Code plugins for this repository, when to use which, and what was
   left out are in `docs/TOOLING_REGISTRY.md`, `docs/TOOLING_USAGE_POLICY.md` and `docs/DEFERRED_TOOLING.md`.
 * **Import page (Day 15):** paste, choose or drop a file anywhere on the page; a failure that is not about the PGN
@@ -57,6 +59,7 @@ the starting point is recorded in [docs/audits/BASELINE_AUDIT.md](docs/audits/BA
 | Day | Result | Evidence |
 |---|---|---|
 | 01 | Baseline recorded: environment, structure, checks, UI, findings, gaps per day | `docs/audits/BASELINE_AUDIT.md`, `docs/audits/BASELINE_TEST_REPORT.md` |
+| 16 | The game library as the table of SCREEN_MAP §5: filters by result and date (a partly known date matches any day it can be), the search and filters in the address, errors found per row with accuracy when the side is known, Analyse from the list, a name of the owner's own (migration 0007), and a dialog before deleting. Backend tests 518 → 537; a new E2E spec. | ADR-0021, `backend/tests/test_game_library.py`, `frontend/src/components/library/`, `frontend/e2e/library.spec.ts` |
 | 15 | The import page made resilient. A file dropped anywhere is read, where one that missed the box used to make the browser leave the page; several files at once are refused by name of the rule. Try again and Read it again resend the same PGN. Select all new games; a notice when nothing is importable; the way back keeps the pasted text. Focus moves to the result and back. On phones the import bar sat behind the tab bar; it now clears it. A failed automatic analysis is reported in a notice. Frontend tests 1,921 → 1,952; a new E2E spec for unreadable files, a mixed file and the phone layout. | `frontend/src/pages/ImportPage.tsx`, `frontend/src/lib/useFileDrop.ts`, `frontend/e2e/import.spec.ts` |
 | 14 | Imported games stored once and reopened unchanged (ADR-0020). A fingerprint (starting FEN, UCI moves, players, event, site, round, date, result) unique per owner: the same file or game imported again returns the saved game, reported as `created: false` and marked `in_library` in the preview, where it starts unselected with a link (F-14-1); a lost race returns the first game; other users' games are never compared. Tags in one form, checked by the database (F-14-2). Comments, NAGs and the opening comment stored, returned to the owner, left out of share links (F-14-3); `pgn` written from the rows. Migrations 0004–0006 convert stored games, keeping older twins with no fingerprint. The account E2E spec waited for nothing after a lazy page link (F-14-5, fixed). Backend tests 477 → 518; frontend 1,908 → 1,921; both E2E specs passed, also on a fresh server. | ADR-0020, `backend/apps/games/normalise.py`, `backend/apps/games/services.py`, `backend/apps/games/migrations/0004`–`0006`, `backend/tests/test_game_persistence.py`, `docs/api/API_CONTRACT.md` §3.3, `docs/database/SCHEMA.md` |
 | 13 | The PGN parser rebuilt (ADR-0019). `split_games` delimits games itself, following comments, so a comment never closed spoils only its own game (F-13-1) and games are neither joined nor split (F-13-2). A python-chess visitor skips side lines unparsed, stops at 600 plies and 2,000 comments; worst 1 MB inputs went from up to 130 s to at most 0.2 s (F-13-4, R-22). 22 issue codes with values and translated messages (I18N-1, parser part; F-13-5): other variants refused by name, invalid FEN and illegal positions apart, null moves, unreadable tags, a file cut short, results contradicting the tag, the moves or the final position, side lines counted. Comments and annotation symbols read per move without other engines' evals; tags trimmed in the stored PGN (F-13-6). Seven fixture files, 37 games with hand-worked outcomes; an audit hook and a syntax-tree check prove no code runs. Tests reset the language around each test (it leaked from requests). Backend tests 421 → 477; E2E journey passed. | ADR-0019, `backend/apps/games/pgn.py`, `backend/tests/fixtures/pgn/`, `backend/tests/test_pgn_fixtures.py`, `docs/api/API_CONTRACT.md` §3.3 |
@@ -103,7 +106,7 @@ the starting point is recorded in [docs/audits/BASELINE_AUDIT.md](docs/audits/BA
 
 ## In progress
 
-Nothing. Day 15 is closed; Day 16 has not started.
+Nothing. Day 16 is closed; Day 17 has not started.
 
 ## Blocked / decisions needed from the owner
 
@@ -280,10 +283,10 @@ Full guide: [docs/development.md](docs/development.md).
 
 ## Next task
 
-**Day 16 — Game library and history.** Goal: manage stored games.
-* Tasks: paginated history, search and filter by player, date and result, game detail, rename and delete rules, empty
-  state and permission tests.
-* Known inputs: `GameViewSet` has text search (`q`), pagination and delete. There are no date or result filters. The
-  screen is a list of cards, while SCREEN_MAP §5 draws a table. Delete uses the browser's own confirmation.
-* Deliverables: game library screen and endpoints.
-* Acceptance: users see only their own games; pagination keeps a long history from loading at once.
+**Day 17 — PGN end-to-end quality gate.** Goal: prove the import workflow as a real user journey.
+* Tasks: a Playwright test for sign-in → upload or paste → choosing games → the saved game; backend regression games for
+  castling, en passant, promotion, checkmate, stalemate and invalid SAN.
+* Known inputs: `e2e/import.spec.ts` (Day 15) covers unreadable files, a mixed file and the phone layout;
+  `e2e/library.spec.ts` (Day 16) pastes three games and opens one. `tests/test_pgn_fixtures.py` holds 37 games with
+  hand-worked outcomes: check which of the listed cases they already cover before adding any.
+* Acceptance: the whole workflow passes against the real backend and database, with no mocked import endpoint.

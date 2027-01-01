@@ -53,6 +53,14 @@ msgstr "Укажите 'white' или 'black' либо уберите этот �
 msgid "Use 10, 25, 50 or all."
 msgstr "Укажите 10, 25, 50 или all."
 
+#: apps/games/serializers.py
+msgid "Send a title or a side to change."
+msgstr "Укажите название или сторону, которую нужно изменить."
+
+#: apps/games/serializers.py
+msgid "The end date is before the start date."
+msgstr "Конечная дата раньше начальной."
+
 #: apps/games/services.py
 msgid "There is no game with this number in the file."
 msgstr "В файле нет партии с таким номером."

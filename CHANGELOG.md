@@ -6,6 +6,10 @@ No version has been released or tagged yet.
 ## [Unreleased]
 
 ### Added
+- Day 16: the library filters games by result and date and keeps the search and filters in the address, so Back returns
+  to the same list. A game dated only "1858" is found by any range within that year.
+- Day 16: a game can be given a name that only its owner sees, and can be searched by it.
+- Day 16: an analysis can be started from the library, and each row shows the errors the last one found.
 - Day 15: a PGN file can be dropped anywhere on the import page, also while pasting; before, a file that missed the
   box made the browser leave the page. The page says which file it is reading.
 - Day 15: **Try again** after a connection or server failure, and **Read it again** when a preview has expired, both
@@ -78,6 +82,8 @@ No version has been released or tagged yet.
 - Day 02: licence texts next to the chess-piece SVGs; the font licence names all three bundled fonts.
 
 ### Changed
+- Day 16: the library is a table that folds on narrower screens, and deleting a game is confirmed in a dialog that says
+  what goes with it.
 - Day 15: the import preview is one list of rows instead of a card for each game, and marks only the games that need
   attention.
 - Day 14: game details are stored in one form: an unknown event, site or round is empty rather than "?",

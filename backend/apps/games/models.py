@@ -47,6 +47,8 @@ class Game(UUIDModel, TimeStampedModel):
     )
     source_index = models.PositiveIntegerField(null=True, blank=True)
 
+    # The owner's own name for the game, or "". Never shared; the PGN tags below stay as imported.
+    title = models.CharField(max_length=120, blank=True, default="")
     white = models.CharField(max_length=200)
     black = models.CharField(max_length=200)
     white_elo = models.PositiveIntegerField(null=True, blank=True)
