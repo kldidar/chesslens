@@ -7,6 +7,8 @@ What the parser guarantees:
 * **Legal moves only.** Every move is replayed on a python-chess board, so a stored game is legal.
 * **One game at a time.** The text is split into games before python-chess reads it. A comment that is never
   closed, or a game that starts without a blank line, cannot swallow or merge into its neighbour.
+* **Nothing skipped.** A word among the moves that cannot be read stops the game with an error. python-chess
+  would skip it, or read `Кf3` (a knight, in Russian letters) as the pawn move `f3`.
 * **Bounded work.** python-chess reads at most ``max_plies`` main-line moves and ``MAX_COMMENTS`` comments
   of a game and never parses side lines, so a 1 MB file costs about as much as one long game, whatever it
   contains.
@@ -46,7 +48,15 @@ _TAG_NAMES = re.compile(r'\[([A-Za-z0-9][A-Za-z0-9_+#=:-]*)\s+"')
 # Complete tags, then whatever follows them on the line.
 _TAGS_THEN_REST = re.compile(r'((?:\s*\[[A-Za-z0-9][A-Za-z0-9_+#=:-]*\s+"(?:[^"\\]|\\.)*"\s*\])+)(.*)')
 _MOVETEXT_TOKEN = re.compile(r"[{};]|[^\s{};]+")
-_SAN_IN_ERROR = re.compile(r"san: '([^']{0,40})'")
+# What python-chess looks for in the moves: a comment, the brackets of a side line, and a move. It searches for
+# these and passes over everything between them, so `_unread_word` has to look at what it passed over.
+_MAIN_LINE_TOKEN = re.compile(r"\{[^}]*\}?|;[^\n]*|[()]|[^\s{}();]+")
+_MOVE = re.compile(
+    r"[PNBRQK]?[a-h]?[1-8]?[-x]?[a-h][1-8](?:=?[nbrqkNBRQK])?|[PNBRQK]?@[a-h][1-8]|O-O(?:-O)?|0-0(?:-0)?|--|Z0|0000|@@@@"
+)
+_EN_PASSANT_NOTE = re.compile(r"e\.?p\.?")
+# The start of a move at the very end of the text: the file was cut short there.
+_CUT_OFF_MOVE = re.compile(r"[PNBRQK]?[a-h]?[1-8]?x?|O(?:-(?:O-?)?)?")
 # `[%clk 0:05:00]`, `[%eval 0.3]`, `[%cal Ge2e4]`: instructions for programs, not words for people. Clocks are
 # read separately; evaluations by other engines are never imported as ChessLens results.
 _COMMENT_COMMAND = re.compile(r"\[%[^\]]*\]")
@@ -63,7 +73,9 @@ _ISSUES: dict[str, tuple[Severity, str]] = {
     "ambiguous_move": (
         "error", gettext_noop("Move {move} '{san}' is ambiguous: more than one piece can make that move.")
     ),
-    "invalid_notation": ("error", gettext_noop("Move {move} '{san}' is not valid move notation.")),
+    "invalid_notation": (
+        "error", gettext_noop("Move {move} '{san}' is not valid notation. PGN names the pieces K, Q, R, B and N.")
+    ),
     "null_move": ("error", gettext_noop("Move {move} is a null move, which a played game cannot contain.")),
     "unreadable_moves": ("error", gettext_noop("The moves cannot be read near move {move}.")),
     "unclosed_comment": (
@@ -311,6 +323,7 @@ class _GameReader(chess.pgn.GameBuilder[chess.pgn.Game]):
         self.tags_read: set[str] = set()
         self.comments = 0
         self.comments_dropped = False
+        self.last_san = ""
 
     def visit_header(self, tagname: str, tagvalue: str) -> None:
         self.tags_read.add(tagname)
@@ -327,6 +340,7 @@ class _GameReader(chess.pgn.GameBuilder[chess.pgn.Game]):
         if self.plies >= self.max_plies:
             self.over_limit = True
             return chess.pgn.SKIP
+        self.last_san = san
         return None
 
     def visit_move(self, board: chess.Board, move: chess.Move) -> None:
@@ -351,6 +365,41 @@ class _GameReader(chess.pgn.GameBuilder[chess.pgn.Game]):
 def _read_game(raw: RawGame, max_plies: int) -> tuple[chess.pgn.Game | None, _GameReader]:
     reader = _GameReader(max_plies)
     return chess.pgn.read_game(io.StringIO(raw.text()), Visitor=lambda: reader), reader
+
+
+def _unread_word(movetext: str, max_plies: int) -> tuple[int, str] | None:
+    """The first main-line word that python-chess would skip, wholly or in part, and the number of moves before it.
+
+    Letters and chess figurines carry meaning; stray punctuation, digits and `e.p.` do not and are let through. So
+    are words after the result ("1-0 on time") and a move cut off at the end of the text, unless a move would be
+    read out of them.
+    """
+    moves = depth = 0
+    ended = False
+    for match in _MAIN_LINE_TOKEN.finditer(movetext):
+        word = match[0]
+        if word[0] in "{;":
+            continue
+        if word == "(":
+            depth += 1 if moves else 0  # like python-chess, which opens no side line before the first move
+        elif word == ")":
+            depth = max(0, depth - 1)
+        elif depth == 0:
+            rest, found = _MOVE.subn(" ", word)
+            rest = _EN_PASSANT_NOTE.sub("", rest)
+            has_letters = any(ch.isalpha() or "♔" <= ch <= "♟" for ch in rest)
+            # The cut-off check copies the rest of the text. It comes last, so it runs at most once for a game.
+            if has_letters and (found or not (ended or _is_cut_off(movetext, match))):
+                return moves, word
+            ended = ended or word in VALID_RESULTS
+            moves += found
+            if moves > max_plies:
+                return None
+    return None
+
+
+def _is_cut_off(movetext: str, word: re.Match[str]) -> bool:
+    return _CUT_OFF_MOVE.fullmatch(word[0]) is not None and not movetext[word.end() :].strip()
 
 
 def _looks_like_game(game: chess.pgn.Game) -> bool:
@@ -388,9 +437,7 @@ def _move_label(board: chess.Board) -> str:
     return f"{board.fullmove_number}{'.' if board.turn == chess.WHITE else '...'}"
 
 
-def _error_issue(error: Exception, board: chess.Board, ply: int) -> ParseIssue:
-    token = _SAN_IN_ERROR.search(str(error))
-    san = token[1] if token else ""
+def _error_issue(error: Exception, board: chess.Board, ply: int, san: str) -> ParseIssue:
     move = _move_label(board)
     if isinstance(error, chess.AmbiguousMoveError):
         return _issue("ambiguous_move", ply, move=move, san=san)
@@ -427,7 +474,10 @@ def _convert(game: chess.pgn.Game, reader: _GameReader, raw: RawGame, *, index: 
 
     parsed = ParsedGame(index=index, headers=headers, initial_fen=board.fen())
     parsed.comment, comment_shortened = _comment(game.comments)
+    unread = _unread_word("\n".join(raw.movetext_lines), reader.max_plies)
     for ply, node in enumerate(game.mainline(), start=1):
+        if unread is not None and ply > unread[0]:
+            break  # what python-chess read after a word it skipped is not the game that was played
         move = node.move
         if not move:
             issues.append(_issue("null_move", ply, move=_move_label(board)))
@@ -443,7 +493,10 @@ def _convert(game: chess.pgn.Game, reader: _GameReader, raw: RawGame, *, index: 
         parsed.moves.append(ParsedMove(ply, san, move.uci(), board.fen(), node.clock(), comment, nags))
 
     next_ply = len(parsed.moves) + 1
-    issues.extend(_error_issue(error, board, next_ply) for error in game.errors)
+    if unread is not None and len(parsed.moves) == unread[0] and not any(i.severity == "error" for i in issues):
+        issues.append(_issue("invalid_notation", next_ply, move=_move_label(board), san=unread[1][:20]))
+    else:
+        issues.extend(_error_issue(error, board, next_ply, reader.last_san) for error in game.errors)
     if raw.unclosed_comment:
         issues.append(_issue("unclosed_comment", next_ply, move=_move_label(board)))
     if reader.over_limit:

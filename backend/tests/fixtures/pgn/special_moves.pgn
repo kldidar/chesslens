@@ -1,0 +1,56 @@
+[Event "Special moves"]
+[White "Castler"]
+[Black "Both sides"]
+[Result "*"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. O-O d6 5. d3 Bg4 6. Nc3 Qd7 7. a3 O-O-O *
+
+[Event "Special moves"]
+[White "Passer"]
+[Black "En passant"]
+[Result "*"]
+
+1. a3 e5 2. h3 e4 3. d4 exd3 e.p. *
+
+[Event "Special moves"]
+[White "Promoter"]
+[Black "New queen"]
+[Result "*"]
+
+1. h4 g5 2. hxg5 h6 3. gxh6 a6 4. h7 a5 5. hxg8=Q *
+
+[Event "Special moves"]
+[White "Fool"]
+[Black "Mates"]
+[Result "0-1"]
+
+1. f3 e5 2. g4 Qh4# 0-1
+
+[Event "Special moves"]
+[White "Loyd"]
+[Black "Stalemated"]
+[Result "1/2-1/2"]
+
+1. e3 a5 2. Qh5 Ra6 3. Qxa5 h5 4. h4 Rah6 5. Qxc7 f6 6. Qxd7+ Kf7 7. Qxb7 Qd3
+8. Qxb8 Qh7 9. Qxc8 Kg6 10. Qe6 1/2-1/2
+
+[Event "Special moves"]
+[White "Blocked"]
+[Black "Castling"]
+[Result "*"]
+
+1. e4 e5 2. O-O *
+
+[Event "Special moves"]
+[White "Late"]
+[Black "En passant"]
+[Result "*"]
+
+1. e4 a6 2. e5 d5 3. a3 a5 4. exd6 *
+
+[Event "Special moves"]
+[White "Unnamed"]
+[Black "Promotion"]
+[Result "*"]
+
+1. h4 g5 2. hxg5 h6 3. gxh6 a6 4. h7 a5 5. hxg8 *

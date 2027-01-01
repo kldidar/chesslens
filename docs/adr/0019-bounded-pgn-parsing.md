@@ -62,13 +62,23 @@ malformed and oversized input showed where it fell short:
    test parses every fixture, including one whose tags and comments imitate shell, Python, SQL, template and
    HTML injection, while an audit hook (PEP 578) watches for `exec`, `compile`, `import`, `open`, process,
    socket and file events, and requires none.
-7. **Fixtures with expected outcomes.** `backend/tests/fixtures/pgn/` holds seven files (37 games): annotated,
+7. **Fixtures with expected outcomes.** `backend/tests/fixtures/pgn/` holds seven files (37 games; nine files and 55 games since Day 17): annotated,
    several games, incomplete, malformed, other variants, contradictory results and hostile content. Every
    game's outcome (validity, plies, result, final position, issues with their plies and parameters) was
    worked out by hand and is written in `tests/test_pgn_fixtures.py`. The games are public domain (Morphy's
    Opera Game, Loyd's stalemate, the fool's and scholar's mates) or written for the tests.
 
+8. **Nothing is skipped (2027-01-02, Day 17).** python-chess searches the moves for what looks like a move and passes
+   over the rest without an error. `Кf3` and `Sf3`, a knight in Russian and German letters, `♘f3` and `nf3` were read as
+   the pawn move `f3`, and the resulting game, legal and wrong, was saved as valid. The parser now looks at the main
+   line's words itself: one that holds a letter or a chess figurine python-chess did not read as part of a move stops
+   the game with `invalid_notation`. Three things are let through: `e.p.`, words after the result, and a move cut off at
+   the very end of the text, which `missing_termination` already reports.
+
 ## Rejected alternatives
+* **Reading other languages' piece letters.** The same letter can mean different pieces: `R` is a rook in
+  English and a king in French. It needs a choice of
+  language by the person importing, and is a feature to decide on, not a guess for the parser to make.
 * **A PGN grammar of our own.** python-chess is the rules authority and reads SAN correctly; the problems were
   in how games were delimited and how much work was allowed, which a splitter and a visitor fix.
 * **Rejecting a file with any malformed game.** A 40-game export with one broken game would lose 39 good
@@ -94,6 +104,9 @@ malformed and oversized input showed where it fell short:
 * Tests reset the active language before and after each test (`conftest.py`). Django's `LocaleMiddleware`
   leaves a request's language active in the test's thread, so a test that sent `Accept-Language: ru` turned
   later tests' messages Russian.
+* Since Day 17 a game with loose words among its moves ("Black resigns") is refused, where they used to be dropped.
+  PGN puts such words in braces, and the message names the word. Games imported before then are not checked again: the
+  uploaded text is not kept, so a game misread earlier cannot be told from a real one.
 * `split_games` assumes that a line holding only complete tags, inside a comment, is the start of a new
   game. A comment that quotes PGN tags on lines of their own would be cut there; no real export does that.
 * The python-chess behaviour this relies on (visitor hooks, SKIP, how comments are stored) is covered by the

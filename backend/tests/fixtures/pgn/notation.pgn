@@ -1,0 +1,60 @@
+[Event "Notation"]
+[White "Russian letters"]
+[Result "*"]
+
+1. e4 e5 2. Кf3 Кc6 3. Сc4 *
+
+[Event "Notation"]
+[White "German letters"]
+[Result "*"]
+
+1. e4 e5 2. Sf3 Sc6 *
+
+[Event "Notation"]
+[White "Figurines"]
+[Result "*"]
+
+1. e4 e5 2. ♘f3 ♞c6 *
+
+[Event "Notation"]
+[White "Small letter"]
+[Result "*"]
+
+1. e4 e5 2. nf3 Nc6 *
+
+[Event "Notation"]
+[White "No such square"]
+[Result "*"]
+
+1. e4 e5 2. Nf9 Nc6 *
+
+[Event "Notation"]
+[White "Loose words"]
+[Result "1-0"]
+
+1. e4 e5 2. Nf3 Black resigns 1-0
+
+[Event "Notation"]
+[White "Illegal first"]
+[Result "*"]
+
+1. e4 e5 2. Ke3 Кf6 *
+
+[Event "Notation"]
+[White "Long notation"]
+[Result "*"]
+
+1. e4 e5 2. e2e4 *
+
+[Event "Notation"]
+[White "Move after the result"]
+[Result "1-0"]
+
+1. e4 e5 1-0 on time Кf3
+
+[Event "Notation"]
+[White "Words where they belong"]
+[Result "1-0"]
+
+1.e4! {Кf3 is next} e5 (1... Кf6 2. Sc3) 2.Ng1-f3 $14 Nc6 ; Сc4 later
+3.Pd4 exd4 1-0
