@@ -6,6 +6,76 @@ A commit cannot contain its own hash, so each day's hash is recorded at the top 
 
 ---
 
+## Day 15 — Import experience
+
+* **Date:** 2027-01-02
+* **Status:** DONE
+* **Previous day's commits:** Day 14 = `4c4e1cc`, `9400a1e`, `d4fe9ab`, merged with PR #16 as `fefef87`.
+* **Commits:**
+  * `day-15: feat(import): build PGN import experience`;
+  * `day-15: docs(tooling): record development tools and close the day`.
+
+### Objective
+Make import intuitive and resilient: drag and drop, paste, progress, preview, choice of games, validation errors,
+retry, a sample game, clear limits and accessible controls. Acceptance: a real PGN can be imported through the
+interface, and an invalid file gives a helpful error without a page crash.
+
+### Starting point
+Paste, upload, preview, selection and the sample existed. The page was first used in a real browser at 1440 and
+390 px, which found F-15-1 to F-15-8.
+
+### What changed
+* **Dropping a file** (`lib/useFileDrop.ts`): the whole page takes it, also while pasting. Several files at once are
+  refused with a reason. During a preview a dropped file is ignored, without leaving the page. Dragged text still
+  works as usual.
+* **Retry:** network, server, token and rate-limit failures offer **Try again** with the same file or text. Errors
+  about the PGN itself do not, because the answer would be the same. An expired preview offers **Read it again**.
+* **Progress:** a status line names the file being read. There is no percentage: nothing measures one.
+* **Preview** (`components/import/PreviewRow.tsx`): one panel of rows instead of a card for each game; only games
+  that need attention have a badge; refused games keep full contrast. **Select all new games** has three states.
+  A file without an importable game says so.
+* **The way back** is named after the source, **Edit the text** or **Choose another file**, and keeps the text. The
+  sample is offered only while the field is empty, so it cannot replace a pasted game.
+* **Focus** goes to the result's heading, and back to the field or button. The error and the limits are tied to
+  their control.
+* **The import bar** sits above what the shell fixes at the bottom edge (`--shell-bottom`).
+* `Checkbox` has an `indeterminate` state. `Segmented` sizes each segment to its label, because equal widths wrapped
+  "Upload file" on a wide screen.
+* **Development tooling**, asked for by the owner: five plugins installed for this repository only, with a registry, a
+  usage policy and a list of deferred tools. HyperFrames could not be downloaded.
+
+### Checks run (results)
+| Check | Result |
+|---|---|
+| `scripts/check.sh frontend` | 8 of 8 pass in 36 s; **1,952 vitest** (1,921 before). The 13 new page tests were run first against the old page and all failed |
+| Backend | pytest **518 passed**; no backend code changed. uv.lock, ruff, mypy, migrations, bandit and the licence gate passed before the day's changes |
+| `pip-audit` gate | Passed on a later attempt; pypi.org had timed out three times |
+| E2E | `import.spec.ts` (2 tests), `journey.spec.ts` and `account.spec.ts` pass against `scripts/dev.sh` and Stockfish 17.1 |
+| By eye | Form, error and preview at 320, 390, 834 and 1440 px, in English and Russian, Graphite and Paper: no sideways scrolling |
+
+### Acceptance
+* **A real PGN through the interface:** the journey imports the Opera Game and analyses it; `import.spec.ts` imports
+  the good games of a mixed file.
+* **Invalid files give helpful errors without a crash:** a wrong type, a binary file, an empty file, text without a
+  game, a file over 1 MB and an illegal move each show their reason, and the test fails on any page error.
+
+### Findings during the day
+* F-15-1: on a phone the import button was behind the tab bar.
+* F-15-2: a file dropped outside the box made the browser open it and leave the page.
+* F-15-3: "Upload file" wrapped onto two lines at 1440 px.
+* F-15-4: if the automatic analysis could not start, its error was set on a page that was already closing.
+* F-15-5: after the preview the focus fell to the top of the page.
+* F-15-6: after a network failure the file had to be chosen again.
+* F-15-7: there was no way to select or clear 50 games at once.
+* F-15-8: of several dropped files, the first was taken and the others ignored without a word.
+* F-15-9 (open): the limits named on the page are the server's defaults, not its settings.
+
+### Remaining
+* Day 17 extends the import E2E with the regression games (castling, promotion, mate and others).
+* Day 16: the game library.
+
+---
+
 ## Day 14 — Game persistence and import API
 
 * **Date:** 2026-12-31

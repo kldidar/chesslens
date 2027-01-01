@@ -60,7 +60,7 @@ it the studio bar's back button replaces them.
 | `/` | Landing | Persuade | Public | Yes | Day 11 (shell), Day 49 (polish) |
 | `/register`, `/login` | Auth | Operate | Public, one column (440 px) | No: a form in the public shell | Day 07 |
 | `/dashboard` | Game library | Operate | Shell + content | Yes | Day 16 |
-| `/import` | Import | Operate | Shell + content: paste or upload, then a preview table like the library's | No | Days 14–15 |
+| `/import` | Import | Operate | Shell + content: paste or upload, then one panel of games with a checkbox each; the import bar stays above the tab bar | No | Days 14–15 |
 | `/games/:id` | Analysis Studio | Operate | Studio | Yes (replay and critical blunder) | Days 27–36 |
 | `/games/:id/video` | Video Studio | Operate | Studio: preview in the board's place, settings in the rail | No | Days 44–46 |
 | `/videos` | Video library | Operate | Shell + content, a table | No | Days 47–48 |

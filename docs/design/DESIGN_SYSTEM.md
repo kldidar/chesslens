@@ -172,12 +172,12 @@ accessible name and the tooltip.
 
 | Component | Behaviour |
 |---|---|
-| `Field` + `TextInput`, `TextArea`, `Select`, `Checkbox` | The label is a real `<label>`; the hint and the error are tied to the control with `aria-describedby`. An error replaces the hint, sets `aria-invalid` and shows an icon with the text |
+| `Field` + `TextInput`, `TextArea`, `Select`, `Checkbox` | The label is a real `<label>`; the hint and the error are tied to the control with `aria-describedby`. An error replaces the hint, sets `aria-invalid` and shows an icon with the text. `Checkbox` takes `indeterminate` for "some of them" |
 | `Menu` | WAI-ARIA menu button. ArrowDown or ArrowUp opens on the first or last item; arrows, Home and End move, skipping disabled items; Escape closes and returns focus; Tab or a click outside closes. Items with `checked` are radio items (`menuitemradio`, a check mark); items with the same `group` form a labelled group between separators; a `header` (the account's name and email) becomes the menu's description |
 | `Breadcrumbs` | Where a page two levels deep sits (Games › a game › Video studio), from 640 px. The last crumb is the page: not a link, `aria-current="page"`, cut with an ellipsis with the full text as a tooltip |
 | `Tooltip` | Shows after 300 ms on hover and at once on keyboard focus; Escape hides it; the pointer can move onto it. It describes its trigger, except an icon button, whose name it already is |
 | `Tabs` | WAI-ARIA tabs with automatic activation: one tab in the Tab order, arrows, Home and End select. The panel is labelled by its tab |
-| `Segmented` | A radio group for two to four short options, with roving focus. It never grows past its container: a label that does not fit wraps inside its segment, and the segments keep one height |
+| `Segmented` | A radio group for two to four short options, with roving focus. Each segment is as wide as its label. It never grows past its container: a label that does not fit wraps inside its segment, and the segments keep one height |
 | `Dialog` | The native `<dialog>` opened with `showModal()`: the page behind is inert, Escape and a click on the backdrop close it, and focus returns to the opener |
 | `Badge` | Tones: `neutral` for settled states (analysed, ready, the source of a text); `accent` for something live or an engine fact; `warning` for critical or swing moments; `critical` for failures and invalid input |
 | `QualityMark`, `QualitySymbol`, `ClassificationBadge` | A move class as a square mark, its notation symbol in its ink, or both with the word |
