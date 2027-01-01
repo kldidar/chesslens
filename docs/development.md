@@ -68,6 +68,38 @@ The backend checks need PostgreSQL, Redis and Stockfish. CI also builds the Dock
 stack (below). The end-to-end tests are separate: `cd frontend && npm run e2e` against a running app (see
 `frontend/playwright.config.ts`).
 
+## Commits and pull requests
+
+The owner set these rules on 2027-01-02. They hold for every roadmap day, branch and pull request.
+
+**How many.** One or two commits for a roadmap day, three at most. A fourth needs the owner's explicit approval first,
+with the reason. Corrections after a push, such as a CI fix, count too, so the checks run before the push.
+
+**What a commit is.** One finished unit of work that can be understood by itself: the code, its tests, the documentation
+and the configuration it needs. Tests, formatting, documentation and small corrections do not get commits of their own
+when they belong to the same work. Nothing unfinished or failing is committed.
+
+A second or third commit is for a separate piece of work: a substantial security or integration change, or an
+independent follow-up. Work is not split to make more commits.
+
+**Order of work**
+1. Understand the task and its acceptance criteria.
+2. Build the whole unit, with its tests.
+3. Run the backend, frontend and end-to-end checks that apply.
+4. Read the complete diff (`git diff`, and `git status` for new files) and fix what it shows.
+5. Commit once, staging files by name.
+
+**Subject line.** `day-NN: type(scope): summary`, with a Conventional Commit type and a summary of what was achieved:
+`day-16: feat(games): add searchable game library`. Not `fix`, `update`, `small changes`, `final fix` or `working`.
+
+**History.** What has been pushed is never rewritten or force-pushed, and commits and branches are not deleted. A local
+commit that has not been pushed may be amended.
+
+**Pull requests.** One per day, from `roadmap/day-NN` to `main`. It is merged only when the owner has approved that pull
+request and CI is green, with a merge commit: `git log --first-parent main` then shows one line per day, and a branch
+built on another keeps merging cleanly. Squashing is for a branch whose own commits are not worth keeping, and never
+for one that another open branch is built on: the squashed copy conflicts with the originals.
+
 ## PostgreSQL and Redis
 
 ```bash

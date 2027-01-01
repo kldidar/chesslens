@@ -10,8 +10,13 @@ Read these first, in order: `PROJECT_STATE.md` (current position and next task),
   `DAY_LOG.md` and `CHANGELOG.md`.
 * Write an ADR in `docs/adr/NNNN-*.md` for each significant decision. Numbering continues from the
   highest existing number.
-* Commits: `day-NN: type(scope): summary`. Stage explicit files. No empty commits and no history
-  rewrites.
+* **Commits: 1 or 2 per roadmap day, never more than 3** without the owner's explicit approval (owner, 2027-01-02;
+  rules in `docs/development.md`, "Commits and pull requests"). A commit is one finished unit: code, its tests, docs
+  and configuration together, made after every relevant check has passed and the whole diff has been read. Never one
+  per file, step, test, formatting pass or small correction. If a day needs a fourth, stop and say why.
+* Commit subjects: `day-NN: type(scope): summary`, naming what was achieved. Stage explicit files. No empty commits, no
+  force-push, no rewriting of pushed history, no deleting of commits or branches.
+* Open a pull request for each day. Merge one only when the owner has approved that pull request.
 * Never commit `.env`, keys, private PGNs, generated videos or engine binaries.
 * Never weaken a test, a lint rule or a CI gate to get a green build.
 * A new check goes into `scripts/check.sh`, never straight into the CI workflow
