@@ -40,7 +40,7 @@ the existing code already covers. It is a starting point, not a verdict:
 | 14 | Game persistence and import API | **DONE** | — | ADR-0020. Each game once per user: a fingerprint of the starting position, moves and identifying tags, unique per owner, so a file imported again returns the saved games (`results[].created`) and the preview marks them `in_library` (F-14-1); a lost race returns the first game. Tags in one form (`normalise.game_tags`: "unknown" as `""`, `YYYY.MM.DD` dates, valid ECO only; F-14-2), checked by the database. Comments and NAGs stored with the moves, private to the owner (F-14-3); `pgn` written from the stored rows. Migrations 0004–0006 convert existing games without deleting any. Import page: "In your library" badge and notices. Account E2E race fixed (F-14-5). Backend tests 477 → 518; frontend 1,908 → 1,921 |
 | 15 | Import experience | **DONE** | E | A file dropped anywhere on the page is read, one at a time (F-15-2); the file being read is named; Try again and Read it again resend the same PGN (F-15-6); select all new games; a notice when nothing is importable; focus follows the result (F-15-5); the import bar clears the phone's tab bar (F-15-1); a failed automatic analysis is reported (F-15-4). One panel of rows instead of cards. New `e2e/import.spec.ts`. Frontend tests 1,921 → 1,952. Also: development tooling registry and policy |
 | 16 | Game library and history | **DONE** | P | ADR-0021. Filters by result and date, where a partly known date matches any day it can be; search also by the game's own name; the address keeps them all. `Game.title` (migration 0007) is the rename rule: the PGN tags and fingerprint stay. The table of SCREEN_MAP §5 at every width, errors per row, Analyse from the list, a dialog before deleting. Rename did not exist before, contrary to the audit. Backend tests 518 → 537. New `e2e/library.spec.ts` |
-| 17 | PGN end-to-end quality gate | TODO | P | No E2E for upload or multi-game selection |
+| 17 | PGN end-to-end quality gate | **DONE** | P | F-17-1: a move python-chess could not read was skipped or misread (`Кf3` became the pawn move `f3`) and the wrong game was saved; now `invalid_notation` (ADR-0019, updated). Castling, en passant, promotion, checkmate, stalemate and invalid moves are followed from the upload to the saved game in `tests/test_import_regressions.py`. E2E: sign in, upload, choose games, open them, import the file again. Backend tests 537 → 547 |
 | 18 | Stockfish integration decision and engine runner | TODO | P | Runner exists; no runtime ADR; engine versions 15.1, 16 and 17.1 across environments |
 | 19 | UCI protocol and bounded execution | TODO | E | |
 | 20 | Evaluation normalization | TODO | E | |
@@ -101,7 +101,8 @@ the existing code already covers. It is a starting point, not a verdict:
   | ADR-002 licensing and distribution | ADR-0008 |
   | ADR-004 video rendering engine | ADR-0004 |
 * **Commits.** Every day's commits use the convention `day-NN: type(scope): summary`, for example
-  `day-01: chore: audit repository and record baseline`.
+  `day-01: chore: audit repository and record baseline`. A day has one or two commits, three at most
+  (owner, 2027-01-02; `docs/development.md`, "Commits and pull requests").
 
 ---
 
@@ -273,13 +274,13 @@ At the end of every day:
 9. Run all relevant tests, formatting, linting, type checks and build checks.
 10. Inspect the diff and check for secrets, accidental files and unrelated edits.
 11. Update PROJECT_STATE.md, DAY_LOG.md, CHANGELOG.md when appropriate and the roadmap checkboxes.
-12. Commit only the completed, tested increment.
+12. Commit only the completed, tested increment, as one commit where possible and three at most for the day.
 13. Verify the commit with git status --short and git log -1 --oneline.
 14. Report the commit hash, files changed, tests run, known gaps and next day.
 
 ### Commit convention
 
-Use one or more small commits per day where that creates clear, reviewable units. Include the day number in every project implementation commit:
+Make one or two commits per day, and never more than three without the owner's explicit approval. Each is a finished unit with its code, tests and documentation; the full rules are in `docs/development.md`, "Commits and pull requests". Include the day number in every project implementation commit:
 
 - day-01: chore: audit repository and record baseline
 - day-02: docs: define architecture and licensing decisions

@@ -80,6 +80,32 @@ EXPECTED: dict[str, list[Outcome]] = {
         ("Bare", True, 1, "1-0", "insufficient_material", [("draw_result", None, {"result": "1-0"})]),
         ("Repeat", True, 8, "1/2-1/2", "threefold_repetition", []),
     ],
+    "special_moves.pgn": [
+        ("Castler", True, 14, "*", "ongoing", [("no_result", None, {})]),
+        ("Passer", True, 6, "*", "ongoing", [("no_result", None, {})]),
+        ("Promoter", True, 9, "*", "ongoing", [("no_result", None, {})]),
+        ("Fool", True, 4, "0-1", "checkmate", []),
+        ("Loyd", True, 19, "1/2-1/2", "stalemate", []),
+        ("Blocked", False, 2, "*", "ongoing", [("illegal_move", 3, {"move": "2.", "san": "O-O"})]),
+        ("Late", False, 6, "*", "ongoing", [("illegal_move", 7, {"move": "4.", "san": "exd6"})]),
+        ("Unnamed", False, 8, "*", "ongoing", [("illegal_move", 9, {"move": "5.", "san": "hxg8"})]),
+    ],
+    # python-chess passes over what it cannot read: "Кf3" came back as the pawn move f3 (F-17-1).
+    "notation.pgn": [
+        ("Russian letters", False, 2, "*", "ongoing", [("invalid_notation", 3, {"move": "2.", "san": "Кf3"})]),
+        ("German letters", False, 2, "*", "ongoing", [("invalid_notation", 3, {"move": "2.", "san": "Sf3"})]),
+        ("Figurines", False, 2, "*", "ongoing", [("invalid_notation", 3, {"move": "2.", "san": "♘f3"})]),
+        ("Small letter", False, 2, "*", "ongoing", [("invalid_notation", 3, {"move": "2.", "san": "nf3"})]),
+        ("No such square", False, 2, "*", "ongoing", [("invalid_notation", 3, {"move": "2.", "san": "Nf9"})]),
+        ("Loose words", False, 3, "1-0", "ongoing", [("invalid_notation", 4, {"move": "2...", "san": "Black"})]),
+        ("Illegal first", False, 2, "*", "ongoing", [("illegal_move", 3, {"move": "2.", "san": "Ke3"})]),
+        ("Long notation", False, 2, "*", "ongoing", [("illegal_move", 3, {"move": "2.", "san": "e2e4"})]),
+        ("Move after the result", False, 2, "1-0", "ongoing", [("invalid_notation", 3, {"move": "2.", "san": "Кf3"})]),
+        (
+            "Words where they belong", True, 6, "1-0", "ongoing",
+            [("variations_ignored", None, {"count": 1})],
+        ),
+    ],
     "hostile.pgn": [
         ("{{7*7}} ${jndi:ldap://example.invalid/a}", True, 7, "1-0", "checkmate", []),
     ],
@@ -231,7 +257,7 @@ def test_every_issue_code_is_produced_by_a_fixture_or_a_case_above() -> None:
     produced = {i.code for name in EXPECTED for g in parse_pgn(read(name), **LIMITS).games for i in g.issues}
     produced |= {"too_long", "tags_shortened", "comment_shortened", "comments_dropped"}  # generated above
     # python-chess reports move errors with three exception types; anything else falls back to this code.
-    fallback = pgn._error_issue(ValueError("unexpected"), chess.Board(), 1)
+    fallback = pgn._error_issue(ValueError("unexpected"), chess.Board(), 1, "")
     assert (fallback.code, fallback.params) == ("unreadable_moves", {"move": "1."})
     assert produced | {"unreadable_moves"} == ISSUE_CODES
 

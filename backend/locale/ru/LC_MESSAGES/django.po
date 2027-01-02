@@ -86,8 +86,8 @@ msgid "Move {move} '{san}' is ambiguous: more than one piece can make that move.
 msgstr "Ход {move} «{san}» неоднозначен: так может пойти больше одной фигуры."
 
 #: apps/games/pgn.py
-msgid "Move {move} '{san}' is not valid move notation."
-msgstr "Ход {move} «{san}» записан не по правилам нотации."
+msgid "Move {move} '{san}' is not valid notation. PGN names the pieces K, Q, R, B and N."
+msgstr "Ход {move} «{san}» записан не по правилам. В PGN фигуры обозначают латинскими K, Q, R, B и N."
 
 #: apps/games/pgn.py
 msgid "Move {move} is a null move, which a played game cannot contain."

@@ -6,6 +6,54 @@ A commit cannot contain its own hash, so each day's hash is recorded at the top 
 
 ---
 
+## Day 17 — PGN end-to-end quality gate
+
+* **Date:** 2027-01-02
+* **Status:** DONE
+* **Previous day's commits:** Day 16 = `b69cbed`, `ebdf983`, pull request #18. The owner merged #17 as `71424a4` and #18
+  as `6fbbb4f`; CI on `main` passed.
+* **Commits:**
+  * `day-17: docs(workflow): limit commits to finished units of work`;
+  * `day-17: fix(pgn): refuse moves the parser cannot read and cover the whole import`.
+
+### Objective
+Prove the import as a real user journey: sign in, upload or paste, choose games, open the saved game; and regression
+games for castling, en passant, promotion, checkmate, stalemate and invalid moves. Acceptance: the whole workflow passes
+against the real backend and database, with no mocked import endpoint.
+
+### Starting point
+The parser's own tests covered each special move, but nothing followed one into the database and back. No browser test
+signed in to an existing account, chose some of a file's games, or looked at the pieces of an imported game.
+
+### What changed
+* **F-17-1, a wrong game saved as valid.** Probing with invalid moves showed that python-chess passes over what it cannot
+  read. `1. e4 e5 2. Кf3 Кc6 3. Сc4` came back as `e4 e5 f3 c6 c4`, legal and accepted. The parser now refuses a game
+  with a word it cannot read (ADR-0019, decision 8).
+* **F-17-2:** the message for an illegal move in long notation (`e2e4`) had an empty name for the move.
+* **Fixtures:** `special_moves.pgn` (8 games) and `notation.pgn` (10), outcomes worked out by hand.
+* **Commit policy** set by the owner: one or two commits a day, three at most. In `CLAUDE.md`, `docs/development.md`, the
+  plan and the tooling policy.
+
+### Checks run (results)
+| Check | Result |
+|---|---|
+| Backend | 9 of 9 checks; **547 pytest** (537 before). The dependency audit timed out against pypi.org and passed when run again |
+| `scripts/check.sh frontend` | 8 of 8; 2,023 vitest |
+| Tests first | the games of `notation.pgn` failed before the fix, in the parser's tests and through the API; the special moves passed at once, so those tests guard what already worked |
+| E2E | all four specs pass, `import.spec.ts` with two new tests |
+| Worst cases of 1 MB | twelve shapes of text, each parsed in under 0.5 s; the new check takes at most 0.31 s of it |
+
+### Findings during the day
+* F-17-3 (fixed before commit): the first version of the check copied the rest of the text for every word, which would
+  have made a file of `1 1 1 …` take time with the square of its size.
+
+### Remaining
+* Games misread before this fix cannot be found: the uploaded text is not kept. A game imported from a PGN with
+  non-English piece letters should be deleted and imported again with English ones.
+* Reading Russian or German piece letters would be a new feature, and is the owner's decision.
+
+---
+
 ## Day 16 — Game library and history
 
 * **Date:** 2027-01-02

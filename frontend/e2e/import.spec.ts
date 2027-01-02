@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 
 /**
@@ -12,13 +13,21 @@ function pgn(name: string, content: string | Buffer) {
   return { name, mimeType: "application/x-chess-pgn", buffer: Buffer.from(content) };
 }
 
-async function openImport(page: Page) {
+const PASSWORD = "a-long-e2e-password-42";
+
+async function createAccount(page: Page): Promise<string> {
+  const email = `e2e-import-${Date.now()}@example.com`;
   await page.goto("/");
   await page.getByRole("link", { name: "Create account" }).click();
-  await page.getByLabel("Email").fill(`e2e-import-${Date.now()}@example.com`);
-  await page.getByLabel("Password").fill("a-long-e2e-password-42");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("heading", { name: "Your games" })).toBeVisible();
+  return email;
+}
+
+async function openImport(page: Page) {
+  await createAccount(page);
   await page.goto("/import");
   await expect(page.getByLabel("PGN text")).toBeVisible();
 }
@@ -70,4 +79,74 @@ test("on a phone, takes a dropped file and keeps the import button clear of the 
   const button = (await page.getByRole("button", { name: "Import 12 games" }).boundingBox())!;
   const tabs = (await page.getByRole("navigation", { name: "Main" }).filter({ visible: true }).boundingBox())!;
   expect(button.y + button.height).toBeLessThanOrEqual(tabs.y);
+});
+
+test("signs in, uploads a file, imports the chosen games and opens them as they were played", async ({ page }) => {
+  // The file the backend's import tests read: five games with a special move, three with a move that is not legal.
+  const file = fileURLToPath(new URL("../../backend/tests/fixtures/pgn/special_moves.pgn", import.meta.url));
+  const email = await createAccount(page);
+  await page.getByRole("button", { name: "Account" }).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await expect(page.getByRole("heading", { name: /See beyond/ })).toBeVisible();
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Your games" })).toBeVisible();
+
+  await page.goto("/import");
+  await page.getByRole("radio", { name: "Upload file" }).click();
+  await page.getByLabel("PGN file").setInputFiles(file);
+  await expect(page.getByRole("heading", { name: "8 games found in special_moves.pgn" })).toBeVisible();
+  for (const white of ["Blocked", "Late", "Unnamed"]) {
+    await expect(page.getByRole("checkbox", { name: new RegExp(white) })).toBeDisabled();
+  }
+  await page.getByRole("checkbox", { name: /Loyd/ }).uncheck();
+  await page.getByRole("checkbox", { name: /Fool/ }).uncheck();
+  await page.getByRole("button", { name: "Import 3 games" }).click();
+
+  const rows = page.getByRole("table", { name: "Games" }).getByRole("row");
+  await expect(rows).toHaveCount(4); // the heading and the three chosen games
+
+  // Each game's last position, as pieces on the board: the squares the special move filled and emptied.
+  const games = [
+    {
+      white: "Castler",
+      last: "O-O-O",
+      filled: { g1: "wK", f1: "wR", c8: "bK", d8: "bR" },
+      emptied: ["e1", "h1", "e8", "a8"],
+    },
+    { white: "Passer", last: "exd3", filled: { d3: "bP" }, emptied: ["d4", "e4"] },
+    { white: "Promoter", last: "hxg8=Q", filled: { g8: "wQ" }, emptied: ["h7"] },
+  ];
+  for (const game of games) {
+    await page.getByRole("link", { name: new RegExp(game.white) }).click();
+    await expect(page.getByRole("heading", { name: new RegExp(game.white) })).toBeVisible();
+    await expect(page.getByRole("button", { name: game.last, exact: true })).toBeVisible();
+    await page.keyboard.press("End");
+    for (const [square, piece] of Object.entries(game.filled)) {
+      await expect(page.locator(`#workspace-square-${square} [data-piece="${piece}"]`)).toBeVisible();
+    }
+    for (const square of game.emptied) {
+      await expect(page.locator(`#workspace-square-${square} [data-piece]`)).toHaveCount(0);
+    }
+    await page.goBack();
+    await expect(rows).toHaveCount(4);
+  }
+
+  // The same file again: the saved games are recognised, and only the two left out are added.
+  await page.goto("/import");
+  await page.getByRole("radio", { name: "Upload file" }).click();
+  await page.getByLabel("PGN file").setInputFiles(file);
+  await expect(page.getByText("In your library", { exact: true })).toHaveCount(3);
+  await page.getByRole("button", { name: "Import 2 games" }).click();
+  await expect(rows).toHaveCount(6);
+});
+
+test("refuses moves written with other piece letters instead of reading them as pawn moves", async ({ page }) => {
+  await openImport(page);
+  await page.getByLabel("PGN text").fill('[White "Ivan"]\n[Black "Pyotr"]\n[Result "*"]\n\n1. e4 e5 2. Кf3 Кc6 *\n');
+  await page.getByRole("button", { name: "Preview games" }).click();
+  await expect(page.getByRole("checkbox", { name: /Ivan/ })).toBeDisabled();
+  await expect(page.getByText(/Кf3.* is not valid notation\. PGN names the pieces K, Q, R, B and N\./)).toBeVisible();
 });

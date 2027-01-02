@@ -8,7 +8,8 @@ Which development tool to use for what. The tools are listed in [TOOLING_REGISTR
 3. A skill's own instructions.
 
 A skill that wants another commit format, folder, issue tracker, design language or approval step gives way to
-the project's rules. Skills are not run on every task: use one when it changes how the work is done.
+the project's rules. That includes skills that ask for frequent or per-step commits: a roadmap day has one or two
+commits, three at most (`docs/development.md`). Skills are not run on every task: use one when it changes how the work is done.
 
 ## One tool per job
 Several plugins cover the same ground. This is the one to use:

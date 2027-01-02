@@ -160,6 +160,8 @@ No version has been released or tagged yet.
   route for both anonymous access and another user's identifiers.
 
 ### Fixed
+- Day 17: a PGN with pieces in Russian or German letters, or as figurines, was imported as a different game: `Кf3` became
+  the pawn move f3. Such a game is now refused, and the message names the move and the letters PGN uses.
 - Day 15: on a phone, the button that imports the chosen games was hidden behind the tab bar.
 - Day 15: when a game was saved but its automatic analysis could not start, nothing said so.
 - Day 15: after the preview appeared, keyboard and screen-reader users were returned to the top of the page.

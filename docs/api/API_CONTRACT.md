@@ -246,7 +246,8 @@ Each **ParseIssue** is `{code, severity, message, ply, params}` (ADR-0019):
   * `unsupported_variant` (`variant`): any variant but standard chess, Chess960 included;
   * `invalid_fen`, `illegal_position`: the FEN tag cannot be read, or is not a legal position;
   * `illegal_move`, `ambiguous_move`, `invalid_notation` (`move`, `san`), `null_move` (`move`),
-    `unreadable_moves` (`move`);
+    `unreadable_moves` (`move`). `invalid_notation` covers every word among the moves that is not a move, such as a
+    piece in another language's letters (`Кf3`, `Sf3`); nothing is skipped;
   * `unclosed_comment` (`move`): a `{` comment is never closed, so the rest of the game cannot be read;
   * `too_long` (`limit`): more half-moves than `ANALYSIS_MAX_PLIES`;
   * `no_moves`.

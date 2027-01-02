@@ -1,8 +1,7 @@
 # ChessLens — Project State
 
-_Last updated: 2027-01-02 · after **Day 16** of the 54-day roadmap · `main` on GitHub at `fefef87`
-(Days 01–14 merged: PR #5 to #16). Day 15 is pull request #17, green and not merged yet. Day 16 is on
-`roadmap/day-16`, built on top of Day 15._
+_Last updated: 2027-01-02 · after **Day 17** of the 54-day roadmap · `main` on GitHub at `6fbbb4f`
+(Days 01–16 merged: PR #5 to #18). Day 17 is on `roadmap/day-17`._
 
 This is the single current status source. The plan and per-day status are in
 [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md), the daily history is in [DAY_LOG.md](DAY_LOG.md), and
@@ -10,7 +9,11 @@ the starting point is recorded in [docs/audits/BASELINE_AUDIT.md](docs/audits/BA
 
 ## Current position
 
-* **Roadmap:** Days 01–16 are **DONE**. **Next: Day 17**, the PGN end-to-end quality gate.
+* **Roadmap:** Days 01–17 are **DONE**. **Next: Day 18**, the Stockfish integration decision and engine runner.
+* **Commits (owner, 2027-01-02):** one or two per roadmap day, three at most without explicit approval; rules in
+  `docs/development.md`, "Commits and pull requests". The most a day had before was five (Day 12).
+* **PGN moves (Day 17):** a word among the moves that is not a move makes the game impossible to import
+  (`invalid_notation`). Before, `Кf3` was saved as the pawn move `f3` (F-17-1; ADR-0019, decision 8).
 * **Game library (Day 16):** ADR-0021. Search, filters and page live in the address. A partly known PGN date matches any
   day it can stand for. `Game.title` is the owner's own name for a game and is never shared.
 * **Development tooling (2027-01-02):** the Claude Code plugins for this repository, when to use which, and what was
@@ -59,6 +62,7 @@ the starting point is recorded in [docs/audits/BASELINE_AUDIT.md](docs/audits/BA
 | Day | Result | Evidence |
 |---|---|---|
 | 01 | Baseline recorded: environment, structure, checks, UI, findings, gaps per day | `docs/audits/BASELINE_AUDIT.md`, `docs/audits/BASELINE_TEST_REPORT.md` |
+| 17 | The import followed from the file to the saved game. A PGN with pieces in Russian or German letters or as figurines was saved as a different game (F-17-1); it is refused now, with the move named. Castling, en passant, promotion, checkmate, stalemate and three kinds of illegal move checked through the API and the database; the browser test signs in, uploads that same file, chooses games, checks the pieces on the board and imports the file again. Backend tests 537 → 547. | ADR-0019 (decision 8), `backend/tests/test_import_regressions.py`, `backend/tests/fixtures/pgn/`, `frontend/e2e/import.spec.ts` |
 | 16 | The game library as the table of SCREEN_MAP §5: filters by result and date (a partly known date matches any day it can be), the search and filters in the address, errors found per row with accuracy when the side is known, Analyse from the list, a name of the owner's own (migration 0007), and a dialog before deleting. Backend tests 518 → 537; a new E2E spec. | ADR-0021, `backend/tests/test_game_library.py`, `frontend/src/components/library/`, `frontend/e2e/library.spec.ts` |
 | 15 | The import page made resilient. A file dropped anywhere is read, where one that missed the box used to make the browser leave the page; several files at once are refused by name of the rule. Try again and Read it again resend the same PGN. Select all new games; a notice when nothing is importable; the way back keeps the pasted text. Focus moves to the result and back. On phones the import bar sat behind the tab bar; it now clears it. A failed automatic analysis is reported in a notice. Frontend tests 1,921 → 1,952; a new E2E spec for unreadable files, a mixed file and the phone layout. | `frontend/src/pages/ImportPage.tsx`, `frontend/src/lib/useFileDrop.ts`, `frontend/e2e/import.spec.ts` |
 | 14 | Imported games stored once and reopened unchanged (ADR-0020). A fingerprint (starting FEN, UCI moves, players, event, site, round, date, result) unique per owner: the same file or game imported again returns the saved game, reported as `created: false` and marked `in_library` in the preview, where it starts unselected with a link (F-14-1); a lost race returns the first game; other users' games are never compared. Tags in one form, checked by the database (F-14-2). Comments, NAGs and the opening comment stored, returned to the owner, left out of share links (F-14-3); `pgn` written from the rows. Migrations 0004–0006 convert stored games, keeping older twins with no fingerprint. The account E2E spec waited for nothing after a lazy page link (F-14-5, fixed). Backend tests 477 → 518; frontend 1,908 → 1,921; both E2E specs passed, also on a fresh server. | ADR-0020, `backend/apps/games/normalise.py`, `backend/apps/games/services.py`, `backend/apps/games/migrations/0004`–`0006`, `backend/tests/test_game_persistence.py`, `docs/api/API_CONTRACT.md` §3.3, `docs/database/SCHEMA.md` |
@@ -112,13 +116,11 @@ Nothing. Day 16 is closed; Day 17 has not started.
 
 * Q1 (distribution intent) and Q2 (BF-1) were answered on 2026-12-23. The answers are recorded in
   ADR-0008 and R-03.
-* **Q3, publishing:** each day's commits are pushed to a `roadmap/…` branch and opened as a pull request,
-  so CI runs on GitHub. **Standing approval (owner, 2026-12-30):** once every CI check of a day's pull
-  request is green, it is merged without asking again (a merge commit; the branch is kept). A red check is
-  fixed first; nothing is merged red. PR #6 (Days 03–04), PR #7 (Day 05), PR #8 (Day 06), PR #9
-  (Day 07), PR #10 (Day 08), PR #11 (Day 09), PR #12 (Day 10), PR #13 (Day 11), PR #14 (Day 12) and PR #15 (Day 13) were merged this way, as
-  `5fb7eb5`, `1fcf19b`, `79c7409`, `9960201`, `ab57f34`, `91dbeef`, `4b5bd96`, `1e1229d`, `0e4a78a` and `16697b4`. The connection to GitHub from this machine is unreliable (refused or TLS resets
-  at times), so pushes and API calls are retried. On 2026-12-31 GitHub was blocked for several hours (its
+* **Q3, publishing:** each day's commits are pushed to a `roadmap/…` branch and opened as a pull request, so CI runs on
+  GitHub. A red check is fixed first; nothing is merged red. **The owner approves each merge (2027-01-02).** PR #6
+  to #16 were merged without asking each time, under a standing approval the owner confirmed on 2026-12-30. They asked
+  to approve #17 and #18 themselves and merged both; later pull requests are treated the same way until they say
+  otherwise. The connection to GitHub from this machine is unreliable (refused or TLS resets at times), so pushes and API calls are retried. On 2026-12-31 GitHub was blocked for several hours (its
   names resolved to 127.0.0.1); Days 11 and 12 were pushed and merged once it could be reached again. When
   ECR Public refuses CI's image pulls with "Data limit exceeded" (a monthly quota per address), the failed
   job is run again.
@@ -160,7 +162,7 @@ Nothing. Day 16 is closed; Day 17 has not started.
 `scripts/check.sh` runs all of the checks below except E2E; CI runs the same script.
 
 * **Backend:**
-  * 518/518 pytest (real PostgreSQL, Stockfish 17.1 and FFmpeg), and any warning fails the suite. It includes:
+  * 547/547 pytest (real PostgreSQL, Stockfish 17.1 and FFmpeg), and any warning fails the suite. It includes:
     * 36 persistence tests (Day 14): every importable fixture game stored through the API and reopened
       unchanged (moves, positions, clocks, comments, NAGs; `pgn` equal to the rows and read back to the
       same game); what does and does not make two games the same; the same file imported again; an
@@ -233,7 +235,7 @@ Nothing. Day 16 is closed; Day 17 has not started.
   120 s and healthy again 30 s after it returned. The image could not be built here (ghcr.io and, at times,
   ECR unreachable), so that run used the image from 2026-12-23 (same runtime packages) with today's code
   mounted; CI builds the image.
-* **E2E:** on Day 14 both specs passed (about 28 s), also right after a fresh start of the development
+* **E2E:** on Day 17 all four specs passed (`account`, `import`, `journey`, `library`). On Day 14 both specs passed (about 28 s), also right after a fresh start of the development
   server, where `account.spec.ts` had failed every time: it typed into the sign-in page while the lazily
   loaded reset page arrived (F-14-5); it now waits for that page. On Day 13 the journey passed (20.5 s) after its section links were taken from the main navigation
   (a race let "Games" match the breadcrumb too). On Day 11 both specs passed (25.8 s) on a local stack with email written to a folder; sign-out
@@ -283,10 +285,10 @@ Full guide: [docs/development.md](docs/development.md).
 
 ## Next task
 
-**Day 17 — PGN end-to-end quality gate.** Goal: prove the import workflow as a real user journey.
-* Tasks: a Playwright test for sign-in → upload or paste → choosing games → the saved game; backend regression games for
-  castling, en passant, promotion, checkmate, stalemate and invalid SAN.
-* Known inputs: `e2e/import.spec.ts` (Day 15) covers unreadable files, a mixed file and the phone layout;
-  `e2e/library.spec.ts` (Day 16) pastes three games and opens one. `tests/test_pgn_fixtures.py` holds 37 games with
-  hand-worked outcomes: check which of the listed cases they already cover before adding any.
-* Acceptance: the whole workflow passes against the real backend and database, with no mocked import endpoint.
+**Day 18 — Stockfish integration decision and engine runner.** Goal: make engine execution safe and configurable.
+* Tasks: document the Stockfish distribution and build strategy, platforms, source and version tracking, licensing and
+  handling of the binary; an engine runner with a configurable path, startup checks, a timeout and a clean shutdown.
+* Known inputs: an engine service exists and is tested (`backend/tests/test_engine_analysis.py`). Versions differ: 17.1
+  here, 16 in CI, 15.1 in Docker (R-04). Check each criterion against the existing code before changing any.
+* Acceptance: a missing engine is reported clearly; engine processes start and stop safely; resource settings are
+  configurable.
