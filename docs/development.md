@@ -38,13 +38,14 @@ found Stockfish. Running it again is safe: it never overwrites `.env`.
 scripts/dev.sh          # then open http://127.0.0.1:5173
 ```
 
-It starts the services, applies new migrations, and runs four processes in one terminal, each line tagged
+It starts the services, applies new migrations, and runs five processes in one terminal, each line tagged
 with its name. Ctrl+C stops all of them.
 
 | Tag | Process | Reloads on change |
 |---|---|---|
 | `web` | Django on 127.0.0.1:8000 (the API) | yes |
-| `main` | Celery worker for the `analysis`, `default` and `ai` queues, with beat inside it | no |
+| `main` | Celery worker for the `default` and `ai` queues, with beat inside it | no |
+| `engine` | Celery worker for the `analysis` queue: `ENGINE_MAX_PROCESSES` processes, each with its own Stockfish | no |
 | `video` | Celery worker for the `video` queue | no |
 | `vite` | the app on 127.0.0.1:5173; it sends `/api` to Django | yes |
 
@@ -94,6 +95,10 @@ independent follow-up. Work is not split to make more commits.
 
 **History.** What has been pushed is never rewritten or force-pushed, and commits and branches are not deleted. A local
 commit that has not been pushed may be amended.
+
+**Pull request text.** Its title and description become the merge commit (a repository setting), so they are written as
+the permanent record of the day: what was delivered, what was fixed and why, what changes for users, the decisions
+(ADRs), the checks run, and what remains.
 
 **Pull requests.** One per day, from `roadmap/day-NN` to `main`. It is merged only when the owner has approved that pull
 request and CI is green, with a merge commit: `git log --first-parent main` then shows one line per day, and a branch
@@ -154,7 +159,7 @@ healthy:
 
 ### Why development runs fewer workers than Compose
 
-Development runs two workers: `main` (`analysis`, `default` and `ai`, four processes, with beat inside) and
+Development runs three workers: `main` (`default` and `ai`, two processes, with beat inside), `engine` (`analysis`) and
 `video`. Compose runs one worker per queue (`analysis` ×2, `ai` ×4, `video` ×1) and beat on its own:
 
 * separate workers keep a slow model call or a long render from delaying analysis, and give each its own

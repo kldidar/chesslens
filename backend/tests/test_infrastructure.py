@@ -63,6 +63,14 @@ def test_each_worker_pings_its_own_node_name() -> None:
         assert f"inspect ping --destination {node}@$$HOSTNAME" in test, name
 
 
+def test_analysis_workers_take_their_size_from_the_engine_limit() -> None:
+    """A number of its own would let a worker have processes that never get an engine (ADR-0023)."""
+    assert "-c" not in STACK["services"]["worker-analysis"]["command"]
+    dev = (ROOT / "scripts" / "dev.sh").read_text(encoding="utf-8").replace("\\\n", " ")
+    workers = [line for line in dev.splitlines() if "celery -A config worker" in line and "analysis" in line]
+    assert len(workers) == 1 and " -c " not in workers[0]
+
+
 def test_beat_is_judged_by_the_heartbeat_it_writes() -> None:
     heartbeat = STACK["x-backend"]["environment"]["BEAT_HEARTBEAT_FILE"]
     test = " ".join(STACK["services"]["beat"]["healthcheck"]["test"])

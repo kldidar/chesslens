@@ -28,7 +28,7 @@ product cannot ship).
 | R-09 | Visual-direction rework touches every screen (accent, fonts, pieces) | Low | Medium | Mitigated (tokens, themes and fonts implemented on Day 10; pieces remain) | 27, 44 |
 | R-10 | Layout overflow at tablet width on every signed-in page (UI-1) | Low | Medium | Mitigated 2026-12-31 (the shell rebuilt; 0 px on 14 routes at 320–1440 px in EN and RU, ADR-0017) | 34, 49 |
 | R-11 | A public share link exposes a game beyond its owner's intent | Low | High | Mitigated | 42, 51 |
-| R-12 | Engine I/O thread keeps a process alive at exit | Low | Low | Mitigated | 19 |
+| R-12 | Engine I/O thread keeps a process alive at exit | — | — | Closed 2027-01-02 (ADR-0023) | 19 |
 | R-13 | Backend licence inventory is checked by hand only | Low | Medium | Mitigated 2026-12-31 (licence gate in CI) | 53 |
 | R-14 | Redis 8 licence (RSALv2/SSPLv1/AGPLv3) for a hosted deployment | Low | Medium | Open (LR-4) | 53 |
 | R-15 | Browser bundle shipped without third-party notices | — | — | Closed 2026-12-23 | 02 |
@@ -211,10 +211,9 @@ product cannot ship).
 ### R-12 — Engine thread at process exit
 * **Risk:** python-chess runs the engine's I/O loop in a non-daemon thread. A process that started the
   engine and never shuts it down hangs at exit.
-* **Mitigation:**
-  * Celery calls `shutdown_engine()` on `worker_process_shutdown` (`config/celery.py`).
-  * The test suite does the same in a session fixture (`conftest.py`).
-* **Revisit:** when the engine runner is reworked on Day 19.
+* **Closed on Day 19 (ADR-0023):** `get_engine()` starts a small watcher that stops the engine when the main thread
+  ends. A test starts an engine in a process that never stops it, and the process exits. Celery and pytest still stop
+  it themselves, which is quicker.
 
 ### R-13 — Manual backend licence inventory
 * **Risk:** a new or upgraded Python dependency could bring a copyleft or unknown licence without anyone

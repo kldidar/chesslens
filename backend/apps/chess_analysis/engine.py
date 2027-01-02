@@ -1,7 +1,8 @@
 """The engine runner: starts, checks, asks and stops one Stockfish process over UCI (ADR-0022).
 
-* One engine process per worker process (Celery prefork child); concurrency is therefore bounded
-  by the ``analysis`` worker's ``--concurrency``.
+* One engine per worker process, and no more than ``ENGINE_MAX_PROCESSES`` on the machine, whatever the workers'
+  ``--concurrency``: each engine holds a slot, a locked file, for as long as its process exists (ADR-0023).
+* On Linux an engine has a memory limit and is killed by the kernel when its worker ends (``engine_launcher``).
 * An engine is used only after it has answered as a supported Stockfish and taken the configured threads and
   hash. Otherwise ``EngineUnavailableError`` says why: ``reason`` is a stable code, ``detail`` is for operators
   and may hold paths, so neither it nor the exception's cause goes into an API answer.
@@ -9,7 +10,8 @@
   cannot occupy a worker indefinitely.
 * A crashed or frozen engine is replaced once per search; persistent failure raises
   ``EngineUnavailableError``, which the service turns into a user-facing job failure.
-* Stopping an engine ends its process, whatever state it is in.
+* Stopping an engine ends its process, whatever state it is in. So does anything that interrupts a search, such
+  as the task's time limit: the engine would otherwise go on with it.
 """
 
 from __future__ import annotations
@@ -17,20 +19,24 @@ from __future__ import annotations
 import asyncio
 import concurrent.futures
 import contextlib
+import fcntl
 import logging
 import os
 import re
 import shutil
 import subprocess
+import sys
 import threading
 import time
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Literal
 
 import chess
 import chess.engine
 from django.conf import settings
 
+from . import engine_launcher
 from .domain.classification import EngineLine
 from .domain.evaluation import Evaluation
 
@@ -42,7 +48,8 @@ QUIT_TIMEOUT = 2.0  # seconds an engine gets to leave by itself before its proce
 _VERSION = re.compile(r"Stockfish (?:(?P<release>\d+)(?:\.\d+)?|dev\b)")
 
 Reason = Literal[
-    "not_found", "not_executable", "not_responding", "crashed", "not_stockfish", "too_old", "bad_setting", "no_result"
+    "not_found", "not_executable", "not_responding", "crashed", "not_stockfish", "too_old", "bad_setting", "no_result",
+    "too_many",
 ]
 
 
@@ -75,6 +82,40 @@ def resolve_engine_path(path: str) -> str:
     return found
 
 
+def memory_limit_mb(*, threads: int, hash_mb: int) -> int:
+    """Address space for one engine. Stockfish 17.1 was measured at 375 MB plus 80 per further thread, hash included
+    at 16 MB; the rest is room for other versions. The hash table is the part the settings decide."""
+    return 512 + 128 * threads + hash_mb
+
+
+def _take_slot(folder: Path, count: int, wait: float) -> int:
+    """Lock one of ``count`` files and return its descriptor, waiting a while for an engine that is just ending.
+
+    The engine inherits the descriptor, so the lock lasts exactly as long as the engine's process: nothing has to be
+    given back after a crash.
+    """
+    folder.mkdir(parents=True, exist_ok=True)
+    end = time.monotonic() + wait
+    while True:
+        for number in range(count):
+            slot = os.open(folder / f"slot-{number}", os.O_RDWR | os.O_CREAT | os.O_CLOEXEC, 0o600)
+            try:
+                fcntl.flock(slot, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                return slot
+            except BlockingIOError:
+                os.close(slot)
+            except BaseException:
+                os.close(slot)
+                raise
+        if time.monotonic() >= end:
+            raise EngineUnavailableError(
+                "too_many",
+                f"ENGINE_MAX_PROCESSES={count} engines are already running. Start analysis workers with no more "
+                "processes than that in total, or raise it.",
+            )
+        time.sleep(0.1)
+
+
 def _end_process(process: subprocess.Popen[bytes]) -> None:
     """Kill the engine if it still runs, and collect it so that it does not stay as a zombie."""
     process.kill()  # does nothing when it has already ended
@@ -85,8 +126,14 @@ def _end_process(process: subprocess.Popen[bytes]) -> None:
 
 
 class StockfishEngine:
-    def __init__(self, path: str, *, threads: int, hash_mb: int, startup_timeout: float) -> None:
+    def __init__(
+        self, path: str, *, threads: int, hash_mb: int, startup_timeout: float,
+        slot_dir: Path | None = None, max_processes: int = 1,
+    ) -> None:
+        """With ``slot_dir``, the engine starts only while fewer than ``max_processes`` others hold a slot there."""
         self.path = path
+        self.slot_dir = slot_dir
+        self.max_processes = max_processes
         self.threads = threads
         self.hash_mb = hash_mb
         self.startup_timeout = startup_timeout
@@ -115,6 +162,9 @@ class StockfishEngine:
     def _launch(self) -> None:
         runner = self
         path = resolve_engine_path(self.path)
+        abandoned = threading.Event()
+        memory = memory_limit_mb(threads=self.threads, hash_mb=self.hash_mb)
+        command = [sys.executable, "-I", "-S", engine_launcher.__file__, str(os.getpid()), str(memory), path]
 
         class Protocol(chess.engine.UciProtocol):
             """Notes the process at once: python-chess returns nothing to stop when the handshake fails."""
@@ -125,10 +175,17 @@ class StockfishEngine:
             ) -> tuple[asyncio.SubprocessTransport, chess.engine.UciProtocol]:
                 transport, protocol = await super().popen(command, **options)
                 runner._process = transport.get_extra_info("subprocess")
+                if abandoned.is_set():  # the caller was interrupted before there was a process to stop
+                    transport.kill()
                 return transport, protocol
 
+        slot = None
         try:
-            self._engine = chess.engine.SimpleEngine.popen(Protocol, path, timeout=self.startup_timeout)
+            if self.slot_dir is not None:
+                slot = _take_slot(self.slot_dir, self.max_processes, self.startup_timeout)
+            self._engine = chess.engine.SimpleEngine.popen(
+                Protocol, command, timeout=self.startup_timeout, pass_fds=() if slot is None else (slot,)
+            )
         except OSError as exc:
             if isinstance(exc, TimeoutError):
                 raise EngineUnavailableError(
@@ -136,7 +193,15 @@ class StockfishEngine:
                 ) from exc
             raise EngineUnavailableError("not_executable", f"{path} could not be run: {exc.strerror}.") from exc
         except chess.engine.EngineError as exc:
+            if f"exit code: {engine_launcher.NOT_RUN}" in str(exc):
+                raise EngineUnavailableError("not_executable", f"{path} could not be run by this system.") from exc
             raise EngineUnavailableError("crashed", f"{path} ended or failed while starting: {exc}.") from exc
+        except BaseException:
+            abandoned.set()
+            raise
+        finally:
+            if slot is not None:
+                os.close(slot)  # the engine has its own copy
 
     def _check_identity(self) -> None:
         assert self._engine is not None
@@ -193,6 +258,9 @@ class StockfishEngine:
                 self.close(graceful=False)
                 if attempt == 2:
                     raise EngineUnavailableError("crashed", f"{self.name} failed twice on one position.") from exc
+            except BaseException:
+                self.close(graceful=False)
+                raise
         lines: list[EngineLine] = []
         for info in infos:
             score = info.get("score")
@@ -222,14 +290,28 @@ _engine: StockfishEngine | None = None
 _lock = threading.Lock()
 
 
-def configured_engine() -> StockfishEngine:
-    """A new engine, not yet started, with the resources from the settings."""
+def configured_engine(*, slot_dir: Path | None = None) -> StockfishEngine:
+    """A new engine, not yet started, with the resources from the settings. Without a slot it is not counted: that is
+    for the short checks, which must also work while every slot is taken."""
     return StockfishEngine(
         settings.STOCKFISH_PATH,
         threads=settings.ENGINE_THREADS,
         hash_mb=settings.ENGINE_HASH_MB,
         startup_timeout=settings.ENGINE_STARTUP_TIMEOUT,
+        slot_dir=slot_dir,
+        max_processes=settings.ENGINE_MAX_PROCESSES,
     )
+
+
+def _stop_engine_at_exit() -> None:
+    """python-chess's thread would keep a process that forgot ``shutdown_engine`` alive for ever. ``atexit`` is no
+    help: it runs only after that thread has ended."""
+
+    def wait() -> None:
+        threading.main_thread().join()
+        shutdown_engine()
+
+    threading.Thread(target=wait, name="stop-engine-at-exit", daemon=True).start()
 
 
 def get_engine() -> StockfishEngine:
@@ -237,7 +319,8 @@ def get_engine() -> StockfishEngine:
     global _engine
     with _lock:
         if _engine is None:
-            _engine = configured_engine()
+            _engine = configured_engine(slot_dir=settings.ENGINE_SLOT_DIR)
+            _stop_engine_at_exit()
         _engine.ensure_started()
         return _engine
 

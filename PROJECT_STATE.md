@@ -1,7 +1,7 @@
 # ChessLens — Project State
 
-_Last updated: 2027-01-02 · after **Day 18** of the 54-day roadmap · `main` on GitHub at `23e54bf`
-(Days 01–17 merged: PR #5 to #19). Day 18 is on `roadmap/day-18`._
+_Last updated: 2027-01-02 · after **Day 19** of the 54-day roadmap · `main` on GitHub at `aab067a`
+(Days 01–18 merged: PR #5 to #20). Day 19 is on `roadmap/day-19`._
 
 This is the single current status source. The plan and per-day status are in
 [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md), the daily history is in [DAY_LOG.md](DAY_LOG.md), and
@@ -9,7 +9,9 @@ the starting point is recorded in [docs/audits/BASELINE_AUDIT.md](docs/audits/BA
 
 ## Current position
 
-* **Roadmap:** Days 01–18 are **DONE**. **Next: Day 19**, UCI protocol and bounded execution.
+* **Roadmap:** Days 01–19 are **DONE**. **Next: Day 20**, evaluation normalization.
+* **Engine limits (Day 19):** ADR-0023. `ENGINE_MAX_PROCESSES` (2) is the one number for analysis workers and engines;
+  `scripts/dev.sh` has a worker of its own for analysis, tagged `engine`.
 * **Engine (Day 18):** ADR-0022. Stockfish 16 or later; 17.1 in development and in the image, 16 in CI. When analysis
   fails, `cd backend && uv run python manage.py check_engine` says why.
 * **Commits (owner, 2027-01-02):** one or two per roadmap day, three at most without explicit approval; rules in
@@ -64,6 +66,7 @@ the starting point is recorded in [docs/audits/BASELINE_AUDIT.md](docs/audits/BA
 | Day | Result | Evidence |
 |---|---|---|
 | 01 | Baseline recorded: environment, structure, checks, UI, findings, gaps per day | `docs/audits/BASELINE_AUDIT.md`, `docs/audits/BASELINE_TEST_REPORT.md` |
+| 19 | Engine work bounded. Engines on a machine are counted by the kernel, through locked files they hold; each has a memory limit and is killed with its worker, where a frozen one used to stay (F-19-1). A time limit in the middle of a search ends the engine, which used to go on with a full core (F-19-2). A process that forgets to stop its engine exits (R-12). A worker started without `-c` no longer gets one process per core. Backend tests 572 → 587. | ADR-0023, `backend/tests/test_engine_limits.py` |
 | 18 | The engine runner made strict. Stockfish comes from distribution packages, the version held in the image. An engine is used only after it answered as a supported Stockfish and took the configured threads and hash; each refusal has its own reason in the log. A frozen engine is killed and collected, where it used to stay (F-18-1); settings it refuses no longer fall back to its defaults unnoticed (F-18-2); readiness asks the engine and not only the file (F-18-3). Engine tests cannot be skipped in CI. Backend tests 547 → 572. | ADR-0022, `backend/tests/test_engine_runner.py`, `manage.py check_engine` |
 | 17 | The import followed from the file to the saved game. A PGN with pieces in Russian or German letters or as figurines was saved as a different game (F-17-1); it is refused now, with the move named. Castling, en passant, promotion, checkmate, stalemate and three kinds of illegal move checked through the API and the database; the browser test signs in, uploads that same file, chooses games, checks the pieces on the board and imports the file again. Backend tests 537 → 547. | ADR-0019 (decision 8), `backend/tests/test_import_regressions.py`, `backend/tests/fixtures/pgn/`, `frontend/e2e/import.spec.ts` |
 | 16 | The game library as the table of SCREEN_MAP §5: filters by result and date (a partly known date matches any day it can be), the search and filters in the address, errors found per row with accuracy when the side is known, Analyse from the list, a name of the owner's own (migration 0007), and a dialog before deleting. Backend tests 518 → 537; a new E2E spec. | ADR-0021, `backend/tests/test_game_library.py`, `frontend/src/components/library/`, `frontend/e2e/library.spec.ts` |
@@ -158,14 +161,13 @@ Nothing. Day 16 is closed; Day 17 has not started.
 | F-12-x | **Fixed on Day 12** (ADR-0018): beat never ran in local development, so stuck jobs and expired files stayed (F-12-1); a `.env` copied from the template ran production with its public placeholder key (F-12-2); an aborted render left the worker's pipe to FFmpeg open (F-12-3). | — |
 | — | Stockfish differs by environment: local 17.1, CI 16, Docker 15.1. Analysis works everywhere but classifications can differ slightly. | Day 18 |
 | — | No live LLM call has been made (no API key in this environment); providers are tested with mocked clients | Day 37 / 38 |
-| — | python-chess's engine thread is non-daemon. Scripts using the engine must call `shutdown_engine()`; Celery does this on worker shutdown, and pytest uses a session fixture. | — |
 
 ## Test status (2026-12-31, Day 14 working tree)
 
 `scripts/check.sh` runs all of the checks below except E2E; CI runs the same script.
 
 * **Backend:**
-  * 572/572 pytest (real PostgreSQL, Stockfish 17.1 and FFmpeg), and any warning fails the suite. It includes:
+  * 587/587 pytest (real PostgreSQL, Stockfish 17.1 and FFmpeg), and any warning fails the suite. It includes:
     * 36 persistence tests (Day 14): every importable fixture game stored through the API and reopened
       unchanged (moves, positions, clocks, comments, NAGs; `pgn` equal to the rows and read back to the
       same game); what does and does not make two games the same; the same file imported again; an
@@ -238,7 +240,7 @@ Nothing. Day 16 is closed; Day 17 has not started.
   120 s and healthy again 30 s after it returned. The image could not be built here (ghcr.io and, at times,
   ECR unreachable), so that run used the image from 2026-12-23 (same runtime packages) with today's code
   mounted; CI builds the image.
-* **E2E:** on Days 17 and 18 all four specs passed (`account`, `import`, `journey`, `library`). On Day 14 both specs passed (about 28 s), also right after a fresh start of the development
+* **E2E:** on Days 17 to 19 all four specs passed (`account`, `import`, `journey`, `library`). On Day 14 both specs passed (about 28 s), also right after a fresh start of the development
   server, where `account.spec.ts` had failed every time: it typed into the sign-in page while the lazily
   loaded reset page arrived (F-14-5); it now waits for that page. On Day 13 the journey passed (20.5 s) after its section links were taken from the main navigation
   (a race let "Games" match the breadcrumb too). On Day 11 both specs passed (25.8 s) on a local stack with email written to a folder; sign-out
@@ -276,7 +278,7 @@ Nothing. Day 16 is closed; Day 17 has not started.
 Full guide: [docs/development.md](docs/development.md).
 
 1. Once: `scripts/setup.sh`.
-2. Every day: `scripts/dev.sh` (services, new migrations, Django, both workers with beat, Vite), then open
+2. Every day: `scripts/dev.sh` (services, new migrations, Django, the workers with beat, Vite), then open
    http://127.0.0.1:5173. The `EN | RU` switch is in the bar; the design system's gallery is at `/design`.
    In debug, reset emails are printed to the `main` worker's log. For the account E2E, run with
    `EMAIL_URL=filemail:////absolute/folder` and run Playwright with `E2E_MAIL_DIR=/absolute/folder`.
@@ -288,10 +290,9 @@ Full guide: [docs/development.md](docs/development.md).
 
 ## Next task
 
-**Day 19 — UCI protocol and bounded execution.** Goal: integrate engine analysis without blocking HTTP.
-* Tasks: isolate engine processes from the web workers; caps on worker concurrency, processor, memory and time; clean-up
-  after failures.
-* Known inputs: analysis runs in Celery's `analysis` queue, one engine per worker process. The web process starts an
-  engine only for the readiness check (ADR-0022). Open: what happens to the engine when a worker is killed or hits its
-  hard time limit, also in the middle of a search; R-12 (python-chess's thread keeps a process alive at exit).
-* Acceptance: concurrent analyses cannot start unlimited engine processes; restarting a worker leaves no orphans.
+**Day 20 — Evaluation normalization.** Goal: eliminate side-perspective mistakes.
+* Tasks: one canonical stored perspective (White's, for the graph); conversions for the side to move and the mover;
+  centipawn and mate scores kept apart; tests with known positions.
+* Known inputs: `apps/chess_analysis/domain/evaluation.py` already stores White's view; check that against every place
+  that reads an evaluation, in the backend, the browser and the video renderer.
+* Acceptance: White's and Black's moves are converted consistently; no code treats a mate as an ordinary number.

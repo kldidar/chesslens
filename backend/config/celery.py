@@ -1,7 +1,7 @@
 """Celery application.
 
 Queues:
-  analysis — Stockfish work; worker concurrency == maximum concurrent engine processes.
+  analysis — Stockfish work; its worker runs without `-c` and so gets ENGINE_MAX_PROCESSES processes.
   ai       — LLM calls (I/O bound).
   video    — frame rendering + FFmpeg (CPU bound, low concurrency).
 
@@ -42,7 +42,7 @@ class HeartbeatScheduler(PersistentScheduler):
 
 @worker_process_shutdown.connect
 def _shutdown_engine(**_: object) -> None:
-    """Terminate this worker process's Stockfish instance cleanly."""
+    """Let this worker process's Stockfish leave by itself; a killed process's engine is ended by the kernel."""
     from apps.chess_analysis.engine import shutdown_engine
 
     shutdown_engine()

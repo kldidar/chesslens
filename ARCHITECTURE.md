@@ -84,7 +84,8 @@ services.py         → use-cases & transactions (import games, start analysis, 
 tasks.py            → Celery entry points; idempotent; delegate to services
 domain/ (analysis)  → pure functions/dataclasses, no Django: evaluation math, classification,
                       tactics heuristics. Unit-testable without a DB or engine.
-engine.py           → Stockfish runner (start-up checks, limits, replacement after a crash; ADR-0022)
+engine.py           → Stockfish runner (start-up checks, limits, replacement after a crash; ADR-0022, ADR-0023)
+engine_launcher.py  → turns into the engine after binding it to its worker and limiting its memory
 models.py           → persistence, constraints, indexes
 ```
 
@@ -164,7 +165,7 @@ security document is a Day 51 deliverable.
 
 | Queue | Tasks | Compose worker | Concurrency | Why separate |
 |---|---|---|---|---|
-| `analysis` | `chess_analysis.analyse_game`, `chess_analysis.probe_position` | `worker-analysis` (`-Q analysis,default`) | 2 processes | CPU-bound Stockfish. Exactly one engine process per worker process, so concurrency caps engine CPU. |
+| `analysis` | `chess_analysis.analyse_game`, `chess_analysis.probe_position` | `worker-analysis` (`-Q analysis,default`) | `ENGINE_MAX_PROCESSES`, 2 by default | CPU-bound Stockfish, one engine per worker process. The engines themselves are counted too, with a memory limit each, and none outlives its worker (ADR-0023). |
 | `default` | `common.reap_stale_jobs`, `games.purge_expired_imports`, `video_rendering.purge_expired` (beat) | shares `worker-analysis` | — | Short housekeeping; must not wait behind renders |
 | `ai` | `ai_coach.*` (explanation generation) | `worker-ai` | 4 | Network-bound LLM calls; independent of engine capacity |
 | `video` | `video_rendering.render_video` | `worker-video` | 1 | CPU and memory heavy (frames + FFmpeg). Capped per user by `VIDEO_MAX_ACTIVE_PER_USER`. |
