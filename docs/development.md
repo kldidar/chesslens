@@ -12,7 +12,7 @@ setup are in [ADR-0018](adr/0018-reproducible-development-and-ci.md); every conf
 | Python | 3.12 | backend | `backend/.python-version` (uv installs it when missing) |
 | Node with npm | 22 (22.22.2 or later) | frontend | `frontend/.nvmrc`, `engines` in `frontend/package.json` |
 | Docker with Compose v2 | recent | PostgreSQL 18 and Redis 8 | `docker-compose.dev.yml` |
-| Stockfish | 15 or later | analysis | `STOCKFISH_PATH` (found on `PATH` otherwise) |
+| Stockfish | 16 or later | analysis | `STOCKFISH_PATH` (found on `PATH` otherwise) |
 
 Without Docker, `scripts/bootstrap-runtime.sh` unpacks PostgreSQL, Redis and Stockfish from Ubuntu packages
 into `.runtime/`, without root ([ADR-0007](adr/0007-local-runtime-without-docker.md)).
@@ -183,7 +183,8 @@ stack's PostgreSQL and Redis. A refusal while the image itself is built still fa
   `scripts/dev-services.sh status`, and stop the one you do not need.
 * **`DJANGO_SECRET_KEY is a placeholder`.** The `.env` was copied from an old template. Generate a key with
   `python3 -c "import secrets; print(secrets.token_urlsafe(50))"` and put it in `.env`.
-* **Analysis fails at once.** Stockfish was not found; `scripts/setup.sh` says where it looked.
+* **Analysis fails at once.** Run `cd backend && uv run python manage.py check_engine`: it
+  starts the engine and says what is wrong with it.
 * **`npm --version` prints 9 under Node 22.** A distribution's npm package shadows the one Node ships. The
   lockfile (version 3) works with both; Node's own npm 10 is used in CI and Docker.
 * **npm warns `EBADENGINE`.** jsdom (used by the unit tests) asks for Node 22.22.2 or later, and so does

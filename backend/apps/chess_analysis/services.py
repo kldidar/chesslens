@@ -231,7 +231,7 @@ class AnalysisExecutor:
                 return PositionEval(eval=lines[0].eval, lines=tuple(lines)), True
         lines = engine.analyse(board, limits, game_token=game_token)
         if not lines:
-            raise EngineUnavailableError("The engine returned no evaluation.")
+            raise EngineUnavailableError("no_result", "The engine returned no evaluation.")
         if cacheable:
             try:
                 with transaction.atomic():

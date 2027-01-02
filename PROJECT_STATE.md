@@ -1,7 +1,7 @@
 # ChessLens — Project State
 
-_Last updated: 2027-01-02 · after **Day 17** of the 54-day roadmap · `main` on GitHub at `6fbbb4f`
-(Days 01–16 merged: PR #5 to #18). Day 17 is on `roadmap/day-17`._
+_Last updated: 2027-01-02 · after **Day 18** of the 54-day roadmap · `main` on GitHub at `23e54bf`
+(Days 01–17 merged: PR #5 to #19). Day 18 is on `roadmap/day-18`._
 
 This is the single current status source. The plan and per-day status are in
 [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md), the daily history is in [DAY_LOG.md](DAY_LOG.md), and
@@ -9,7 +9,9 @@ the starting point is recorded in [docs/audits/BASELINE_AUDIT.md](docs/audits/BA
 
 ## Current position
 
-* **Roadmap:** Days 01–17 are **DONE**. **Next: Day 18**, the Stockfish integration decision and engine runner.
+* **Roadmap:** Days 01–18 are **DONE**. **Next: Day 19**, UCI protocol and bounded execution.
+* **Engine (Day 18):** ADR-0022. Stockfish 16 or later; 17.1 in development and in the image, 16 in CI. When analysis
+  fails, `cd backend && uv run python manage.py check_engine` says why.
 * **Commits (owner, 2027-01-02):** one or two per roadmap day, three at most without explicit approval; rules in
   `docs/development.md`, "Commits and pull requests". The most a day had before was five (Day 12).
 * **PGN moves (Day 17):** a word among the moves that is not a move makes the game impossible to import
@@ -62,6 +64,7 @@ the starting point is recorded in [docs/audits/BASELINE_AUDIT.md](docs/audits/BA
 | Day | Result | Evidence |
 |---|---|---|
 | 01 | Baseline recorded: environment, structure, checks, UI, findings, gaps per day | `docs/audits/BASELINE_AUDIT.md`, `docs/audits/BASELINE_TEST_REPORT.md` |
+| 18 | The engine runner made strict. Stockfish comes from distribution packages, the version held in the image. An engine is used only after it answered as a supported Stockfish and took the configured threads and hash; each refusal has its own reason in the log. A frozen engine is killed and collected, where it used to stay (F-18-1); settings it refuses no longer fall back to its defaults unnoticed (F-18-2); readiness asks the engine and not only the file (F-18-3). Engine tests cannot be skipped in CI. Backend tests 547 → 572. | ADR-0022, `backend/tests/test_engine_runner.py`, `manage.py check_engine` |
 | 17 | The import followed from the file to the saved game. A PGN with pieces in Russian or German letters or as figurines was saved as a different game (F-17-1); it is refused now, with the move named. Castling, en passant, promotion, checkmate, stalemate and three kinds of illegal move checked through the API and the database; the browser test signs in, uploads that same file, chooses games, checks the pieces on the board and imports the file again. Backend tests 537 → 547. | ADR-0019 (decision 8), `backend/tests/test_import_regressions.py`, `backend/tests/fixtures/pgn/`, `frontend/e2e/import.spec.ts` |
 | 16 | The game library as the table of SCREEN_MAP §5: filters by result and date (a partly known date matches any day it can be), the search and filters in the address, errors found per row with accuracy when the side is known, Analyse from the list, a name of the owner's own (migration 0007), and a dialog before deleting. Backend tests 518 → 537; a new E2E spec. | ADR-0021, `backend/tests/test_game_library.py`, `frontend/src/components/library/`, `frontend/e2e/library.spec.ts` |
 | 15 | The import page made resilient. A file dropped anywhere is read, where one that missed the box used to make the browser leave the page; several files at once are refused by name of the rule. Try again and Read it again resend the same PGN. Select all new games; a notice when nothing is importable; the way back keeps the pasted text. Focus moves to the result and back. On phones the import bar sat behind the tab bar; it now clears it. A failed automatic analysis is reported in a notice. Frontend tests 1,921 → 1,952; a new E2E spec for unreadable files, a mixed file and the phone layout. | `frontend/src/pages/ImportPage.tsx`, `frontend/src/lib/useFileDrop.ts`, `frontend/e2e/import.spec.ts` |
@@ -162,7 +165,7 @@ Nothing. Day 16 is closed; Day 17 has not started.
 `scripts/check.sh` runs all of the checks below except E2E; CI runs the same script.
 
 * **Backend:**
-  * 547/547 pytest (real PostgreSQL, Stockfish 17.1 and FFmpeg), and any warning fails the suite. It includes:
+  * 572/572 pytest (real PostgreSQL, Stockfish 17.1 and FFmpeg), and any warning fails the suite. It includes:
     * 36 persistence tests (Day 14): every importable fixture game stored through the API and reopened
       unchanged (moves, positions, clocks, comments, NAGs; `pgn` equal to the rows and read back to the
       same game); what does and does not make two games the same; the same file imported again; an
@@ -235,7 +238,7 @@ Nothing. Day 16 is closed; Day 17 has not started.
   120 s and healthy again 30 s after it returned. The image could not be built here (ghcr.io and, at times,
   ECR unreachable), so that run used the image from 2026-12-23 (same runtime packages) with today's code
   mounted; CI builds the image.
-* **E2E:** on Day 17 all four specs passed (`account`, `import`, `journey`, `library`). On Day 14 both specs passed (about 28 s), also right after a fresh start of the development
+* **E2E:** on Days 17 and 18 all four specs passed (`account`, `import`, `journey`, `library`). On Day 14 both specs passed (about 28 s), also right after a fresh start of the development
   server, where `account.spec.ts` had failed every time: it typed into the sign-in page while the lazily
   loaded reset page arrived (F-14-5); it now waits for that page. On Day 13 the journey passed (20.5 s) after its section links were taken from the main navigation
   (a race let "Games" match the breadcrumb too). On Day 11 both specs passed (25.8 s) on a local stack with email written to a folder; sign-out
@@ -285,10 +288,10 @@ Full guide: [docs/development.md](docs/development.md).
 
 ## Next task
 
-**Day 18 — Stockfish integration decision and engine runner.** Goal: make engine execution safe and configurable.
-* Tasks: document the Stockfish distribution and build strategy, platforms, source and version tracking, licensing and
-  handling of the binary; an engine runner with a configurable path, startup checks, a timeout and a clean shutdown.
-* Known inputs: an engine service exists and is tested (`backend/tests/test_engine_analysis.py`). Versions differ: 17.1
-  here, 16 in CI, 15.1 in Docker (R-04). Check each criterion against the existing code before changing any.
-* Acceptance: a missing engine is reported clearly; engine processes start and stop safely; resource settings are
-  configurable.
+**Day 19 — UCI protocol and bounded execution.** Goal: integrate engine analysis without blocking HTTP.
+* Tasks: isolate engine processes from the web workers; caps on worker concurrency, processor, memory and time; clean-up
+  after failures.
+* Known inputs: analysis runs in Celery's `analysis` queue, one engine per worker process. The web process starts an
+  engine only for the readiness check (ADR-0022). Open: what happens to the engine when a worker is killed or hits its
+  hard time limit, also in the middle of a search; R-12 (python-chess's thread keeps a process alive at exit).
+* Acceptance: concurrent analyses cannot start unlimited engine processes; restarting a worker leaves no orphans.

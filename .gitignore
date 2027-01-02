@@ -5,6 +5,10 @@
 
 # Local runtime (rootless Postgres/Redis/Stockfish) and generated data
 .runtime/
+# Chess engines are installed, never committed (ADR-0022)
+/stockfish*
+/backend/stockfish*
+*.nnue
 var/
 
 # Python

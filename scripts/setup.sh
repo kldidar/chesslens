@@ -47,17 +47,9 @@ say "Database tables"
 (cd backend && uv run --frozen python manage.py migrate --noinput)
 
 say "Stockfish"
-engine="$(cd backend && uv run --frozen python -c '
-import os, django
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
-django.setup()
-from django.conf import settings
-print(settings.STOCKFISH_PATH)')"
-if command -v "$engine" >/dev/null 2>&1; then
-  echo "found: $engine"
-else
-  echo "Not found: $engine. Analysis needs it: install Stockfish (apt install stockfish, brew install" \
-    "stockfish), or run scripts/bootstrap-runtime.sh, or set STOCKFISH_PATH in .env." >&2
+if ! (cd backend && uv run --frozen python manage.py check_engine); then
+  echo "Analysis needs Stockfish: install it (apt install stockfish, brew install stockfish), or run" \
+    "scripts/bootstrap-runtime.sh, or set STOCKFISH_PATH in .env." >&2
 fi
 
 printf '\nReady.\n  scripts/dev.sh     start the app, then open http://127.0.0.1:5173\n'

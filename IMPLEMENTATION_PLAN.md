@@ -41,7 +41,7 @@ the existing code already covers. It is a starting point, not a verdict:
 | 15 | Import experience | **DONE** | E | A file dropped anywhere on the page is read, one at a time (F-15-2); the file being read is named; Try again and Read it again resend the same PGN (F-15-6); select all new games; a notice when nothing is importable; focus follows the result (F-15-5); the import bar clears the phone's tab bar (F-15-1); a failed automatic analysis is reported (F-15-4). One panel of rows instead of cards. New `e2e/import.spec.ts`. Frontend tests 1,921 → 1,952. Also: development tooling registry and policy |
 | 16 | Game library and history | **DONE** | P | ADR-0021. Filters by result and date, where a partly known date matches any day it can be; search also by the game's own name; the address keeps them all. `Game.title` (migration 0007) is the rename rule: the PGN tags and fingerprint stay. The table of SCREEN_MAP §5 at every width, errors per row, Analyse from the list, a dialog before deleting. Rename did not exist before, contrary to the audit. Backend tests 518 → 537. New `e2e/library.spec.ts` |
 | 17 | PGN end-to-end quality gate | **DONE** | P | F-17-1: a move python-chess could not read was skipped or misread (`Кf3` became the pawn move `f3`) and the wrong game was saved; now `invalid_notation` (ADR-0019, updated). Castling, en passant, promotion, checkmate, stalemate and invalid moves are followed from the upload to the saved game in `tests/test_import_regressions.py`. E2E: sign in, upload, choose games, open them, import the file again. Backend tests 537 → 547 |
-| 18 | Stockfish integration decision and engine runner | TODO | P | Runner exists; no runtime ADR; engine versions 15.1, 16 and 17.1 across environments |
+| 18 | Stockfish integration decision and engine runner | **DONE** | P | ADR-0022. Distribution packages; 17.1 in development and in the image (moved to Debian 13, version held), 16 in CI as the oldest supported. The runner refuses a missing, silent, foreign or too old engine and a resource setting it cannot take, each with its own reason; a frozen engine no longer outlives `close()` (F-18-1). Readiness starts the engine, at most once an hour while it works. `manage.py check_engine`. Backend tests 547 → 572 |
 | 19 | UCI protocol and bounded execution | TODO | E | |
 | 20 | Evaluation normalization | TODO | E | |
 | 21 | Terminal positions and edge cases | TODO | E | |
@@ -99,6 +99,7 @@ the existing code already covers. It is a starting point, not a verdict:
   | `docs/analysis/PLAYER_METRICS.md` | `docs/analytics-methodology.md` |
   | ADR-001 architecture | ADR-0001 (dated update 2026-12-23) plus `ARCHITECTURE.md` |
   | ADR-002 licensing and distribution | ADR-0008 |
+  | ADR-003 Stockfish runtime | ADR-0022 |
   | ADR-004 video rendering engine | ADR-0004 |
 * **Commits.** Every day's commits use the convention `day-NN: type(scope): summary`, for example
   `day-01: chore: audit repository and record baseline`. A day has one or two commits, three at most

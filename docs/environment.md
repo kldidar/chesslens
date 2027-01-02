@@ -72,8 +72,9 @@ must have one. With `DJANGO_DEBUG=false`, a key that starts with `change-me`, `d
 
 | Variable | Default | Notes |
 |---|---|---|
-| `STOCKFISH_PATH` | auto-detected | Path to the Stockfish binary. Docker sets `/usr/games/stockfish`. |
-| `ENGINE_THREADS` / `ENGINE_HASH_MB` | `1` / `64` | Per engine process. Each analysis worker process runs its own engine. |
+| `STOCKFISH_PATH` | auto-detected | Path to the Stockfish binary, version 16 or later (ADR-0022). Docker sets `/usr/games/stockfish`. Check it with `manage.py check_engine`. |
+| `ENGINE_THREADS` / `ENGINE_HASH_MB` | `1` / `64` | Per engine process. Each analysis worker process runs its own engine. Both must be positive and within what the engine accepts; otherwise analysis fails with the reason in the log. |
+| `ENGINE_STARTUP_TIMEOUT` | `10.0` | Seconds the engine has to answer when it starts. |
 | `ENGINE_MAX_SECONDS_PER_POSITION` | `3.0` | Hard time cap per analysed position. |
 | `ENGINE_PROBE_DEPTH` / `ENGINE_PROBE_MULTIPV` | `16` / `3` | Live probes while exploring a position. |
 | `ANALYSIS_DEFAULT_PRESET` | `standard` | `quick`, `standard` or `deep`. |

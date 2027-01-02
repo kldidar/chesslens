@@ -62,6 +62,10 @@ def test_a_complete_production_environment_loads() -> None:
         ({**EMAIL, "DEFAULT_FROM_EMAIL": ""}, "EMAIL_URL is set, so DEFAULT_FROM_EMAIL must"),
         ({"PUBLIC_BASE_URL": "chesslens.example"}, "PUBLIC_BASE_URL must start with"),
         ({"TRUSTED_PROXY_COUNT": "-1"}, "TRUSTED_PROXY_COUNT must be 0 or more"),
+        ({"ENGINE_THREADS": "0"}, "ENGINE_THREADS must be positive"),
+        ({"ENGINE_HASH_MB": "-64"}, "ENGINE_HASH_MB must be positive"),
+        ({"ENGINE_STARTUP_TIMEOUT": "0"}, "ENGINE_STARTUP_TIMEOUT must be positive"),
+        ({"ENGINE_MAX_SECONDS_PER_POSITION": "0"}, "ENGINE_MAX_SECONDS_PER_POSITION must be positive"),
         ({"LOGIN_FAILURE_LIMIT": "0"}, "LOGIN_FAILURE_LIMIT and LOGIN_FAILURE_WINDOW_SECONDS must be positive"),
     ],
 )

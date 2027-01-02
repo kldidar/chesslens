@@ -84,7 +84,7 @@ services.py         → use-cases & transactions (import games, start analysis, 
 tasks.py            → Celery entry points; idempotent; delegate to services
 domain/ (analysis)  → pure functions/dataclasses, no Django: evaluation math, classification,
                       tactics heuristics. Unit-testable without a DB or engine.
-engine.py           → Stockfish/UCI adapter (process lifecycle, limits, restart on crash)
+engine.py           → Stockfish runner (start-up checks, limits, replacement after a crash; ADR-0022)
 models.py           → persistence, constraints, indexes
 ```
 

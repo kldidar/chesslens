@@ -331,6 +331,13 @@ ENGINE_THREADS: int = env.int("ENGINE_THREADS", default=1)
 ENGINE_HASH_MB: int = env.int("ENGINE_HASH_MB", default=64)
 ENGINE_MAX_SECONDS_PER_POSITION: float = env.float("ENGINE_MAX_SECONDS_PER_POSITION", default=3.0)
 ENGINE_STARTUP_TIMEOUT: float = env.float("ENGINE_STARTUP_TIMEOUT", default=10.0)
+for _name, _number in (
+    ("ENGINE_THREADS", ENGINE_THREADS), ("ENGINE_HASH_MB", ENGINE_HASH_MB),
+    ("ENGINE_MAX_SECONDS_PER_POSITION", ENGINE_MAX_SECONDS_PER_POSITION),
+    ("ENGINE_STARTUP_TIMEOUT", ENGINE_STARTUP_TIMEOUT),
+):
+    if not _number > 0:
+        raise ImproperlyConfigured(f"{_name} must be positive.")
 ANALYSIS_MAX_PLIES: int = env.int("ANALYSIS_MAX_PLIES", default=600)
 ANALYSIS_DEFAULT_PRESET: str = env.str("ANALYSIS_DEFAULT_PRESET", default="standard")
 # Override presets (e.g. for deterministic E2E runs): ANALYSIS_PRESET_OVERRIDES=quick:depth=10

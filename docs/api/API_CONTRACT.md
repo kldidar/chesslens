@@ -173,6 +173,8 @@ Django's debug page instead.
 * `GET /api/health/live/` → `200 {"status": "ok"}`.
 * `GET /api/health/ready/` → `200` when every critical component is up, otherwise `503`.
   * Body: `{status, components: {database, redis, engine, ffmpeg}, ai_provider}`.
+  * `engine` is `ok` when Stockfish starts in a supported version. It is not started for every request: the answer is
+    kept for an hour, or for a minute when it failed (ADR-0022).
   * `ai_provider` is `"deterministic"` when no AI is configured.
   * No versions, paths or secrets are exposed.
 

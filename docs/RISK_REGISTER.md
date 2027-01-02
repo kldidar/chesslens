@@ -20,7 +20,7 @@ product cannot ship).
 | R-01 | GPL obligations triggered by distributing binaries or images | Low | High | Mitigated | 02, 53 |
 | R-02 | Provenance of the cburnett piece artwork, and its effect on exported videos | Medium | Medium | Open (LR-2); BSD-3 source verified on Day 04 | 27, 44 |
 | R-03 | Pillow advisory CVE-2026-137940 without a fixed release (BF-1) | Low | Medium | Accepted (self-expiring) | 02 → each dependency update |
-| R-04 | Engine version drift between local (17.1), CI (16) and Docker (15.1) | High | Medium | Open | 18, 26 |
+| R-04 | Engine version drift between environments | Medium | Medium | Mitigated 2027-01-02 (17.1 locally and in Docker, held there; CI tests the oldest supported, 16; ADR-0022) | 26 |
 | R-05 | The live LLM providers have never been exercised against a real API | Medium | Medium | Open | 37, 38 |
 | R-06 | Single-host deployment: no redundancy, backups undocumented | Medium | High | Open | 53 |
 | R-07 | Video storage depends on a local filesystem path (`default_storage.path()`) | Medium | Medium | Open | 47, 48 |
@@ -88,16 +88,16 @@ product cannot ship).
   `ACCEPTED` entry, and close this risk.
 
 ### R-04 — Engine version drift
-* **Risk:** three environments run three Stockfish versions. Evaluations, best moves and therefore
+* **Risk:** environments can run different Stockfish versions. Evaluations, best moves and therefore
   classifications can differ between them, so a stored analysis may not be reproducible.
 * **Existing controls:**
   * Each `AnalysisRun` records `engine_name`.
   * The position cache key includes the engine identity (`engine_cache_key`), so results from different
     engines are never mixed.
 * **Plan:**
-  * Pin one engine version for Docker and CI.
-  * Record the version in the methodology.
-  * Make regression fixtures assert outcomes (classifications), not raw centipawns (Days 18 and 26).
+  * Done on Day 18 (ADR-0022): 17.1 in development and in the image, where the package version is held; older than 16 is
+    refused at start; CI runs the oldest supported version.
+  * Make regression fixtures assert outcomes (classifications), not raw centipawns (Day 26).
 
 ### R-05 — LLM providers untested against a live API
 * **Risk:** the Anthropic and OpenAI-compatible providers are covered only by mocked tests. A schema or

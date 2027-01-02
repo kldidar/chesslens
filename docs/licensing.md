@@ -28,7 +28,7 @@ Open questions are listed as legal-review items (LR-n) instead of being answered
 
 | Component | Versions in use | License | Source | How ChessLens uses it |
 |---|---|---|---|---|
-| **Stockfish** | 17.1 local (Ubuntu package); 16 in CI (Ubuntu 24.04 package); 15.1-4 in Docker (Debian bookworm package) | **GPL-3.0** (package `copyright` files) | <https://github.com/official-stockfish/Stockfish>; distribution source packages | A separate process spoken to over UCI, through python-chess's engine module. Not in the repository; installed from distribution packages. |
+| **Stockfish** | 17.1 local (Ubuntu package); 16 in CI (Ubuntu 24.04 package); 17.1 in Docker (Debian 13 package 17-1, held in the Dockerfile; ADR-0022) | **GPL-3.0** (package `copyright` files) | <https://github.com/official-stockfish/Stockfish>; distribution source packages | A separate process spoken to over UCI, through python-chess's engine module. Not in the repository; installed from distribution packages. |
 | **FFmpeg** | n9.0.2 static build shipped inside the `imageio-ffmpeg` 0.8.2 wheel | **GPL-3.0**: built with `--enable-gpl --enable-version3 --enable-libx264` (`ffmpeg -buildconf`) | <https://ffmpeg.org>; build from <https://github.com/imageio/imageio-binaries> | Subprocess that encodes raw frames to H.264. An LGPL build would mean dropping libx264 (see ADR-0004). |
 | PostgreSQL | 18 | PostgreSQL License (permissive) | <https://www.postgresql.org> | Separate database service |
 | **Redis** | 8.0.5 local; 8.12.2 in Docker (`redis:8-alpine`) | Redis 8: **RSALv2, SSPLv1 or AGPLv3**, at the user's choice (package `copyright` file) | <https://github.com/redis/redis> | Separate, unmodified service (broker, cache, throttles). Not bundled. See LR-4. |

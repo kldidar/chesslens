@@ -39,8 +39,8 @@ cd frontend && E2E_BASE_URL=http://127.0.0.1:8000 npm run e2e
 ## Environment quirks
 * Playwright's Chromium needs `LD_LIBRARY_PATH=<repo>/.runtime/root/usr/lib/x86_64-linux-gnu` on the
   WSL development machine.
-* Stockfish versions differ: 17.1 locally, 16 in CI, 15.1 in Docker (R-04). Tests assert outcomes, not
-  exact centipawns.
+* Stockfish versions differ: 17.1 locally and in Docker, 16 in CI, the oldest supported (ADR-0022). Tests
+  assert outcomes, not exact centipawns. `manage.py check_engine` says why an engine does not work.
 * `pip-audit` has one accepted, self-expiring exception (R-03). Use `tools/pip_audit_gate.py`, not
   bare `pip-audit`.
 
