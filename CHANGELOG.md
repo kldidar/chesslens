@@ -82,6 +82,9 @@ No version has been released or tagged yet.
 - Day 02: licence texts next to the chess-piece SVGs; the font licence names all three bundled fonts.
 
 ### Changed
+- Day 18: the Docker image analyses with Stockfish 17.1 instead of 15.1. Stockfish 16 or later is required; an older
+  one, another engine, or threads and hash settings it cannot take are refused with the reason in the server log.
+- Day 18: the service status reports the engine as unavailable when it does not start, not only when its file is missing.
 - Day 16: the library is a table that folds on narrower screens, and deleting a game is confirmed in a dialog that says
   what goes with it.
 - Day 15: the import preview is one list of rows instead of a card for each game, and marks only the games that need
@@ -160,6 +163,7 @@ No version has been released or tagged yet.
   route for both anonymous access and another user's identifiers.
 
 ### Fixed
+- Day 18: a Stockfish process that stopped answering kept running after ChessLens had replaced it.
 - Day 17: a PGN with pieces in Russian or German letters, or as figurines, was imported as a different game: `Кf3` became
   the pawn move f3. Such a game is now refused, and the message names the move and the letters PGN uses.
 - Day 15: on a phone, the button that imports the chosen games was hidden behind the tab bar.

@@ -16,6 +16,7 @@ import yaml
 from celery.beat import PersistentScheduler
 from django.conf import settings
 
+from apps.chess_analysis.engine import MIN_STOCKFISH
 from config.celery import HeartbeatScheduler
 from config.celery import app as celery_app
 
@@ -156,6 +157,14 @@ def test_one_version_of_python_and_node_everywhere() -> None:
     assert "python-version" not in setup_uv.get("with", {}), "uv reads backend/.python-version"
     package = (ROOT / "frontend" / "package.json").read_text(encoding="utf-8")
     assert f'"node": ">={node}.' in package
+
+
+def test_the_image_names_its_engine_version() -> None:
+    """Another Stockfish gives other evaluations, so a rebuild must not bring one unnoticed (ADR-0022)."""
+    version = re.search(r'"stockfish=(\d+)-', DOCKERFILE)
+    assert version and int(version[1]) >= MIN_STOCKFISH
+    smoke_test = " ".join(step.get("run", "") for step in CI["jobs"]["docker"]["steps"])
+    assert "manage.py check_engine" in smoke_test
 
 
 def test_shell_scripts_parse() -> None:

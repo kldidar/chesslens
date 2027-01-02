@@ -1,7 +1,8 @@
 """Liveness and readiness probes.
 
 ``/api/health/live``  — process is up (no dependencies touched).
-``/api/health/ready`` — PostgreSQL, Redis, Stockfish binary and FFmpeg are usable.
+``/api/health/ready`` — PostgreSQL, Redis, Stockfish and FFmpeg are usable. Stockfish is started to find out, but
+at most once an hour while it works (``apps.chess_analysis.engine.engine_is_ready``).
 Component details never include filesystem paths or exception text.
 """
 
@@ -44,6 +45,15 @@ def _check_executable(path: str) -> bool:
     return os.path.isfile(resolved) and os.access(resolved, os.X_OK)
 
 
+def _check_engine() -> bool:
+    from apps.chess_analysis.engine import engine_is_ready
+
+    try:
+        return engine_is_ready()
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def _check_ffmpeg() -> bool:
     from apps.video_rendering.ffmpeg import resolve_ffmpeg
 
@@ -71,7 +81,7 @@ class ReadinessView(APIView):
         components: dict[str, Any] = {
             "database": _check_database(),
             "redis": _check_redis(),
-            "engine": _check_executable(settings.STOCKFISH_PATH),
+            "engine": _check_engine(),
             "ffmpeg": _check_ffmpeg(),
         }
         critical_ok = components["database"] and components["redis"]

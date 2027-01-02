@@ -6,6 +6,49 @@ A commit cannot contain its own hash, so each day's hash is recorded at the top 
 
 ---
 
+## Day 18 — Stockfish integration decision and engine runner
+
+* **Date:** 2027-01-02
+* **Status:** DONE
+* **Previous day's commits:** Day 17 = `1e541da`, `7a4bd80`, pull request #19, merged by the owner as `23e54bf`.
+* **Commit:** `day-18: feat(engine): add strict Stockfish runner and version policy`.
+
+### Objective
+Make engine execution safe and configurable: the distribution and version decision, and a runner with a configurable
+path, start-up checks, a timeout and a clean shutdown. Acceptance: a missing engine is reported clearly; engine processes
+start and stop safely; resource settings are configurable.
+
+### Starting point
+A runner existed, with a path, a start-up timeout, threads and hash from the environment, and one restart after a crash.
+It was probed with a missing file, a file without permission, a folder, a program that ends, one that stays silent, one
+that talks nonsense, resource values out of range, and an engine frozen in and outside a search.
+
+### What changed
+* **F-18-1:** a frozen engine was never killed, so each failure left a process behind. Stopping now always ends it.
+* **F-18-2:** `ENGINE_THREADS=0` or too large a hash made the engine run with its own defaults. Values that are not
+  positive now stop ChessLens at start; values the engine refuses make it unavailable, with the reason.
+* **F-18-3:** readiness reported any executable file as a working engine. It now starts the engine and keeps the answer.
+* **F-18-4:** every failure to start gave the same message. There are now seven reasons, and `manage.py check_engine`.
+* **F-18-5:** in CI, the engine tests would have been skipped without a word if Stockfish had failed to install.
+* **Version policy (ADR-0022):** Debian 13's package in the image, held to 17.1; 16 is the oldest supported and is what CI
+  tests with.
+
+### Checks run (results)
+| Check | Result |
+|---|---|
+| Backend | 9 of 9 checks; **572 pytest** (547 before). The dependency audit timed out against pypi.org and passed when run again |
+| `scripts/check.sh frontend` | 8 of 8; 2,023 vitest |
+| Tests first | the new tests failed before the runner was changed |
+| Stability | `test_engine_runner.py` three times in a row: 20 passed each time, no Stockfish process left |
+| E2E | `account`, `import` (4), `journey` and `library` pass |
+| Docker image | not built here: the registry and Debian's servers were too slow or refused. CI's docker job builds it, runs `check_engine` in it and starts the whole stack |
+
+### Remaining
+* Engines orphaned by a killed worker, and limits across workers: Day 19.
+* CI does not run the test suite on the shipped version 17.1; Day 26 decides whether it should.
+
+---
+
 ## Day 17 — PGN end-to-end quality gate
 
 * **Date:** 2027-01-02

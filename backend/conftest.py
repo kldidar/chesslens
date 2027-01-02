@@ -13,13 +13,21 @@ from rest_framework.test import APIClient
 
 
 def _engine_available() -> bool:
-    path = settings.STOCKFISH_PATH
-    return os.path.isfile(path) and os.access(path, os.X_OK)
+    from apps.chess_analysis.engine import EngineUnavailableError, resolve_engine_path
+
+    try:
+        resolve_engine_path(settings.STOCKFISH_PATH)
+    except EngineUnavailableError:
+        return False
+    return True
 
 
 def pytest_collection_modifyitems(config: Any, items: list[Any]) -> None:
     if _engine_available():
         return
+    if os.environ.get("CI"):
+        # Skipping here would turn a failed installation into a green build without the engine tests.
+        raise pytest.UsageError("Stockfish is not available in CI, so the engine tests cannot run (STOCKFISH_PATH).")
     skip = pytest.mark.skip(reason="Stockfish binary not available (set STOCKFISH_PATH)")
     for item in items:
         if "engine" in item.keywords:

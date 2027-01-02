@@ -66,7 +66,7 @@ API keys are read **only** from the environment and are never logged or stored.
 |---|---|
 | `AI_PROVIDER` | `anthropic`, `openai` (any OpenAI-compatible endpoint) or `none` |
 | `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` | Provider keys (optional; without them the coach is engine-based) |
-| `STOCKFISH_PATH` | Path to the Stockfish binary |
+| `STOCKFISH_PATH` | Path to the Stockfish binary (16 or later) |
 | `VIDEO_FPS`, `VIDEO_MAX_DURATION_SECONDS`, `VIDEO_RETENTION_DAYS` | Video output and retention |
 | `EMAIL_URL`, `DEFAULT_FROM_EMAIL`, `PUBLIC_BASE_URL` | Mail server for password-reset links (optional; without it reset is switched off) |
 | `TRUSTED_PROXY_COUNT` | Reverse proxies in front of Django, so rate limits see the real client address (default 0) |
@@ -74,7 +74,7 @@ API keys are read **only** from the environment and are never logged or stored.
 ## Tests
 
 ```bash
-cd backend && uv run pytest          # real PostgreSQL + Stockfish + FFmpeg (engine tests auto-skip without Stockfish)
+cd backend && uv run pytest          # real PostgreSQL + Stockfish + FFmpeg (engine tests are skipped without Stockfish, except in CI)
 cd frontend && npm test              # unit/component tests
 cd frontend && npm run e2e           # full journey against the running stack, nothing mocked
 ```

@@ -14,7 +14,7 @@ RUN --mount=type=cache,target=/root/.npm \
 COPY frontend/ ./
 RUN npm run build
 
-FROM public.ecr.aws/docker/library/python:3.12-slim-bookworm AS runtime
+FROM public.ecr.aws/docker/library/python:3.12-slim-trixie AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     UV_COMPILE_BYTECODE=1 \
@@ -22,9 +22,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     UV_PROJECT_ENVIRONMENT=/opt/venv \
     PATH="/opt/venv/bin:$PATH"
 
-# stockfish: GPL-3.0 Debian package (sources from Debian); libcairo2 for SVG piece rasterising.
+# stockfish: GPL-3.0 Debian package, version 17.1 (Debian numbers it 17-1; sources from Debian). The version is
+# named so that another engine, and other evaluations, cannot arrive with a rebuild (ADR-0022). libcairo2 for SVG
+# piece rasterising.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends stockfish libcairo2 curl \
+ && apt-get install -y --no-install-recommends "stockfish=17-1*" libcairo2 curl \
  && rm -rf /var/lib/apt/lists/*
 ENV STOCKFISH_PATH=/usr/games/stockfish
 
