@@ -82,6 +82,8 @@ No version has been released or tagged yet.
 - Day 02: licence texts next to the chess-piece SVGs; the font licence names all three bundled fonts.
 
 ### Changed
+- Day 19: `ENGINE_MAX_PROCESSES` (2 by default) limits the Stockfish processes on a machine and sizes the analysis
+  worker. Each engine also has a memory limit. In development, analysis has a worker of its own.
 - Day 18: the Docker image analyses with Stockfish 17.1 instead of 15.1. Stockfish 16 or later is required; an older
   one, another engine, or threads and hash settings it cannot take are refused with the reason in the server log.
 - Day 18: the service status reports the engine as unavailable when it does not start, not only when its file is missing.
@@ -163,6 +165,8 @@ No version has been released or tagged yet.
   route for both anonymous access and another user's identifiers.
 
 ### Fixed
+- Day 19: an analysis stopped by its time limit left Stockfish calculating with a full processor core.
+- Day 19: a Stockfish process that hung could outlive the worker that had started it.
 - Day 18: a Stockfish process that stopped answering kept running after ChessLens had replaced it.
 - Day 17: a PGN with pieces in Russian or German letters, or as figurines, was imported as a different game: `Кf3` became
   the pawn move f3. Such a game is now refused, and the message names the move and the letters PGN uses.

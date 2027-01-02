@@ -6,6 +6,44 @@ A commit cannot contain its own hash, so each day's hash is recorded at the top 
 
 ---
 
+## Day 19 — UCI protocol and bounded execution
+
+* **Date:** 2027-01-02
+* **Status:** DONE
+* **Previous day's commit:** Day 18 = `6c34cd9`, pull request #20, merged by the owner as `aab067a`.
+* **Commit:** `day-19: feat(engine): bound engine processes, memory and lifetime`.
+
+### Objective
+Engine analysis that cannot block HTTP or take over the machine. Acceptance: concurrent analyses cannot start unlimited
+engine processes; restarting a worker leaves no orphans.
+
+### Starting point
+Analysis ran in Celery with one engine per worker process, so HTTP was not blocked. Each way for a worker to end was tried
+with real processes: a normal exit, the soft time limit, a kill, and a kill with a frozen engine.
+
+### What changed
+* **F-19-1:** a frozen engine outlived a killed worker process, also one killed by the hard time limit. The kernel now ends
+  an engine together with its worker.
+* **F-19-2:** after a time limit had interrupted a search, the engine went on with a full core. It is now ended.
+* **R-12 closed:** a process that had used the engine and not stopped it never exited.
+* **Limits:** `ENGINE_MAX_PROCESSES` for the whole machine, held by the engines themselves; a memory limit for each. A
+  worker started without `-c` used to get one process, and so one engine, per processor core.
+* **Workflow:** merge commits now take the pull request's description (repository setting, asked for by the owner).
+
+### Checks run (results)
+| Check | Result |
+|---|---|
+| `scripts/check.sh backend` | 9 of 9; **587 pytest** (572 before) |
+| `scripts/check.sh frontend` | 8 of 8; 2,023 vitest |
+| Tests first | `test_engine_limits.py` failed before the change, for the reasons above |
+| Real workers | restart, killed process, killed worker, hard time limit: no engine left |
+| E2E | `account`, `import` (4), `journey` and `library` pass |
+
+### Remaining
+* A task that kills its worker process every time is delivered again without end: Day 24.
+
+---
+
 ## Day 18 — Stockfish integration decision and engine runner
 
 * **Date:** 2027-01-02

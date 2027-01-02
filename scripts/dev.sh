@@ -4,7 +4,8 @@
 #   scripts/dev.sh
 #
 #   web    Django on 127.0.0.1:8000, the API (reloads when Python changes)
-#   main   Celery worker for the analysis, default and ai queues, with beat for the scheduled clean-ups
+#   main   Celery worker for the default and ai queues, with beat for the scheduled clean-ups
+#   engine Celery worker for the analysis queue: ENGINE_MAX_PROCESSES processes, each with one Stockfish
 #   video  Celery worker for the video queue
 #   vite   http://127.0.0.1:5173, the app to open; it sends /api to Django (reloads when the UI changes)
 #
@@ -22,7 +23,7 @@ mkdir -p "$ROOT/var"
 PIDS=()
 prefix() { # prefix <label>: tag every line of the input
   local tag line
-  tag="$(printf '%-5s |' "$1")"
+  tag="$(printf '%-6s |' "$1")"
   while IFS= read -r line; do printf '%s %s\n' "$tag" "$line"; done
 }
 run() { # run <label> <directory> <command...>
@@ -46,7 +47,8 @@ trap stop INT TERM EXIT
 
 run web backend uv run python manage.py runserver 127.0.0.1:8000
 run main backend uv run celery -A config worker --beat --schedule "$ROOT/var/celerybeat-schedule" \
-  -Q analysis,default,ai -c 4 -n main@%h --loglevel=INFO
+  -Q default,ai -c 2 -n main@%h --loglevel=INFO
+run engine backend uv run celery -A config worker -Q analysis -n analysis@%h --loglevel=INFO
 run video backend uv run celery -A config worker -Q video -c 1 -n video@%h --loglevel=INFO
 run vite frontend npm run dev
 

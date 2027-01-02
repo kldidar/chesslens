@@ -56,9 +56,11 @@ services:
       migrate:
         condition: service_completed_successfully
 
+  # Without `-c`: it runs ENGINE_MAX_PROCESSES processes (2 by default), each with one Stockfish (ADR-0023). Raise
+  # the limits below with it.
   worker-analysis:
     <<: *backend
-    command: ["celery", "-A", "config", "worker", "-Q", "analysis,default", "-c", "2", "-n", "analysis@%h", "--loglevel=INFO"]
+    command: ["celery", "-A", "config", "worker", "-Q", "analysis,default", "-n", "analysis@%h", "--loglevel=INFO"]
     healthcheck:
       <<: *worker-health
       test: ["CMD-SHELL", "celery -A config inspect ping --destination analysis@$$HOSTNAME --timeout 10 > /dev/null"]

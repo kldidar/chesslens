@@ -329,10 +329,15 @@ STOCKFISH_PATH: str = env.str(
 )
 ENGINE_THREADS: int = env.int("ENGINE_THREADS", default=1)
 ENGINE_HASH_MB: int = env.int("ENGINE_HASH_MB", default=64)
+# Engines on this machine at the same time, and so also the processes of an analysis worker (ADR-0023).
+ENGINE_MAX_PROCESSES: int = env.int("ENGINE_MAX_PROCESSES", default=2)
+CELERY_WORKER_CONCURRENCY = ENGINE_MAX_PROCESSES  # for a worker started without `-c`; not one per core
+ENGINE_SLOT_DIR = REPO_ROOT / "var" / "engine-slots"  # locked files; they hold nothing and may be deleted
 ENGINE_MAX_SECONDS_PER_POSITION: float = env.float("ENGINE_MAX_SECONDS_PER_POSITION", default=3.0)
 ENGINE_STARTUP_TIMEOUT: float = env.float("ENGINE_STARTUP_TIMEOUT", default=10.0)
 for _name, _number in (
     ("ENGINE_THREADS", ENGINE_THREADS), ("ENGINE_HASH_MB", ENGINE_HASH_MB),
+    ("ENGINE_MAX_PROCESSES", ENGINE_MAX_PROCESSES),
     ("ENGINE_MAX_SECONDS_PER_POSITION", ENGINE_MAX_SECONDS_PER_POSITION),
     ("ENGINE_STARTUP_TIMEOUT", ENGINE_STARTUP_TIMEOUT),
 ):

@@ -35,8 +35,9 @@ def pytest_collection_modifyitems(config: Any, items: list[Any]) -> None:
 
 
 @pytest.fixture(scope="session", autouse=True)
-def _shutdown_engine_at_exit() -> Any:
-    """python-chess runs the engine I/O loop in a non-daemon thread; quit it so pytest can exit."""
+def _own_engine(tmp_path_factory: pytest.TempPathFactory) -> Any:
+    """The tests' engine takes no slot from a development worker, and ends before pytest does."""
+    settings.ENGINE_SLOT_DIR = tmp_path_factory.mktemp("engine-slots")
     yield
     from apps.chess_analysis.engine import shutdown_engine
 
